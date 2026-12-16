@@ -26,7 +26,7 @@ with a live Petpooja order feed per shop.
 
 ## Go live (about an hour)
 
-**1. Supabase project.** Done: **Tharunam Foods** (`ldzpvjrtepvwsidvouir`, Mumbai, Free plan), its own project in V-BOG's Supabase organisation, sharing no database, keys, logins or photos with any other client. Steps 2 and 6 are done for it too. The Pro plan ($25/month) adds daily backups and no pausing; move to it before the business depends on it. Note: free projects pause after a week with no use.
+**1. Supabase project.** Done: **Tharunam Foods** (`ldzpvjrtepvwsidvouir`, Mumbai, Free plan), its own project in V-BOG's Supabase organisation, sharing no database, keys, logins or photos with any other client. Steps 2, 3 and 6 are done for it too (database loaded, functions deployed, app pointed at it). The Pro plan ($25/month) adds daily backups and no pausing; move to it before the business depends on it. Note: free projects pause after a week with no use.
 
 **2. Database.** In the SQL editor, paste and run `supabase/setup.sql` once. Then load the masters and, if wanted, the Sep–Nov history (too big for the editor, so use psql with the connection string from Project Settings › Database):
 
