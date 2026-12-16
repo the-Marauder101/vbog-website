@@ -1,0 +1,718 @@
+vendor,invoice_no,date,zone,shop,billed_to,mode,lines,line_sum,printed_total,flags,drive_file_id
+Chandra? credit account (Tamil handwritten),,2026-08-29,Unknown,Unknown,,,17,11025.0,11025,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; amount 1200 looks overwritten but needed for total; heading 'சந்திரா?' (Chandra?) - earlier misread as Kathipara; running list spans 29.08.26 to 02.09.26,1kQlgddJfc-N93HL-X-cjbGC7PSRt558M
+J.S.M Trading and Co,JSM/2627/3123,2026-09-01,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,3,4932.73,4933.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3117,2026-09-01,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,6,6759.11,6759.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+Vethaa Foods,CN/57323/26-27,2026-09-02,Avenue,MCH,New Vel Chakra Coffee Private Limited,,1,2100.0,2100.00,"2 crates / 10 nos; DIFFERENT ENTITY (billed to New Vel Chakra Coffee Pvt Ltd, GSTIN 33AAECV9442N3ZR); Op bal 419759.14, Sales 2100.00, Cl bal 421859.14, last receipt 0.00; September bill (outside Oct-Nov period); page 2 of 14 generated 01/09/2026 23:16; signature block 'For SRI VETHAA DAIRY PRIVATE LIMITED'",1cx17PCE31sEl68iTjqpPpOJbUITuEpxQ
+J.S.M Trading and Co,JSM/2627/3231,2026-09-02,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,1,4925.55,4926.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)); invoice no 3231 dated 02-09 is out of sequence (3182 dated 05-09),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3182,2026-09-05,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,4,6646.81,6647.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3277,2026-09-07,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,3,6303.05,6303.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3272,2026-09-07,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,3,9077.15,9077.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3244,2026-09-09,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,9,12633.35,12633.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+Chandra? credit account (Tamil handwritten),,2026-09-09,Unknown,Unknown,,,15,11010.0,11010,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; added after 10660 -> 11010; added after subtotal 7910 -> 10660; subtotal of lines 1-13 = 7910 written on bill,1Vf5fKHRwoZoqC5pBqsYQkIm_FDr4wj29
+J.S.M Trading and Co,JSM/2627/3333,2026-09-10,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,2,5676.55,5677.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3345,2026-09-11,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,8,11127.37,11127.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3388,2026-09-15,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,6,6027.31,6027.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+Chandra? credit account (Tamil handwritten),,2026-09-16,Unknown,Unknown,,,16,8620.0,8620,8500+120=8620; HANDWRITTEN; UNREADABLE; VENDOR INFERRED; best guess; subtotal written 8500,1Hz0NV7cHk_PFdYbk9MUWB7DHRraUtQ6v
+J.S.M Trading and Co,JSM/2627/3416,2026-09-17,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,14,24139.33,24139.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3495,2026-09-19,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,5,15635.92,15636.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+Chandra? credit account (Tamil handwritten),,2026-09-19,Unknown,Unknown,,,6,6490.0,6490,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; best guess,1FQPXL0yv_eYnLuOO2he2iaNLDYlL0wfk
+J.S.M Trading and Co,JSM/2627/3553,2026-09-22,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,7,7355.83,7356.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+Chandra? credit account (Tamil handwritten),,2026-09-22,Unknown,Unknown,,CREDIT (running balance),7,4390.0,10880,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; best guess; total 10880 includes brought-forward 6490 from 19.09 list - new purchases sum 4390,1i6fOy3jBnsR4n3fHVAvvGoFMZEYF_Jpp
+J.S.M Trading and Co,JSM/2627/3579,2026-09-23,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,1,2400.0,2400.00,Bill of Supply; DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3614,2026-09-24,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,1,1406.2,1406.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3632,2026-09-25,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,1,2500.05,2500.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S.M Trading and Co,JSM/2627/3627,2026-09-25,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,3,4113.7,4114.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+S.R. Traders,30475,2026-09-25,Unknown,Juice World,,CREDIT,13,2984.0,2984.00,"buyer is Juice World THALAMBUR - not a Kathipara/Avenue shop (confirm if Tharunam outlet); dated Sep 2026 (before Oct-Nov period); lines 3 Papaya and 9 Chicko circled by hand; low-res photo, printed rows offset from item names - mapped in order (sum ties 2984.00)",1v-GZklM9Nagd745UuPtD2I3FiAJuW8Jy
+S.R. Traders,30552,2026-09-28,Avenue,Gun Momo,,CREDIT,4,322.5,322.50,dated Sep 2026 (before Oct-Nov period); low-res photo; no hand ticks,12LOss9kwC_WlZTPwbcHQ8Yb5V57pE1Ki
+J.S.M Trading and Co,JSM/2627/3675,2026-09-28,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,4,5603.42,5603.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1QeBn5RkV-ldFkqD_BizwYp0yVtY8ulZn
+J.S Ventures,2517,2026-09-29,Avenue,Mansukh,Mansukh - Avenue Food Court,CREDIT,6,964.0,964.00,all lines hand-ticked; dated Sep 2026 (before Oct-Nov period); internal godown transfer; received 0.00 balance 964.00; sub total 963.75 round off +0.25,1aRTasMwjr3KcuzMsBn3DIsID8WU8T4MM
+J.S Ventures,2518,2026-09-29,Avenue,Milkyway,Milkyway - Avenue Food Court,CREDIT,3,1403.0,1403.00,dated Sep 2026 (before Oct-Nov period); internal godown transfer; low-res photo; no hand ticks; received 0.00 balance 1403.00; sub total 1403.34 round off -0.34,18kvFoaqsApLuKC62VJ6LbWTpzo37qPyO
+J.S Ventures,2520,2026-09-29,Avenue,Unknown,Avenue - Others,CREDIT,5,1874.29,1874.00,"SHORT DELIVERY? hand note 'Blue Mojito Not Received' (no Blue Mojito line on bill; billed to 'Avenue - Others' (syrups, popcorn tub, juice glass suggest Juice World/Milkyway); dated 29-Sep (before Oct period); hand note 'Blue Mojito Not Received'; internal godown transfer; likely this line); sub total 1874.30 round off -0.30; unit printed KGS for glasses",1_aJb3zBQ3KjD8jFSpJ5c4k0_wUstZlk7
+Chandra? credit account (Tamil handwritten),,2026-09-29,Unknown,Unknown,,,7,9690.0,9690,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; amount digit ambiguous 2950 vs 2750 - read 2750 because it makes the 9690 total tally (and matches 2750 on 09.09 list); heading not visible; zone taken from 30.09 list which carries this 9690 forward under heading possibly அவென்யூ (Avenue) or a hasty 'சந்திரா',1LAb74ev0o974Sc7riEdTeyk33DM_Up_E
+J.S Ventures,2508,2026-09-30,Avenue,MCH,MCH - Avenue Food Court,CREDIT,7,3597.0,3597.00,"SHORT DELIVERY: qty 15 circled, '10' written (5 short = Rs825); SHORT DELIVERY: qty 7 circled, '5' written (2 short = Rs124) - digits uncertain; UNREADABLE (very low-res photo - invoice no 2508 best reading; dated Sep 2026 (before Oct-Nov period); hand-circled qtys with corrections; internal godown transfer; qty circled with hand figure '8'(?) beside - unclear correction; received 0.00 balance 3597.00; values derived where needed, lines sum to printed 3597.00)",1Y53p-IqKzQUAAQHSGqCL651ymEOaKB_2
+K.G Agency,2682,2026-09-30,Godown,Godown,JS Ventures,TAX INVOICE,1,12390.0,12390.00,"DIFFERENT ENTITY (billed to JS Ventures, Choolaimedu address); MRP 85; taxable 11800 + CGST 295 + SGST 295",1uaur7oxLb9b-s4LosIHAd1mcduYA33cQ
+Chandra? credit account (Tamil handwritten),,2026-09-30,Unknown,Unknown,,CREDIT (running balance),4,3735.0,13365,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; heading possibly அவென்யூ (Avenue) or a hasty 'சந்திரா'; total 13365 includes brought-forward 9690 from 29.09 list - new purchases sum 3735,1Yt0NZ8hW_gFAFnzH5Lealtz9tyictosM
+S.R. Traders,30683,2026-10-01,Avenue,Gun Momo,,CREDIT,6,356.0,356.00,no tick marks / no received signature,1GkCsgZ7VqU9qxvPwnxUCann4TmZnUgWf
+J.S Ventures,2532,2026-10-01,Avenue,Jalapeno Bros,Halapeno BROS - Avenue,CREDIT,22,7689.48,7689.00,"SHORT DELIVERY; billed 5, hand note '2 pkt' circled 2 - only 2 received?; internal godown transfer; not ticked; page 2 = file 1PLujdLGYVHYYk9bkBb9ySJuzjHizSMzN (subtotal 7689.48 round-off to 7689.00; received 0); unit KGS printed for 50g packs",18ClHuT_9j00-JtdCyBMbcS-danCQBD5O
+S.R. Traders,30684,2026-10-01,Avenue,Jalapeno Bros,,CREDIT,8,404.5,404.50,,1O3jpumcYClElZi3uBvpg-L7Y0Eic397y
+J.S Ventures,2522,2026-10-01,Avenue,Juice World,Juice World - Avenue Food Court,CREDIT,9,4664.5,4665.00,all lines ticked; internal godown transfer; rate 80 + GST 4; sub total 4664.50 + round off 0.50; sugar @62/kg vs 52/kg on same-day inv 2521 (Mansukh),1dx9tuDNrfUqKxU5VdpFSVQSg0-xvtC0d
+S.R. Traders,30681,2026-10-01,Avenue,Juice World,,CREDIT,9,4456.5,4456.50,all items tick-marked,1PGD4BK9p-uRqwATrd6cwiuclHj_TakhZ
+Cakes n More,1273,2026-10-01,Avenue,MCH,,ESTIMATE,11,3114.0,2754,HANDWRITTEN; TOTAL MISMATCH (lines 3114.00 vs printed 2754); estimate; possibly the line excluded from total 2754; sub total written 3114 but total written 2754 (diff 360 = sweet bun line; total figure has a stroke/overwrite),1hrUdr7YDKM9DOVEbdWYBRk8bIHxXW3uF
+J.S Ventures,2527,2026-10-01,Avenue,MCH,MCH - Avenue Food Court,CREDIT,39,8735.3,8735.30,"2-page invoice: lines 1-28 in file 1f9URLl7l8RsV_ZuI3lRMlCAL0PaVmZi1, lines 29-39 + total in file 13YXSuMfY1uCl49tCIQfjeGOh530IW7NB; 400 consistent with amount; SHORT DELIVERY? line circled, not ticked; internal godown transfer; line misprinted/overprinted; lines ticked as received; qty print smudged/overprinted; rate 161 vs 181 on same-day inv 2523; read as 50 x 3.24 = 162",1f9URLl7l8RsV_ZuI3lRMlCAL0PaVmZi1
+J.S Ventures,2523,2026-10-01,Avenue,MCH,MCH - Avenue Food Court,CREDIT,16,10059.2,10059.00,"SHORT DELIVERY (qty 2 circled, hand '1'); SHORT DELIVERY? hand '1' written next to qty 2; coffee powder 40 x 250g = 6600 is 66% of bill; internal godown transfer; lines 1-2 (coffee powder, tea powder) not tick-marked; sub total 10059.20 round off -0.20",15NnWNlMuEnz-8EJp9m-JVteNV_uak-u4
+Vethaa Foods,CN/68339/26-27,2026-10-01,Avenue,MCH,New Vel Chakra Coffee Private Limited,,1,1470.0,1470.00,"1 crate / 7 nos; DIFFERENT ENTITY (billed to New Vel Chakra Coffee Pvt Ltd, GSTIN 33AAECV9442N3ZR); Op bal 497035.14, Sales 1470.00, Cl bal 498505.14, last receipt 0.00; balance grew 498505.14 -> 543375.14 op on 04-Oct (other bills in between); page 2 of 18 generated 30/09/2026 23:46; session MORNING",1F9yN1Xqb6ZIbGZkVi2EDPzNkhV13AwP4
+Cakes n More,1271,2026-10-01,Avenue,Mansukh,,ESTIMATE,2,1072.0,1072,HANDWRITTEN; estimate,1O2cLbp68oRVWoRXDC4rbyv2xFyqMOpfs
+J.S Ventures,2521,2026-10-01,Avenue,Mansukh,Mansukh - Avenue Food Court,CREDIT,10,2267.75,2268.00,all lines ticked; hand note 'OK'; internal godown transfer; rate 339.29 + GST 16.96; sub total 2267.75 + round off 0.25,1hT92uvTUzlXyb8fzZjAKxBJmJh_mNW3P
+J.S Ventures,2540,2026-10-01,Avenue,Mansukh,Mansukh - Avenue Food Court,CREDIT,24,4326.75,4326.75,SHORT DELIVERY? qty 3 circled with scribble; hand note 'News paper missing'; internal godown transfer; most lines ticked/struck as received; page 1 only (total row 4326.75 incl GST 4.00); rate 15 vs 10 on same-day inv 2539; rate 80 + GST 4; see unclear: orphan page 2 file 1eO6sBHwckDUms7Nt9gFnYPH59xdvxETx shows sub total 4222.75 / total 4223 (=4326.75 minus sugar 104); sugar line absent from the 4223 total on orphan page 2,1wS1qhHFyDj6Fp05G2rLq5CH6krBP3xhJ
+S.R. Traders,30682,2026-10-01,Avenue,Mansukh,,CREDIT,12,918.5,918.50,all items tick-marked,1he9Bs9UeBS7FgAxvXU7HWOpsByAFBIhq
+J.S Ventures,2519,2026-10-01,Avenue,Milkyway,Milkyway - Avenue Food Court,CREDIT,7,3539.82,3540.00,"Mansukh-branded tissue billed to Milkyway, 30 pkts; hand note 'Blue ?? - Pending' (item not on bill, pending supply); internal godown transfer; no tick marks; sub total 3539.81 round off 0.19",1d6FPITVAOVZXMBA6R1kXKc5lACEtM5h5
+J.S Ventures,2539,2026-10-01,Avenue,Staff food,Aveneue Staff - Food,CREDIT,8,2097.0,2097.00,"SHORT DELIVERY (qty 2 circled, hand '250gm' received); SHORT DELIVERY (qty 2 circled, hand-corrected to 1); STAFF; hand note 'Difference in Masoor Dall & Soya Chunks'; internal godown transfer",1snPByENMmHd3ebQzZOs_-YRkjG1vzUm8
+J.S Ventures,2533,2026-10-01,Avenue,Staff food,Halpeno Bros -Avenue Staff,CREDIT,2,930.0,930.00,SHORT DELIVERY; STAFF; hand note '11 Kg' next to rice (billed 15); internal godown transfer,1Sb04pviqEmK1PskZKfbz4_oy1h1Sz4-u
+J.S Ventures,2538,2026-10-01,Avenue,Unknown,Avenue - Others,CREDIT,4,1012.49,1013.00,all qty ticked; billed to 'Avenue - Others' (no shop named; internal godown transfer; mocktail syrups + straws suggest Juice World/Milkyway); paper straw @75 vs 80 on inv 2522; sub total 1012.50 + round off 0.50,1drYch75fNKV4k0EkBI-1HlEyK-3-rYc6
+Cakes n More,1274,2026-10-01,Kathipara,MCH,,ESTIMATE,8,2384.0,2384,HANDWRITTEN; date first digit faint (read 01.10.26; matches est. 1272 dated 1.10.26),149ASrzTYw6lohvM_XU9dn810Jl_e9T1u
+S.R. Traders,30680,2026-10-01,Kathipara,MCH,,CREDIT,2,140.0,140.00,,11x-U0y3kxp57mluNdPcuNLa-t4sPEUjo
+SBA Parrys Bakers,177783527213778,2026-10-01,Kathipara,MCH,,,2,6300.0,6300,bill taped onto carton,1dbimhPwOBNJ44rMz5eRvgMLMmLzR5Lny
+Vethaa Foods,CN/68140/26-27,2026-10-01,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,Bill of Supply,1,1050.0,1050.00,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 366290.59 Cl.Bal 367340.59; page 1 of 29,1EerKPzE8dFb9FDOaj6x6MHBp8xU-uBsU
+Cakes n More,1272,2026-10-01,Kathipara,Mansukh Chaats,,ESTIMATE,2,928.0,928,HANDWRITTEN,1mc0E6lleRn6LR_eWJBVKwf_T1wD5EwXV
+S.R. Traders,30677,2026-10-01,Kathipara,Mansukh Chaats,,CREDIT,11,1781.0,1781.00,mapped in order); print misaligned (value rows offset from item names,1Sx77xjeMs9BDhxy85qogSZPzkxzVuFad
+S.R. Traders,30678,2026-10-01,Kathipara,Mansukh Juice,,CREDIT,11,3002.5,3002.50,"juice-shop bill includes vegetables (tomato, cauliflower, kovaka)",17cCJk1BTjYHKgnaJkeXEAfGqe2tC9MjL
+J.S.M Trading and Co,JSM/2627/3757,2026-10-01,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,10,10715.78,10716.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+J.S.M Trading and Co,JSM/2627/3719,2026-10-01,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,8,13130.69,13131.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,30679,2026-10-01,Kathipara,Milkyway,,CREDIT,8,438.5,438.50,,1L9tUR_vMH3xJ9WiqPGJHc_y_2l-Lum2D
+Emjee Enterprises,FYr26-27/1059,2026-10-01,Unknown,MCH,Saravanan (MCH),TAX INVOICE,1,7250.0,7250.00,DIFFERENT ENTITY (billed to individual 'Saravanan (MCH)' at Olympia Tech Park Guindy - not Kathipara Park address); Received 0.00 Balance 7250.00; subtotal 6904.76 + SGST 172.62 + CGST 172.62,17mr4DK5dCq566pCD01n2cBIaYWBFgI-7
+S.R. Traders,30712,2026-10-02,Avenue,Jalapeno Bros,,CREDIT,12,1479.5,1479.50,"watermelon 15kg on Jalapeno Bros bill - juice item, check if for Juice World",1dYg9SMXij_7nkmjbzjdCVLcNVC8d8UX_
+Zomato Hyperpure,ZBSTN27-00126073,2026-10-02,Avenue,Jalapeno Bros,THARUNAM BUSINESS SOLUTIONS LLP (GSTIN 33AAYFT2118E1Z5),Bill of Supply,4,2597.0,2597,Route No-26; new vendor (not in known list); order ZHPTN27-OR-0030739174,1y_uq9r3PA6gTTm_giRooYpfrteSC-Sc8
+Zomato Hyperpure,ZHPTN27-00153718,2026-10-02,Avenue,Jalapeno Bros,THARUNAM BUSINESS SOLUTIONS LLP (GSTIN 33AAYFT2118E1Z5),Tax Invoice (pay on delivery),14,6644.61,6644.61,amount = line total incl GST; same order ZHPTN27-OR-0030739174 as ZBSTN27-00126073; service charge; taxable 6281.58 + GST 363.03,1kOhId3as6CV2X0niB3TbWS30y3w1V6DB
+S.R. Traders,30709,2026-10-02,Avenue,Juice World,,CREDIT,13,6674.0,6674.00,all lines hand-ticked; printed rows offset half a line from item names (mapped in order; sums tie),1fnVwYNLVjwD2abq5l756x6wuAW_IyrYV
+Cakes n More,1277,2026-10-02,Avenue,MCH,,ESTIMATE,9,3754.0,3754,HANDWRITTEN,1uhs1PxCychUV7mLZE1ZXir-3-MpYF34_
+Vethaa Foods,CN/68716/26-27,2026-10-02,Avenue,MCH,New Vel Chakra Coffee Private Limited,,1,3150.0,3150.00,"3 crates / 15 nos; DIFFERENT ENTITY (billed to New Vel Chakra Coffee Pvt Ltd, GSTIN 33AAECV9442N3ZR); Op bal 515095.14, Sales 3150.00, Cl bal 518245.14, last receipt 0.00; op bal jumps 16590 vs 01-Oct cl bal 498505.14; page 3 of 12 generated 01/10/2026 23:41; session MORNING",10a6aSyD8HVJwOmaWpA_-0eIyG4mnrqbS
+S.R. Traders,30710,2026-10-02,Avenue,Mansukh,,CREDIT,11,1293.0,1293.00,all lines hand-ticked,1LRZL2aK2H5NnEcsE3_9LJ4f4Rxr3a4ki
+Melcan,MF6612/26-27,2026-10-02,Avenue,Milkyway,Tharunam Business Solutions LLP,CREDIT (1 Days),22,41045.14,43711.00,"'3' written top corner; 2-page invoice (page 2 file 1GdOc8gVmEck4qJa5Ya0IarqG6eIawuk6); SHORT DELIVERY? qty/rate/amount struck through by hand and '20' written beside item - printed total still includes 5280; advance 577.00 Cr, net receivable 43134.00; all lines hand-ticked; taxable 41045.00 + CGST 1332.93 + SGST 1332.93 + round off 0.14 = 43711.00",1YXGUp-sUv018_-Tjs17ASG1mssghCxYa
+S.R. Traders,30707,2026-10-02,Avenue,Milkyway,,CREDIT,4,192.5,192.50,,1uwvTju6R62gAN_R3ywQ7oDwyivbLEVOY
+Cakes n More,1278,2026-10-02,Kathipara,MCH,,ESTIMATE,11,7120.0,7120,HANDWRITTEN; amount overwritten by hand (a digit struck before 352); qty/amount rows written offset from item names (mapped in order; sum matches total),1UW7lXhWE70FfMuSkmYGVBuXV0KWK5SAQ
+Nithya Milk Traders,38492,2026-10-02,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill",1VPgHDEkLTS3ylRygLl-C8Syi3goPucBE
+S.R. Traders,30708,2026-10-02,Kathipara,MCH,,CREDIT,7,365.5,365.50,,1derAjw5gbB4fHce8pRDbReRIV4CUOe9c
+SBA Parrys Bakers,177783527213953,2026-10-02,Kathipara,MCH,,,3,4850.0,4850,bill taped onto carton,12gvnRZJL3HlpNyT4Wl5K4NNW16tPuj1P
+Vethaa Foods,CN/68517/26-27,2026-10-02,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,2310.0,2310.00,Cl.Bal 400864.59; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 398554.59; session MORNING,1AZhduXQKpC72U9ElZHRPOm76Ph_ZNT3D
+Cakes n More,,2026-10-02,Kathipara,Mansukh Chaats,,ESTIMATE,2,2320.0,2320,HANDWRITTEN; estimate number cut off in photo,1dAMAgaiafiOanWHcV130TXDYIT5zODPp
+S.R. Traders,30705,2026-10-02,Kathipara,Mansukh Chaats,,CREDIT,12,2146.0,2146.00,,15lid8oCTy0AuNGk97U4S9cHQyBEhfXTA
+S.R. Traders,30706,2026-10-02,Kathipara,Mansukh Juice,,CREDIT,13,5205.5,5205.50,,1aKLGqt5eJCzIoZZnPYePwUbT2F9qYGxi
+Cakes n More,127?,2026-10-02,Kathipara,Milkyway,,ESTIMATE,2,725.0,725,HANDWRITTEN; estimate no last digit hidden (127x),1rkXvgiicfDuRxYihGTwn25nd8Lz6zwf1
+Cakes n More,1050,2026-10-02,Unknown,Unknown,Chai Wale Ashok Pillar,ESTIMATE,5,500.0,500,DIFFERENT ENTITY (billed to Chai Wale Ashok Pillar - not a Tharunam shop); HANDWRITTEN; estimate no 1050 is far below Oct Cakes n More series (~1278),14FXWvU3HF99nDJTyHNUMPYub1e4bhaIM
+Chandra? credit account (Tamil handwritten),,2026-10-02,Unknown,Unknown,,,12,9270.0,9270,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; heading not visible; qty overwritten; second 110ml x10 line on same list,1hSiNtgRFqsEoPwBEPeUo2QW96CV33Jzw
+S.R. Traders,30749,2026-10-03,Avenue,Jalapeno Bros,,CREDIT,7,672.0,672.00,,1HtulV-ERQb1xMBalkGXFqiZ8rZOO8a-A
+Juiceworld Fresh'n'Juicy Warehouse,216000535,2026-10-03,Avenue,Juice World,Tharunam Business Solutions LLP,,5,4957.2,5205.06,"NEW VENDOR (Juice World franchisor warehouse, Palavakkam, GSTIN 33AASFJ8709R1ZD); all lines ticked; amounts are pre-tax: taxable 4957.20 + CGST 123.93 + SGST 123.93 = 5205.06; ice cream bulk tubs; receiver signed",1-zgB9xgyFiNr9qjmfA8cqV7FcJNjtLJL
+S.R. Traders,30747,2026-10-03,Avenue,Juice World,,CREDIT,14,6879.0,6879.00,all items tick-marked,1Cg7OBsFhS66BEKTIpxT8jvfjrjg37l6w
+Cakes n More,1280,2026-10-03,Avenue,MCH,,ESTIMATE,12,3910.0,3910,"HANDWRITTEN; a second 'Brownie 10 / 350' line above this is struck out (not counted); estimate; hand mark near header ('33'?); heavily corrected: sub total 4335 struck, total 3697 struck, final 'Total: 3910' written in margin (matches line sum); qty corrected 20->15, amount 300->225",1aZjtsYR9ipJdBm1gTUWd2k8ew0nyIAov
+Vethaa Foods,CN/69078/26-27,2026-10-03,Avenue,MCH,New Vel Chakra Coffee Private Limited,,1,3150.0,3150.00,"3 crates / 15 nos; Cl bal 531965.14 vs next-day (04-Oct) Op bal 543375.14 (gap 11410); DIFFERENT ENTITY (billed to New Vel Chakra Coffee Pvt Ltd, GSTIN 33AAECV9442N3ZR); Op bal 528815.14, Sales 3150.00, Cl bal 531965.14, last receipt 0.00; page 10 of 12 generated 02/10/2026 22:21; session MORNING",1pnGd15zVzrUqTu275GSSB-bbNF94HNK0
+Cakes n More,1279,2026-10-03,Avenue,Mansukh,,ESTIMATE,2,912.0,912,HANDWRITTEN; estimate; estimate no. last digit partly cut (read 1279); hand mark near header ('2'/'22'),1w-KTMdapcpLsfGIyvtqroYN4opEOvZkj
+S.R. Traders,30748,2026-10-03,Avenue,Mansukh,,CREDIT,10,1317.5,1317.50,items tick/struck as received; mapped 1:1 in order (sum matches total); value columns printed offset ~half a row below item names,1wNtPS0_mGuvXq3Od5FfcylpUxZyPrEDj
+Cakes n More,1281,2026-10-03,Avenue,Milkyway,,ESTIMATE,2,450.0,450,HANDWRITTEN; estimate; hand mark near header (looks like '23'/'D3'),1tusT8kcn9LLpu75rK766akwi0F4fEfya
+Cakes n More,1283,2026-10-03,Kathipara,MCH,,ESTIMATE,11,6438.0,6438,"HANDWRITTEN; qty 25 gives 19.36/pc - qty may be 22 (484/22=22), ambiguous",1VEUpfMuJ1dtCq5Sb5x7iSx2wvDDKPtZL
+Nithya Milk Traders,38597,2026-10-03,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill",1gKPZa5Aku4-5m-zIJQAUwRQ6411GetJH
+S.R. Traders,30746,2026-10-03,Kathipara,MCH,,CREDIT,3,137.5,137.50,,1e3F0OpM6fq0L5S62yPw_jI35VeYgwtaN
+Vethaa Foods,CN/68889/26-27,2026-10-03,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,4620.0,4620.00,Cl.Bal 434530.59; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 429910.59; Op.Bal jumps from prior Cl.Bal 400864.59 (02-Oct) - other deliveries in between?,1UxZSKi1Q9QdcqmvrT7RYo4YH0Txag_a-
+Cakes n More,1282,2026-10-03,Kathipara,Mansukh Chaats,,ESTIMATE,2,1472.0,1472,HANDWRITTEN; estimate no last digit partly hidden (1282?),198nutW8g36tCviZTvj_SxtWA-Naxpfyq
+S.R. Traders,30743,2026-10-03,Kathipara,Mansukh Chaats,,CREDIT,12,2560.5,2560.50,,1jfIt5P3en_FDMBC8YVB5rj34QyPODc0f
+S.R. Traders,30744,2026-10-03,Kathipara,Mansukh Juice,,CREDIT,17,6853.5,6853.50,odd price: black grapes 550/kg,1U616wVaKRe3JlD-SScS9E3ThaXF3gJr4
+J.S.M Trading and Co,JSM/2627/3820,2026-10-03,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,2,2061.41,2061.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+J.S.M Trading and Co,JSM/2627/3791,2026-10-03,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,2,1648.92,1649.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,30745,2026-10-03,Kathipara,Milkyway,,CREDIT,8,570.0,570.00,,1B46yU8xoDFjjEQbp_SnAlNQbFtPcAO9T
+S.R. Traders,30772,2026-10-04,Avenue,Jalapeno Bros,,CREDIT,15,659.5,659.50,SHORT DELIVERY; hand-marked X (not received?),1_pQ-QSbMRo8s0dLurDK7Yu6fyg2OHLx_
+S.R. Traders,30769,2026-10-04,Avenue,Juice World,,CREDIT,12,6004.0,6004.00,all items tick-marked; figs @140/box vs 45/box on inv 30747 (03-Oct),12NVDTEM1cq2zrv6rkc6x-SgPJSzzt6b2
+Cakes n More,1285,2026-10-04,Avenue,MCH,,ESTIMATE,10,3662.0,3662,132 fits rate 22 and total 3662; HANDWRITTEN; amount looks like 182/132; estimate,1qSwe5rVJeE3NGaJ3j_BsR_gudK6uCZah
+Vethaa Foods,CN/69429/26-27,2026-10-04,Avenue,MCH,New Vel Chakra Coffee Private Limited,,1,3150.0,3150.00,"3 crates / 15 nos; DIFFERENT ENTITY (billed to New Vel Chakra Coffee Pvt Ltd, GSTIN 33AAECV9442N3ZR); Op bal 543375.14, Sales 3150.00, Cl bal 546525.14, last receipt 0.00; page 10 of 12 generated 03/10/2026 22:28; photo is a lower-res forwarded image; session MORNING",1wd2hhjP_OpYA-5vwGysBhlsQLIEwm1Q5
+Cakes n More,1287,2026-10-04,Avenue,Mansukh,,ESTIMATE,2,832.0,832,HANDWRITTEN; estimate,1oPzyvpBmGUcuCHFYLtrCle5TohUTii2N
+S.R. Traders,30770,2026-10-04,Avenue,Mansukh,,CREDIT,11,1193.0,1193.00,SHORT DELIVERY? only line without tick; items tick-marked except Tomato Naveenn,1rGTWqmyTzMgLG5buUhVc88Wdm_AEws_D
+Cakes n More,1286,2026-10-04,Kathipara,MCH,,ESTIMATE,10,5300.0,5300,HANDWRITTEN; Total 4600 struck out; mushroom puff 25 pcs = 484 again (19.36/pc); sub total written 5300 (= sum of lines),1lFMeJvREyxhR1afMVM_OiLI2MkDc-CJN
+Nithya Milk Traders,38686,2026-10-04,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill",1koLwtaW7oo3yBoFPa-nQS9Iv1KA9fpfQ
+S.R. Traders,30768,2026-10-04,Kathipara,MCH,,CREDIT,3,143.5,143.50,,1QNi_rU_YuO7Zo8k0iFqefDe0SUaficpW
+Vethaa Foods,CN/69237/26-27,2026-10-04,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,4620.0,4620.00,Cl.Bal 444438.51; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 439818.51; Op.Bal differs from 03-Oct Cl.Bal 434530.59,1AEWvMxx3idW11BtuvguxJHQyJt2OKaUG
+Cakes n More,1284,2026-10-04,Kathipara,Mansukh Chaats,,ESTIMATE,2,1200.0,1200,HANDWRITTEN,1Jv4z97fz-iwMt2wXmnthuGPtrApCDrbm
+S.R. Traders,30765,2026-10-04,Kathipara,Mansukh Chaats,,CREDIT,12,2186.5,2186.50,,1WPzW849G5aiw_DvM8Wa1HjecZ6q8lMnS
+S.R. Traders,30766,2026-10-04,Kathipara,Mansukh Juice,,CREDIT,16,6287.0,6287.00,all lines hand-ticked; figs 140/box vs 49/box on 30744 (03-Oct),1HQboRgCokXszlv9mDpQUbAj_npj_dPjT
+S.R. Traders,30767,2026-10-04,Kathipara,Milkyway,,CREDIT,6,248.0,248.00,,1oLCOv6OgbUK5dV2sK8ztEOoC0UJXdrn6
+S.R. Traders,30815,2026-10-05,Avenue,Jalapeno Bros,,CREDIT,5,327.0,327.00,,1Zwes07MPpT9j3E_L6XooiYCWv3Ve4f6h
+S.R. Traders,30811,2026-10-05,Avenue,Juice World,,CREDIT,9,5021.0,5021.00,all lines hand-ticked,1ecUSp2Aj2SOaHvpjUqB_L7_8oyEV3BZy
+Cakes n More,1291,2026-10-05,Avenue,MCH,,ESTIMATE,9,2750.0,2750,"HANDWRITTEN; estimate; lower-res forwarded photo; total box has incomplete/struck figure '27..', sub total 2750 used; written 'Veg Puff Roll' with 'Puff' struck",1HJ1m4CXMU7uu6yTmSU78ARHkEYgljfif
+Vethaa Foods,CN/69792/26-27,2026-10-05,Avenue,MCH,New Vel Chakra Coffee Private Limited,,1,1470.0,1470.00,"1 crate / 7 nos; DIFFERENT ENTITY (billed to New Vel Chakra Coffee Pvt Ltd, GSTIN 33AAECV9442N3ZR); Op bal 558495.14, Sales 1470.00, Cl bal 559965.14, last receipt 0.00; op bal jumps 11970 vs 04-Oct cl bal 546525.14; page 15 of 17 generated 04/10/2026 22:20; session MORNING",1nMnU_Pu0m0aaZPzJl2uuoOrqZgzKogpp
+Cakes n More,1289,2026-10-05,Avenue,Mansukh,,ESTIMATE,1,480.0,480,HANDWRITTEN,1FInqeJ_331F3DlNyhhTq2SleBIkdJV2G
+S.R. Traders,30813,2026-10-05,Avenue,Mansukh,,CREDIT,13,941.0,941.00,line 1 onion not ticked; lines 2-13 hand-ticked,13XTQlIsTzSfKtuURNwAhvRpfgLDTRXYX
+Cakes n More,1290,2026-10-05,Kathipara,MCH,,ESTIMATE,6,2834.0,2834,HANDWRITTEN,1JKtqyET-FDMqyKKoTp4aXtSqMOjEo7sg
+Lintas Agencies,BIN72356,2026-10-05,Kathipara,MCH,,,1,6440.37,6440.00,"amount incl GST; gross 6290.96 less disc 157.27 plus GST 306.68; rate is pre-GST per pack (96 packs/case, MRP 15)",1DW6daiPCpMJ4mOQO8irY78leOejk38qz
+Mini Samosa (Saravanan),,2026-10-05,Kathipara,MCH,,CASH MEMO,7,8000.0,8000,"HANDWRITTEN; VENDOR INFERRED (generic Prince cash memo, no vendor name; amount only at total level (3200 x 2.50); mini samosa supply); qty digits for 28/09, 01/10, 02/10 overwritten; weekly summary of daily deliveries 28/09-04/10",1VuUhPNzhGpQlLsvlIxtGdmlQMOeBVeOB
+Nithya Milk Traders,38895,2026-10-05,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill",1nF6k1AJTjlHV4sBx4VVV5_5fCZ0dYn6P
+S.R. Traders,30819,2026-10-05,Kathipara,MCH,,CREDIT,3,154.0,154.00,,1hT0UAWLmDRn2D4Hfp0W4lKesjrkeOqD3
+Vethaa Foods,CN/69573/26-27,2026-10-05,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,1470.0,1470.00,Cl.Bal 215934.51; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 214464.51; Op.Bal fell from 444438.51 (04-Oct Cl.Bal) - implies ~2.3L payment/adjustment not shown,1jVTQaVjZ_POHdspgIRaL12e_V1pmENRl
+Cakes n More,1288,2026-10-05,Kathipara,Mansukh Chaats,,ESTIMATE,1,576.0,576,HANDWRITTEN,1ZVoXFV-lKHGvDjS4YVY6mazjvEpFCP2L
+S.R. Traders,30816,2026-10-05,Kathipara,Mansukh Chaats,,CREDIT,13,1903.0,1903.00,paneer bought from veg vendor,1sYh2KUjaXZbO5Pg7eq6OsBhbv3AnWYCD
+S.R. Traders,30817,2026-10-05,Kathipara,Mansukh Juice,,CREDIT,16,3912.5,3912.50,,12s-yJF_PYkEUrOkhY9kghnQOPE4POWcG
+S.R. Traders,30818,2026-10-05,Kathipara,Milkyway,,CREDIT,5,259.5,259.50,,1GwFIx1MKdkbqJfZBwfbnJf-sIUarc1wg
+J.S Ventures,2578,2026-10-06,Avenue,Jalapeno Bros,Halapeno BROS - Avenue,CREDIT,8,3315.99,3316.00,French fries 4 pkt invoice (unclear); Rajma 1kg not invoice not received; Tomato sauce 3-2; hand note: Sweet corn 2kg no invoice no received; internal godown transfer; lines ticked as received except French fries; not ticked on bill; unit KGS printed for gloves,1_D2HgAq5J7TkwNRp3JOX0E2wTksaZPb4
+J.S Ventures,2574,2026-10-06,Avenue,Juice World,Juice World - Avenue Food Court,CREDIT,9,4404.0,4404.00,all lines hand-ticked; hand note: 'Filter - 1 Strainer(?) no invoice no receiving' (item received without invoice?); internal godown transfer; received 0.00 balance 4404.00; sub total 4403.50 + round off 0.50,1u2itp-hZLJes_b4kC9R2aCNX_5lAO4fA
+S.R. Traders,30849,2026-10-06,Avenue,Juice World,,CREDIT,9,3090.0,3090.00,all lines hand-ticked; low-resolution photo (lines sum to printed total),1dVJJOHrIkH27yIfNqmzHnjYBnoFmVCjJ
+Cakes n More,1294,2026-10-06,Avenue,MCH,,ESTIMATE,8,1423.0,1423,"HANDWRITTEN; difference 216 = Sweet Bun line, likely added after); total 1207 struck through, sub total 1423 written (lines sum 1423",1GIfPcwEDRvPOLCbsa1Vdo2k4BuiJ-Nx4
+J.S Ventures,2579,2026-10-06,Avenue,MCH,MCH - Avenue Food Court,CREDIT,43,21548.0,21548.00,"SHORT DELIVERY: '4' hand-written over qty 5 (1 short = Rs50); SHORT DELIVERY: qty 7 circled, '5' written (2 short = Rs273 incl GST); all lines hand-ticked; bill roll Rs39 here vs Rs35 on inv 2584 same day; internal godown transfer; lines hand-ticked; low-resolution photo; page 1 of 2 (page 2 with lines 29-42 & totals = file 1ofnk3hLYQ8z0cqoKm3H2AKJRrPNTsyzA); page 2 of 2 (page 1 file 1N0nqNRX23W2WLbcFEwui7KCMQwGzi9qg); page-1 lines sum 18723.31; page-2 header has no buyer/invoice no - matched to 2579 because page1 18723.31 + page2 2824.28 = printed sub total 21547.59 and taxable 1481.15 = 5%-GST lines across both pages; received 0.00 balance 21548.00; round off +0.41",1N0nqNRX23W2WLbcFEwui7KCMQwGzi9qg
+Vethaa Foods,CN/70125/26-27,2026-10-06,Avenue,MCH,New Vel Chakra Coffee Private Limited,CREDIT,1,1470.0,1470.00,"DIFFERENT ENTITY (New Vel Chakra Coffee Pvt Ltd); Op bal 578809.14, Cl bal 580279.14, last receipt 0.00 (large unpaid balance); page 12 of 14 generated 05/10/2026 23:20; route METRO CITY / MADIPAKKAM M01; session MORNING",1REmIb9Wb3OvYqBBdPIsujbrzs21lMgYM
+Cakes n More,1293,2026-10-06,Avenue,Mansukh,,ESTIMATE,1,576.0,576,HANDWRITTEN,1NbXq6RCMcNI4Wa4eyHdVFiCvHF_K0vTg
+J.S Ventures,2585,2026-10-06,Avenue,Mansukh,Mansukh - Avenue Food Court,CREDIT,36,10826.0,10826.00,"50 short = Rs92.50); SHORT DELIVERY: qty 200 circled, '150' written (received 150; all lines hand-ticked; hand arrow next to qty; hand mark next to qty; hand-written '50'(?) beside qty; internal godown transfer; most lines hand-ticked; not ticked; page 1 of 2 (page 2 with lines 29-35 & totals = file 1fqWzQuqqX-K6QR_1F_9VtF5KAYqvYfCL); page 2 of 2 (page 1 file 1TTSImY93_DOD1rKlmNF8GOAJ2bMPLRCS); page-1 lines sum 8196.49; page-2 header has no buyer/invoice no - matched to 2585 because page1 8196.49 + page2 2629.60 = printed sub total 10826.09 and taxable 212 = mayo 160 + ketchup 52; received 0.00 balance 10826.00; round off -0.09; sugar Rs52/kg here vs Rs62/kg on inv 2574 same day",1TTSImY93_DOD1rKlmNF8GOAJ2bMPLRCS
+S.R. Traders,30850,2026-10-06,Avenue,Mansukh,,CREDIT,11,995.5,995.50,"lines 1-6 hand-ticked, ticks on 7-11 not visible; low-resolution photo (lines sum to printed total)",1D6arEt5KkU9YqzpwtnXk0YP4CXdlAMHU
+J.S Ventures,2584,2026-10-06,Avenue,Milkyway,Milkyway - Avenue Food Court,CREDIT,18,7771.0,7771.00,"Levista 200g Rs280 here vs Rs220 on inv 2574 same day; Nitrile gloves Rs250 here vs Rs320 on inv 2585 same day; SHORT DELIVERY? not ticked; internal godown transfer; lines ticked except line 15 Badam Nuts (no tick, pen mark beside); received 0.00 balance 7771.00; sub total 7771.47 round off -0.47; unit printed KGS - likely Nos",1zJmdN5Ps7P2bSiHmzVECBXfeq84bBeAs
+J.S Ventures,2586,2026-10-06,Avenue,Staff food,Aveneue Staff - Food,CREDIT,7,373.0,373.00,STAFF; all lines hand-ticked; internal godown transfer; printed values offset half a row from item names (mapped in order; received 0.00 balance 373.00; sum ties),1eBOxW3RE4x_WtNXSW0gHtrppljBuiusn
+J.S Ventures,2587,2026-10-06,Avenue,Unknown,Avenue - Others,CREDIT,5,702.0,702.00,"all lines hand-ticked; internal godown transfer; item says 750ml X 12 but rate is per single Nos; received 0.00 balance 702.00; shop not specified ('Avenue - Others'; syrups/falooda likely Juice World or Mansukh); taxable 668.75 + GST 33.44 = 702.19, round off -0.19",1FRJNePyuZLK8QGz-K0_5ZAFvvq2L1BVW
+Cakes n More,1295,2026-10-06,Kathipara,MCH,,ESTIMATE,8,2695.0,2695,HANDWRITTEN; Total 2335 struck out; appears added after original total; diff 360 = sweet bun line added after; sub total 2695 (= lines),1Skfgr72uya5csAFhlLNWqKvyq6byayf-
+S.R. Traders,30848,2026-10-06,Kathipara,MCH,,CREDIT,6,318.5,318.50,,1Xt1MhEbYGUs6Arr5XPIKJa-JJUFgVdhd
+Vethaa Foods,CN/69962/26-27,2026-10-06,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,1470.0,1470.00,Cl.Bal 258839.51; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 257369.51; Op.Bal differs from 05-Oct Cl.Bal 215934.51,165-IvhJNSsrkeiWD2dcPBvzxB7LAw7PV
+Cakes n More,1292,2026-10-06,Kathipara,Mansukh Chaats,,ESTIMATE,1,672.0,672,HANDWRITTEN; buyer name first written (Chat ...?) then struck and rewritten as Mansukh Kathipara,16nTooGeLj1k23FyNS-tOoWQf8wgD06IX
+S.R. Traders,30845,2026-10-06,Kathipara,Mansukh Chaats,,CREDIT,12,1953.5,1953.50,,18Rx1ARukZ3YG3Vw6PUs-_I2so8J0gDJE
+S.R. Traders,30846,2026-10-06,Kathipara,Mansukh Juice,,CREDIT,9,2681.5,2681.50,,1uIQVaSBq_GOzDQRAXPhfXDwcjdWMx-q_
+J.S.M Trading and Co,JSM/2627/3854,2026-10-06,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,12,13054.97,13055.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,30847,2026-10-06,Kathipara,Milkyway,,CREDIT,6,251.5,251.50,,1Q-myFHOuFmsI5oVj11IDRTwOfDE_CY9j
+Chandra? credit account (Tamil handwritten),,2026-10-06,Unknown,Unknown,,CREDIT (running balance),5,6160.0,15340,DATE UNCLEAR (day read as 6); HANDWRITTEN; O.B. 9270 brought forward from 02.10 list; TOTAL MISMATCH: new lines 6160 + O.B. 9270 = 15430 vs written 15340 (diff 90); UNREADABLE; VENDOR INFERRED; digit 4 vs 3/6 possible,13oxcGcgUbOyDbTVPNL4kl9YAdME75E18
+S.R. Traders,30881,2026-10-07,Avenue,Jalapeno Bros,,CREDIT,11,631.0,631.00,,1PJLee5uA8T5zkcWl8ZQwWkmQTQ4b1FN9
+S.R. Traders,30878,2026-10-07,Avenue,Juice World,,CREDIT,8,2712.5,2712.50,all lines hand-ticked,1R9vz15JjXA4FMWq8EfFzgagRpyor0w4i
+Cakes n More,1297,2026-10-07,Avenue,MCH,,ESTIMATE,6,1102.0,1102,HANDWRITTEN; low-res photo,1euReMNZMvc_LuTKTONENaSDwj6zTlPFd
+Vethaa Foods,CN/70547/26-27,2026-10-07,Avenue,MCH,New Vel Chakra Coffee Private Limited,CREDIT,1,1470.0,1470.00,"DIFFERENT ENTITY (New Vel Chakra Coffee Pvt Ltd); Op bal read 339865.14, Cl bal 341335.14, last receipt 0.00 (low-res - leading digit ambiguous 3/5; if 339865 it does not follow 6-Oct Cl bal 580279.14); page 12 of 14 generated 06/10/2026 23:14; session MORNING",12yGrnWIUyEcQddd8eRuiL7oFcdM8mQKx
+S.R. Traders,30879,2026-10-07,Avenue,Mansukh,,CREDIT,13,961.5,961.50,"lines 3-13 hand-ticked, onion and potato not visibly ticked; low-resolution photo (lines sum to printed total)",14h9NTL_ujxktXTCD42ZlqNtWUb7512L-
+Cakes n More,1296,2026-10-07,Kathipara,MCH,,ESTIMATE,5,1782.0,1782,HANDWRITTEN,1hrUJ2SaofOUF6BZlEh7VOUvDY8HcMgfe
+S.R. Traders,30877,2026-10-07,Kathipara,MCH,,CREDIT,4,174.0,174.00,,1zuu9IdNDiOwkCNdb9dVBsoFWQ_CllI6m
+Vethaa Foods,CN/70380/26-27,2026-10-07,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,2100.0,2100.00,Cl.Bal 576339.51; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 574239.51; Op.Bal jumps from 06-Oct Cl.Bal 258839.51,10zBFhl5BuC8QNH7y5_SBm-Grkgv7ZnBU
+Cakes n More,1298,2026-10-07,Kathipara,Mansukh Chaats,,ESTIMATE,2,992.0,992,HANDWRITTEN; date overwritten (first digit corrected to 7),16fmfOTy1L-Igp8K29GYASNrjaKWxsRdR
+S.R. Traders,30874,2026-10-07,Kathipara,Mansukh Chaats,,CREDIT,11,1693.5,1693.50,,1qOIgoHfX2kbzYpwoFBH479R0zZIEQPzM
+S.R. Traders,30875,2026-10-07,Kathipara,Mansukh Juice,,CREDIT,11,2599.0,2599.00,,1qqtFqSCg_0gC9_qkhVJK_v2lVipPpSsS
+J.S.M Trading and Co,JSM/2627/3904,2026-10-07,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,7,19002.09,19002.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,30876,2026-10-07,Kathipara,Milkyway,,CREDIT,5,199.5,199.50,,1f58a_jm3YXerxAKJN3596B18cdPq0_Ps
+S.R. Traders,30917,2026-10-08,Avenue,Jalapeno Bros,,CREDIT,4,250.0,250.00,,19ec9Q7Kuc-1Vz_5N9A44nhMUwvyEZuM-
+S.R. Traders,30912,2026-10-08,Avenue,Milkyway,,CREDIT,3,137.0,137.00,,1MRR5hQgEJcMVRC1txi4a3nnORA3_mVeo
+Cakes n More,1402,2026-10-08,Kathipara,MCH,,ESTIMATE,7,2288.0,2288,HANDWRITTEN; estimate no 1402 out of sequence (Mansukh same day is 1300) - second book?,1OgaNxBhPz0-mdnU2fLwwyPxGx1D3kmOK
+Nithya Milk Traders,39660,2026-10-08,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill",1x04GdwdlmJOYCCyBTsS94y3uZv1XnXEN
+S.R. Traders,30913,2026-10-08,Kathipara,MCH,,CREDIT,3,118.0,118.00,,1lIJLTFsBwF-aYBWYsiEMKyjTnOKUub06
+Vethaa Foods,CN/70720/26-27,2026-10-08,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,1470.0,1470.00,Cl.Bal 617048.51; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 615578.51,1HfRU5DS7KhD_fD5qlgD4OuOLRP_q85R_
+Cakes n More,1300,2026-10-08,Kathipara,Mansukh Chaats,,ESTIMATE,2,832.0,832,HANDWRITTEN,1z1L9TRlImhvZlkTPVhxvao-qXUC0HH6a
+S.R. Traders,30910,2026-10-08,Kathipara,Mansukh Chaats,,CREDIT,13,1912.5,1912.50,,1Y1DutEq3kalX-zoRqDBCoNClMuk461oL
+S.R. Traders,30911,2026-10-08,Kathipara,Mansukh Juice,,CREDIT,13,4266.0,4266.00,,1m-24EZAJPmke5i7CMbSiCTNYPiYisbY6
+J.S.M Trading and Co,JSM/2627/3932,2026-10-08,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,3,4120.16,4120.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,30949,2026-10-09,Avenue,Jalapeno Bros,,CREDIT,6,642.0,642.00,"SHORT DELIVERY; circled, hand note 'Not came' (Rs 90)",18ctBnFBnxa8-k76LKhJp50SHVnDpRZXR
+Cakes n More,1403,2026-10-09,Kathipara,MCH,,ESTIMATE,9,4933.0,4933,HANDWRITTEN; qty overwritten/corrected to 18,13-72TuPLtnJkHv6Z13f70WaG6QaTZUFc
+Nithya Milk Traders,39918,2026-10-09,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill",1YNN_QHaY0zLm5Q54mQyi42j3xWmSWC7A
+S.R. Traders,30953,2026-10-09,Kathipara,MCH,,CREDIT,4,280.0,280.00,,12_4c_EKGuGLnO_oT9ZC-eLrUwOaDqoHR
+SVS Traders (Chill Pop goli soda),436,2026-10-09,Kathipara,MCH,,,8,17760.0,17760,"888 bottles total, 'Total Bottle 37' written (likely crates of 24); HANDWRITTEN; goli soda PET bottles; new vendor not in known list",1CGt4aSPAJQf1cPN-sbckJSFIUWcGBVTO
+Vethaa Foods,CN/71103/26-27,2026-10-09,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,3780.0,3780.00,Cl.Bal 678868.44; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 675088.44,1iAOqborVl2f9eZMME7g5tJFSKimRx7Qv
+Cakes n More,1405,2026-10-09,Kathipara,Mansukh Chaats,,ESTIMATE,2,832.0,832,HANDWRITTEN,108viWmaGPtCGVJpU_cROsqMfPC7rCIqz
+S.R. Traders,30950,2026-10-09,Kathipara,Mansukh Chaats,,CREDIT,12,2351.0,2351.00,,1tkdtD7aenL2vbfWMQ46jOsO2WiC4XRLx
+S.R. Traders,30951,2026-10-09,Kathipara,Mansukh Juice,,CREDIT,10,4430.5,4430.50,orange imported 190/kg (was 165-167 earlier in Oct),1iUw0PVXhzPSVKk5aafT04nzF0EV2BxcX
+Cakes n More,1404,2026-10-09,Kathipara,Milkyway,,ESTIMATE,1,525.0,525,HANDWRITTEN,1rnpz2FXHeizWaWZ4H3pf5E4Nr-C3lSQ_
+S.R. Traders,30952,2026-10-09,Kathipara,Milkyway,,CREDIT,4,105.0,105.00,,1exhGli5Ek7osi5Tl97LrZPdSyfLBN1_T
+Flavourstec Kitchen,10537,2026-10-10,Avenue,Mansukh,,RECEIPT,7,2611.5,2742.00,+GST 130.58 -0.08 rounding = 2742; lines pre-GST sum 2611.50,1iL57lV4BwkTcKc3PT93hU9_bYHMHOWUi
+Cakes n More,1412,2026-10-10,Kathipara,MCH,,ESTIMATE,11,5710.0,5710,HANDWRITTEN; banana cake at 18/pc vs usual 22; mapped in order; qty/amount column written offset from item names,1Af-GyRAF2VuFyCYEBpZH5HPWIMVE3xsh
+Lintas Agencies,BIN72761,2026-10-10,Kathipara,MCH,Madras Coffee House,Tax Invoice,1,3864.22,3864.00,gross 3774.57 less disc 94.36 plus GST 184.01,1gD9iSePUBCbq9fQ4cednJgqRoUK_MDkL
+Nithya Milk Traders,40065,2026-10-10,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"10-Oct inferred from invoice sequence 39918 on 09-Oct); DATE UNCLEAR (day reads 1?-Oct-26; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill",1CscR_84k395lPfMjlS0wVFbMXnJ1jxQ8
+S.R. Traders,30965,2026-10-10,Kathipara,MCH,,CREDIT,5,235.0,235.00,,1MKYt1PeBhA0meOkMe5oxwqmEAwje-EXi
+Vethaa Foods,CN/71467/26-27,2026-10-10,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,4620.0,4620.00,Cl.Bal 729141.44; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 724521.44,1H2oi3w_DiWDY-LcHaAftkBLGkm_Zv3F2
+Cakes n More,1409,2026-10-10,Kathipara,Mansukh Chaats,,ESTIMATE,2,1008.0,1008,HANDWRITTEN,10YH2QuNKSMb2drdfoAAcxwHc4O30MLUt
+Flavourstec Kitchen,10539,2026-10-10,Kathipara,Mansukh Chaats,,RECEIPT,1,900.0,945.00,"SHORT DELIVERY (hand-written '53 Received' vs 60 billed, short 7 pcs = Rs 105 + GST); amount pre-GST, total incl 5% GST",1AWGOtceez11SBxiaHl11YlvqN4CqvT4-
+Flavourstec Kitchen,10538,2026-10-10,Kathipara,Mansukh Chaats,,RECEIPT,10,5072.0,5318.00,+GST 246.10 +delivery charge 150 -0.10 rounding = 5318; lines pre-GST sum 4922,1K0u6WuMiotHRBZtBpxV6RSqYi_O6XptV
+S.R. Traders,30961,2026-10-10,Kathipara,Mansukh Chaats,,CREDIT,15,3183.5,3183.50,,1Mmg4pTIWzWo5UekkM4i-Ncy5yCiX__og
+S.R. Traders,30963,2026-10-10,Kathipara,Mansukh Juice,,CREDIT,17,5266.0,5266.00,avocado 280/kg (220-240 earlier),1-EmNVOsNFWjwqnhh6yvZgbrOsg8LCX38
+Cakes n More,1411,2026-10-10,Kathipara,Milkyway,,ESTIMATE,1,630.0,630,HANDWRITTEN,1KsRaD1uAn5RY2AfpRoXMhUH2mlXBI1qn
+J.S.M Trading and Co,JSM/2627/3983,2026-10-10,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,5,8809.04,8809.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,30964,2026-10-10,Kathipara,Milkyway,,CREDIT,5,367.5,367.50,,1nskiFIdl3Eyo9BnU7oQ0Hx8ZYWhPKptu
+Chandra? credit account (Tamil handwritten),,2026-10-10,Unknown,Unknown,,,11,9100.0,9100,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; best guess,1d5oqWprVL02pm8Vql7m5bGh0OtqeFLSn
+S.R. Traders,31018,2026-10-11,Avenue,Jalapeno Bros,,CREDIT,11,1026.5,1026.50,10 bunches coriander - unusually high qty,1qHdWi6NO1Ig5lDAMWo06JDpms8uRQW_y
+Cakes n More,1415,2026-10-11,Kathipara,MCH,,ESTIMATE,10,7017.0,7017,HANDWRITTEN; mapped in order; qty/amount column written offset from item names,1JLZ-Qk6AlQDHPfwmXciB9wanvtJev9Oo
+Nithya Milk Traders,40154,2026-10-11,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill",1PSXgMCsrt52R4QM7NLi-4ye1OLEoYFlK
+S.R. Traders,31022,2026-10-11,Kathipara,MCH,,CREDIT,3,230.0,230.00,,1xvlBz5QiXwYcA4CYZhC-SC4-ai_ZrVX0
+SBA Parrys Bakers,177783527215392,2026-10-11,Kathipara,MCH,,,3,6050.0,6050,paper bill,1Uqe5LY8_YXXdM77sCy0GOUDInKA3ytLr
+Cakes n More,1413,2026-10-11,Kathipara,Mansukh Chaats,,ESTIMATE,2,1120.0,1120,HANDWRITTEN,1iw7vztwWNjtn9zbJk-jf8TjZW2j7_ULR
+Flavourstec Kitchen,10549,2026-10-11,Kathipara,Mansukh Chaats,,RECEIPT,1,750.0,788.00,amount pre-GST; total incl 5% GST +0.50 rounding,1yjZlKLrvDCi-ITduvSdhkK3wQJRkJkf1
+S.R. Traders,31019,2026-10-11,Kathipara,Mansukh Chaats,,CREDIT,14,2370.5,2370.50,,1BX_qV4B3uVMlBRiTrlVTT_RIiEaDqknR
+S.R. Traders,31020,2026-10-11,Kathipara,Mansukh Juice,,CREDIT,16,5887.0,5887.00,Rs 135); SHORT DELIVERY? (hand 'X' on S.No 7 and its unit cell - likely not received; line 7 Muskmelon hand-marked X,1hXG1r6oLqSkMhKPRU8xRVwZUSJTBy4EZ
+S.R. Traders,31021,2026-10-11,Kathipara,Milkyway,,CREDIT,7,280.5,280.50,,1KGUm_ZMPsduMh5-AfB7ZF0D8a1ZsEwbZ
+S.R. Traders,31030,2026-10-12,Avenue,Jalapeno Bros,,CREDIT,7,22265.5,22265.50,"BILLING ERROR LIKELY: parsley 100 KGS x 220 = 22000 (normal order 0.1 kg = Rs 22); QTY ERROR? printed 100.00 kg (likely 0.10 kg); circled by hand; expected total ~287.50, overbilled ~Rs 21978; hand-circled on bill",1SSi7mTcuChRqtmX9Sy5qRBNIoZExZps2
+Flavourstec Kitchen,10565,2026-10-12,Avenue,Mansukh,,RECEIPT,6,1466.0,1539.00,+GST 73.30 -0.30 rounding = 1539; lines pre-GST sum 1466,1WwIEU2vqI6gbuRXeqndSjj1SZIMak7Hb
+Cakes n More,1421,2026-10-12,Kathipara,MCH,,ESTIMATE,4,1430.0,1430,HANDWRITTEN,1X02npOiSOr33PlOWlphqlQGIHK8tjnCr
+S.R. Traders,31034,2026-10-12,Kathipara,MCH,,CREDIT,3,94.0,94.00,,1uKU7w6xf-LqW3Ef7WVEff6R4_dmrm4mo
+Vethaa Foods,CN/72169/26-27,2026-10-12,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,2100.0,2100.00,Cl.Bal 337822.44; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 335722.44; Op.Bal fell from 10-Oct Cl.Bal 729141.44 - implies ~3.9L payment/adjustment,1sC0hhwfryPQEkfIld3F73LjDZt2hPvcj
+Flavourstec Kitchen,10567,2026-10-12,Kathipara,Mansukh Chaats,,RECEIPT,1,450.0,473.00,amount pre-GST; total incl 5% GST +0.50 rounding,1oHseb6v-hf2T_tnxw5IuX_HnnGApOC0S
+Flavourstec Kitchen,10566,2026-10-12,Kathipara,Mansukh Chaats,,Receipt,8,3424.5,3586.00,address GUINDY assumed Kathipara; subtotal 3224.50 + CGST 80.62 + SGST 80.62 + delivery 200 + round 0.27,1YLTasX3ltef24U94gHW6nBWARwKF8zox
+S.R. Traders,31031,2026-10-12,Kathipara,Mansukh Chaats,,CREDIT,11,1302.5,1302.50,,1dI8aJ5MllNSKArmbc80R2nm4Wd0DI1MO
+S.R. Traders,31032,2026-10-12,Kathipara,Mansukh Juice,,CREDIT,17,4606.0,4606.00,odd price: black grapes 550/kg,1dnGllwtB6rnHCEaLevTAtaRrO0qlW3wM
+Cakes n More,1420,2026-10-12,Kathipara,Milkyway,,ESTIMATE,1,550.0,550,HANDWRITTEN,1sE3N-V__nUFalu2yOj7ZzyacwZqGzbJE
+J.S.M Trading and Co,JSM/2627/4029,2026-10-12,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,4,4347.42,4347.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,31033,2026-10-12,Kathipara,Milkyway,,CREDIT,3,124.0,124.00,,1TnwAgT5b_wDi7gpuhDIuIRi4t1y6gYGZ
+Cakes n More,1425,2026-10-13,Kathipara,MCH,,Estimate,9,3147.0,3147,HANDWRITTEN; amount column slightly offset from item rows - mapped in order (sum matches total),13BuJNcNmeWrGNUoR1lXQKAFsy9eG1hPg
+S.R. Traders,31070,2026-10-13,Kathipara,MCH,,CREDIT,2,100.0,100.00,,1-hVpJXnyd7e-7VwGQie_DF9m9rxWHGz9
+Vethaa Foods,CN/72555/26-27,2026-10-13,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,1470.0,1470.00,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op. Bal 377483.44 / Sales 1470.00 / Cl. Bal 378953.44; crates 1 pkts 3; last receipt amount 0.00; session MORNING,1SCSpNXuzBJnolp98lnwlgjxCR2mPGjpY
+Cakes n More,1424,2026-10-13,Kathipara,Mansukh Chaats,,Estimate,2,928.0,784,HANDWRITTEN; TOTAL MISMATCH lines sum 928 vs written total 784,1n20CtFsJ0G96bX9WrjGb68bKmeX56F1G
+Flavourstec Kitchen,10588,2026-10-13,Kathipara,Mansukh Chaats,,Receipt,1,450.0,473.00,separate samosa-only bill 3 min before bill 10589 same day; subtotal 450 + CGST 11.25 + SGST 11.25 + round 0.50,1nasBfKevo2paJkfqzcPiNyGYUWDRInbn
+Flavourstec Kitchen,10589,2026-10-13,Kathipara,Mansukh Chaats,,Receipt,8,2245.5,2348.00,subtotal 2045.50 + CGST 51.14 + SGST 51.14 + delivery 200 + round 0.22,15YT5HBvqQpqNnybwetaBjtGiN06Nv1ZG
+S.R. Traders,31067,2026-10-13,Kathipara,Mansukh Chaats,,CREDIT,12,2028.5,2028.50,,10zpV0TQuva8r8n9tN1scQqTp3kdI41wh
+S.R. Traders,31068,2026-10-13,Kathipara,Mansukh Juice,,CREDIT,11,3226.5,3226.50,watermelon at 36/kg looks high,1RFX3x7YK_QoYTReL1PmZIloK0iaP289V
+J.S.M Trading and Co,JSM/2627/4054,2026-10-13,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,2,3235.06,3235.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,31069,2026-10-13,Kathipara,Milkyway,,CREDIT,6,257.0,257.00,,1bQ2a83YCshCutktyoF-MwtPlkL8ItFwQ
+Chandra? credit account (Tamil handwritten),,2026-10-13,Unknown,Unknown,,CREDIT (running balance),6,2790.0,11290,"HANDWRITTEN; O.B. 9100 carried from 10.10 list; TOTAL MISMATCH: 9100 + lines 2790 = 11890 vs written 11290 (diff 600 - either 690 is really 90 or one 600 line not counted); UNREADABLE; VENDOR INFERRED; could be 90; generic A-1 cash-bill book, M/s blank",1gAn14xjiiy_EUwdHZPwe8xhPblePBXoO
+J.S Ventures,2632,2026-10-14,Avenue,Jalapeno Bros,Halapeno BROS - Avenue,CREDIT,20,5893.66,5894.00,"SHORT DELIVERY; SHORT DELIVERY?; hand note 'Not came'; internal godown transfer; line no. circled, not ticked - possibly not received; qty 2 circled, hand note '1.7' (kg received?); qty circled and ticked; received 0 balance 5894",1YAEk2WaywK0Wbo9y0zb3cbTCvqgdKom9
+S.R. Traders,31104,2026-10-14,Avenue,Jalapeno Bros,,CREDIT,9,386.5,386.50,,1KRvohJvtbmLljWGLRo3n95dDmKjvfjTC
+Flavourstec Kitchen,10606,2026-10-14,Avenue,Mansukh,,Receipt,7,1072.0,1126.00,subtotal 1072.00 + CGST 26.80 + SGST 26.80 + round 0.40,11jpkanLL5x6PyxsgdfepRmYkDTFn8dtF
+J.S Ventures,2633,2026-10-14,Avenue,Staff food,Halpeno Bros -Avenue Staff,CREDIT,2,818.0,818.00,STAFF; internal godown transfer,1DRfzr1yWYvwgoh2q5mNW9n0H-ZAm6X-D
+K.G Agency,2995,2026-10-14,Godown,Godown,JS Ventures,Tax Invoice,1,12180.0,12180.00,DIFFERENT ENTITY? billed to JS Ventures (godown entity); taxable 11600 + GST 580,1w6oqPOzAPyq9vmxyIErDKcO16lxv-7rR
+Cakes n More,1429,2026-10-14,Kathipara,MCH,,Estimate,10,3309.0,3309,12 x 44 = 528; 30 x 14 = 420; HANDWRITTEN; qty digit 3/8 unclear; qty overwritten (12/18),1iJSZYCeh8AWbtCuvLLvYjy47fLiqdt3e
+Nithya Milk Traders,40890,2026-10-14,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); MCH outlet not named; qty only - no rate/amount on bill,1aNmKgmghZ0FJlp3yAqDdT5M-tqlan72B
+S.R. Traders,31100,2026-10-14,Kathipara,MCH,,CREDIT,6,345.0,345.00,printed columns shifted one row vs item names - realigned (sum matches),13tFQIn_KlujA_j0pYKZ0zAEL4c2srKGt
+Vethaa Foods,CN/72925/26-27,2026-10-14,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,1050.0,1050.00,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op. Bal 415478.44 / Sales 1050.00 / Cl. Bal 416528.44; Op. Bal is 36525 higher than prior day Cl. Bal 378953.44 (CN/72555) - other billing in between; last receipt 0.00,10dYBxJu2Gpkvsa6eslsik-oYN0EbZhjs
+Cakes n More,1427,2026-10-14,Kathipara,Mansukh Chaats,,Estimate,2,1008.0,1008,HANDWRITTEN,1ASREFblbuAelUy7c0v3yIKND0X6paG-9
+Flavourstec Kitchen,10607,2026-10-14,Kathipara,Mansukh Chaats,,Receipt,10,5225.0,5476.00,subtotal 5025.00 + CGST 125.63 + SGST 125.63 + delivery 200 - round 0.25,1O7sTvUkdjtIlk9giFtZhzwR4VQWDUlWC
+Flavourstec Kitchen,10608,2026-10-14,Kathipara,Mansukh Chaats,,Receipt,1,450.0,473.00,separate samosa-only 30-pc bill alongside main bill 10607; subtotal 450 + CGST 11.25 + SGST 11.25 + round 0.50,17AXnZIcDHGi0rzD0BJLN_GOsGfYfYuP4
+S.R. Traders,31097,2026-10-14,Kathipara,Mansukh Chaats,,CREDIT,12,1966.0,1966.00,,1QDqXFIer8o1ftz2fx9yLe1Y-fOoHby21
+S.R. Traders,31098,2026-10-14,Kathipara,Mansukh Juice,,CREDIT,11,2834.5,2834.50,printed unit/qty/rate columns shifted one row down vs item names - realigned by row (sum matches),1ta98AXzPc1hUTmZ78N-8gw-bqo2qrt5D
+S.R. Traders,31099,2026-10-14,Kathipara,Milkyway,,CREDIT,5,304.0,304.00,printed columns shifted one row vs item names - realigned (sum matches),1p4clqJnU2IgCdVNWC_2rrNoTZM62y31s
+S.R. Traders,31158,2026-10-15,Avenue,Jalapeno Bros,,CREDIT,9,756.0,756.00,,1mT71u1nMPd8NTjjkTE5bpMruWJab71wZ
+Zomato Hyperpure,ZBSTN27-00135998,2026-10-15,Avenue,Jalapeno Bros,THARUNAM BUSINESS SOLUTIONS LLP (GSTIN 33AAYFT2118E1Z5),Bill of Supply,5,3731.0,3731,Route No-43; order ZHPTN27-OR-0031178911,1lAQ8Yi92slnjG10LKjo-TRkQlQwEffxf
+Zomato Hyperpure,ZHPTN27-00165725,2026-10-15,Avenue,Jalapeno Bros,THARUNAM BUSINESS SOLUTIONS LLP (GSTIN 33AAYFT2118E1Z5),Tax Invoice (pay on delivery),13,7338.33,7338.33,amount = line total incl GST; blended rate; order ZHPTN27-OR-0031178911; service charge; taxable 6932.98 + GST 405.35,176PabumBPY8Ts6hUcCAd3ZhelBjH7V2U
+Flavourstec Kitchen,10623,2026-10-15,Avenue,Mansukh,,Receipt,4,866.0,909.00,subtotal 866.00 + CGST 21.65 + SGST 21.65 - round 0.30,13RuBHMuSEIRBBIws_QDm2XpzMLj9CG-7
+Cakes n More,1431,2026-10-15,Kathipara,MCH,,Estimate,10,5146.0,5146,HANDWRITTEN; Sweet Bun written twice (40 + 44 = 84 pcs); amounts offset from item rows - mapped in order (sum matches total); second Sweet Bun line,1LWFy9ZX7MPwg0t1GAPdQ0u4-fp6wWQDA
+Nithya Milk Traders,41145,2026-10-15,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); MCH outlet not named; qty only - no rate/amount on bill,1N3hXpUCfL1RLl4eCq795f93kB1ocFV1J
+S.R. Traders,31154,2026-10-15,Kathipara,MCH,,CREDIT,4,130.0,130.00,,1ziyfFqVX2pG40KTbwzQcjUN_cAgV-Mml
+Vethaa Foods,CN/73316/26-27,2026-10-15,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,2100.0,2100.00,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op. Bal 18485 higher than prior day Cl. Bal 416528.44 (CN/72925); Op. Bal 435013.44 / Sales 2100.00 / Cl. Bal 437113.44; crates 2; last receipt 0.00,1VIHFpyMrQsZjdy7fqQHWV7KyX4W8bElp
+Flavourstec Kitchen,10624,2026-10-15,Kathipara,Mansukh Chaats,,Receipt,8,4809.5,5040.00,subtotal 4609.50 + CGST 115.24 + SGST 115.24 + delivery 200 + round 0.02,1afUtGDQO6el3kZBiycJWzOzmw-fZjBhx
+Flavourstec Kitchen,10625,2026-10-15,Kathipara,Mansukh Chaats,,Receipt,1,450.0,473.00,separate samosa-only 30-pc bill alongside main bill 10624; subtotal 450 + CGST 11.25 + SGST 11.25 + round 0.50,14lRszz_-_pR9bKTBprT1kAdfITLu4m5G
+S.R. Traders,31151,2026-10-15,Kathipara,Mansukh Chaats,,CREDIT,7,803.0,803.00,,1mAFocjVAdVOMeQ8LgIn4KTeh6fuDFGD-
+S.R. Traders,31152,2026-10-15,Kathipara,Mansukh Juice,,CREDIT,12,4889.5,4889.50,lemon 110/kg vs 95 on prior days,1ICWVl0eQgtyWQHLUx9Uu3Lr4f4b9V3_q
+J.S.M Trading and Co,JSM/2627/4128,2026-10-15,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,5,9239.82,9240.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,31153,2026-10-15,Kathipara,Milkyway,,CREDIT,7,283.5,283.50,,1K1NVXaXwX6T32l8CFpieTxmYIIaokAe4
+S.R. Traders,31193,2026-10-16,Avenue,Jalapeno Bros,,CREDIT,6,251.5,251.50,header torn (data intact),1nzX9zyjO-_Txf1quFkAH6bP0PNBTqUou
+Flavourstec Kitchen,10643,2026-10-16,Avenue,Mansukh,,Receipt,6,1513.0,1589.00,hand mark 'P' near title; subtotal 1513.00 + CGST 37.83 + SGST 37.83 + round 0.35,1nNAag29cTeO439paKuD4GI2ZPRBBjxSp
+Nithya Milk Traders,41393,2026-10-16,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); MCH outlet not named; qty only - no rate/amount on bill,1VOMq2GnQAlIuZ3FO86cjeB1q6gpYY4a5
+S.R. Traders,31189,2026-10-16,Kathipara,MCH,,CREDIT,5,187.0,187.00,printed columns shifted one row vs item names - realigned,1yvK3MvBGUG3ZurwZ1PDDE6WcfvY_2QIA
+Vethaa Foods,CN/73816/26-27,2026-10-16,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,3570.0,3570.00,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op. Bal 34825 higher than prior day Cl. Bal 437113.44 (CN/73316); Op. Bal 471938.44 / Sales 3570.00 / Cl. Bal 475508.44; crates 4; last receipt 0.00,1IUxwHxwEQZUvfEi1Bvuly7phyLFaDUek
+Flavourstec Kitchen,10645,2026-10-16,Kathipara,Mansukh Chaats,,Receipt,1,675.0,709.00,separate samosa-only bill; subtotal 675 + CGST 16.88 + SGST 16.88 + round 0.25,1VLOimpmWT3YSCuOODhQ2DveE8UQR2DVv
+Flavourstec Kitchen,10644,2026-10-16,Kathipara,Mansukh Chaats,,Receipt,10,6002.0,6292.00,faint pencil marks/circle written over bill (not legible); subtotal 5802.00 + CGST 145.05 + SGST 145.05 + delivery 200 - round 0.10,1zzHV_zXiRUYh8O1FJmyy3Vl977dTMHIm
+S.R. Traders,31186,2026-10-16,Kathipara,Mansukh Chaats,,CREDIT,13,2777.0,2777.00,amount column offset vs rows - realigned (sum matches),10l6eV7oDkzYGD4ujM66ODxDib2rARNrX
+S.R. Traders,31187,2026-10-16,Kathipara,Mansukh Juice,,CREDIT,13,3344.5,3344.50,printed columns shifted one row vs item names - realigned by row (sum matches),1auserupu-0vaTsub_heuvXNsIMG_zH9l
+J.S.M Trading and Co,JSM/2627/4152,2026-10-16,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,5,7218.37,7218.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,31188,2026-10-16,Kathipara,Milkyway,,CREDIT,4,137.0,137.00,printed columns shifted one row vs item names - realigned,1MAtC10wNKpjmKoEa418RjirJM9H3p_CO
+S.R. Traders,31227,2026-10-17,Avenue,Jalapeno Bros,,CREDIT,7,433.5,433.50,,1gVmZsLSPfe2LJByCusK0A5IvMghCrtxM
+Cakes n More,1440,2026-10-17,Kathipara,MCH,,Estimate,10,4926.0,4926,HANDWRITTEN; amounts offset from item rows - mapped in order (sum matches); qty likely 4; qty written 40 but amount 140 = 4 x 35,1LBUNj8hk0bDQ2bTgaeaa8QBpKNnSrdNJ
+Emjee Enterprises,FYr26-27/1149,2026-10-17,Kathipara,MCH,Saravanan (MCH),Tax Invoice,1,7250.0,7250.00,DIFFERENT ENTITY? billed to individual 'Saravanan (MCH)' at Olympia Tech Park Guindy address - zone assumed Kathipara; Received 0.00 / Balance 7250.00; subtotal 6904.76 + SGST 172.62 + CGST 172.62,1536GFcbfa33CTX5zAqmmmMeiLCCke8cv
+Nithya Milk Traders,41539,2026-10-17,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,33 L vs usual 22 L; DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); MCH outlet not named; qty only - no rate/amount on bill,1DqQUvz8JuZgdkwPbzglcWlVHxP1dxlWy
+S.R. Traders,31223,2026-10-17,Kathipara,MCH,,CREDIT,3,102.5,102.50,,1HMMNWXWnr31V81c4dloy15Tmj-0GZ5df
+SBA Parrys Bakers,177783527216524,2026-10-17,Kathipara,MCH,,,4,5925.0,5925,bill taped onto carton,1XrhUrHl4ZKqx-XvArjEvMqwW-wKceN_o
+SVS Traders (Chill Pop goli soda),455,2026-10-17,Kathipara,MCH,,Invoice,4,10560.0,10560,HANDWRITTEN; receiver signed; return/balance bottle blank; total bottles 528,1PcDi0TPNKXrMhiYXLlzb-qhleQpiOxo7
+Vethaa Foods,CN/74175/26-27,2026-10-17,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,4620.0,4620.00,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op. Bal 34107 higher than prior day Cl. Bal 475508.44 (CN/73816); Op. Bal 509615.44 / Sales 4620.00 / Cl. Bal 514235.44; crates 5; last receipt 0.00,1wtCnmq2QWkH-M90tYC9sgItoq1PTfF-T
+Cakes n More,1437,2026-10-17,Kathipara,Mansukh Chaats,,Estimate,1,672.0,672,HANDWRITTEN,14kzpi6c6yxvAw43UuEKohZ9ExKo0-CXV
+S.R. Traders,31220,2026-10-17,Kathipara,Mansukh Chaats,,CREDIT,13,2409.5,2409.50,paneer bought from veg vendor; printed columns shifted one row vs item names - realigned by row (sum matches),1o73ryX33-W8Pia9GXf_GQjDydoXBB6os
+S.R. Traders,31221,2026-10-17,Kathipara,Mansukh Juice,,CREDIT,8,1207.5,1207.50,mint 10/bunch vs 7 earlier; printed columns shifted one row vs item names - realigned (sum matches),19tKuPKjHm9SZr3mvBoeAxSpeEz4kS8S9
+Cakes n More,1439,2026-10-17,Kathipara,Milkyway,,Estimate,1,700.0,700,HANDWRITTEN,1LVBKKxNtQtjNm6xmIZJWk6DFkm7KcL59
+J.S.M Trading and Co,JSM/2627/4176,2026-10-17,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,5,4207.77,4208.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,31222,2026-10-17,Kathipara,Milkyway,,CREDIT,5,179.5,179.50,,1gAHuPWDcBQ-a36A67oO17FA5edHN1d_N
+Chandra? credit account (Tamil handwritten),,2026-10-17,Unknown,Unknown,,,8,8060.0,8060,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; partly under clip,1_rE56lGITWWkHcL9rk3G-yjr_saZ0I0d
+SBA Parrys Bakers,177783527216523,2026-10-17,Unknown,Unknown,cash sale saravanan,CASH,2,6300.0,6300,"DIFFERENT ENTITY (billed as 'cash sale saravanan', not a shop); bill taped onto carton; consecutive with 216524 (Kathipara MCH same day)",1y4fP8VfxdL2tk-vOryl8t1pgq7fkQUXM
+S.R. Traders,31257,2026-10-18,Avenue,Jalapeno Bros,,CREDIT,11,799.5,799.50,,1sIdqyOD0E-DeHyfBFU-4eimGcJLiPmpw
+Flavourstec Kitchen,10667,2026-10-18,Avenue,Mansukh,,Receipt,7,2398.5,2518.00,bill no last digit cut off in photo - read as 10667 (sequence before 10668); subtotal 2398.50 + CGST 59.97 + SGST 59.97 - round 0.43,1Wh2XIGYgsQYg5j7CD52JRdtJR9A31b_x
+Cakes n More,1442,2026-10-18,Kathipara,MCH,,Estimate,8,3105.0,3105,HANDWRITTEN,1D1SrW56K2EDN-nHHXNHs5fRdZ5vYUzoS
+Nithya Milk Traders,41627,2026-10-18,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); MCH outlet not named; qty only - no rate/amount on bill,1gXNP_m3-g4FqoiAus2OflA5tgrwZBLkK
+Vethaa Foods,CN/74537/26-27,2026-10-18,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,3780.0,3780.00,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op. Bal 26960.88 higher than prior day Cl. Bal 514235.44 (CN/74175); Op. Bal 541196.32 / Sales 3780.00 / Cl. Bal 544976.32; crates 4; last receipt 0.00,12jt2ZTfsynNxaqPuWYReAY7_WxzE15Gt
+Cakes n More,14?3,2026-10-18,Kathipara,Mansukh Chaats,,Estimate,1,768.0,768,HANDWRITTEN; estimate number partly torn - only last digits '3' visible,1loXsX1mngPZ1dad0Na_7x7-JvPN8ko69
+Flavourstec Kitchen,10668,2026-10-18,Kathipara,Mansukh Chaats,,Receipt,8,3933.5,4120.00,subtotal 3733.50 + CGST 93.34 + SGST 93.34 + delivery 200 - round 0.18,1zGpKu3WxbSQUWuNNS6iaL8ngAj1V-b1d
+Flavourstec Kitchen,10669,2026-10-18,Kathipara,Mansukh Chaats,,Receipt,1,750.0,788.00,separate samosa-only bill alongside main bill 10668; subtotal 750 + CGST 18.75 + SGST 18.75 + round 0.50,14xN6D1bWtEaqb3yUwF8BSUHYuGm2kLbo
+S.R. Traders,31251,2026-10-18,Kathipara,Mansukh Chaats,,CREDIT,10,1098.0,1098.00,printed columns shifted one row vs item names - realigned (sum matches),1_n3yIsZoadENbm85mqtPS3IPfbo-oLPN
+S.R. Traders,31252,2026-10-18,Kathipara,Mansukh Juice,,CREDIT,16,4365.0,4365.00,printed columns shifted one row vs item names - realigned (sum matches),1Qr7YCvS19wxDwXkAzwzV2BK0ClK9WAPk
+S.R. Traders,31253,2026-10-18,Kathipara,Milkyway,,CREDIT,5,385.0,385.00,printed columns shifted one row vs item names - realigned,1Li63vxJxVp6G_092Xxo-tLQqn1ss-ppL
+S.R. Traders,31294,2026-10-19,Avenue,Jalapeno Bros,,CREDIT,4,195.0,195.00,,1U730VC7Yg6rRH6X119S2acBdHJT6srkN
+Flavourstec Kitchen,10680,2026-10-19,Avenue,Mansukh,,,11,2282.01,2282.00,subtotal 2173 + CGST 54.33 + SGST 54.33 + rounding 0.35 = 2282,1VYwdrfXoMYnweUQcFXEWRCYalkT8FoKw
+Cakes n More,1450,2026-10-19,Kathipara,MCH,,Estimate,4,2355.0,2355,44/pc vs usual 35; HANDWRITTEN; brownie priced 44/pc here vs 35 on other estimates (lava 45 vs 44) - check,1du12uOmTRkX9ysgmPmNN4-CHnWk7s30c
+Cakes n More,1446,2026-10-19,Kathipara,MCH,,Estimate,6,2006.0,2006,HANDWRITTEN,1GszIibG1HVlEnddEvq9WQk8_lRzt0zmf
+Nithya Milk Traders,41763,2026-10-19,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); MCH outlet not named; qty only - no rate/amount on bill,1JqkdIm11MusIwqnNrTyz_Da3uT8s2gp6
+S.R. Traders,31290,2026-10-19,Kathipara,MCH,,CREDIT,3,185.0,185.00,,1fAbNe_m4z_xaJ_uvKQ7pBszN6WcIOAwo
+Cakes n More,1447,2026-10-19,Kathipara,Mansukh Chaats,,Estimate,2,928.0,928,HANDWRITTEN,1_fGSyBa-_G1gynIjFXC1Z0b4VHpYn8QD
+Flavourstec Kitchen,10682,2026-10-19,Kathipara,Mansukh Chaats,,,10,1754.0,1754.00,subtotal 1480 + CGST 37 + SGST 37 + delivery 200 = 1754,1Xt_xqqHIlKioYXimEHEQ9YK3PvQnLVnN
+Flavourstec Kitchen,10681,2026-10-19,Kathipara,Mansukh Chaats,,,4,709.01,709.00,"second Guindy bill same day (also 10682), samosa-only - possibly for a different Kathipara shop; subtotal 675 + CGST 16.88 + SGST 16.88 + rounding 0.25 = 709",1DakhtC980jeAroekok8EqwXkQAi_z3Jt
+S.R. Traders,31287,2026-10-19,Kathipara,Mansukh Chaats,,CREDIT,13,2263.5,2263.50,printed columns shifted one row vs item names - realigned (sum matches),1diDabF8bYZ2QRGIS7w-iIgTd_vIoNU-V
+S.R. Traders,31288,2026-10-19,Kathipara,Mansukh Juice,,CREDIT,12,2550.0,2550.00,juice bill includes onion/tomato/beans/palak (cooking veg); printed columns shifted one row vs item names - realigned (sum matches),1k8u0Xm6Y4p3grlvsfzkzKy97XGvQOmZS
+S.R. Traders,31289,2026-10-19,Kathipara,Milkyway,,CREDIT,6,252.5,252.50,,1ST8JO9J02N1zKbUbB6_iVezZfttAKi_W
+S.R. Traders,31329,2026-10-20,Avenue,Jalapeno Bros,,CREDIT,10,546.5,546.50,,1xgQLWdaSrEDB1gAvdoFQEjxvEej8XZQO
+Flavourstec Kitchen,10697,2026-10-20,Avenue,Mansukh,,,9,1446.01,1446.00,subtotal 1377 + CGST 34.43 + SGST 34.43 + rounding 0.15 = 1446,1Sn-dHAMyI08a5Bb-BDU-QbDTxQpQR4Ub
+Kumaran Enterprises,313,2026-10-20,Kathipara,MCH,,Cash/Credit Bill,1,5796.0,5796,HANDWRITTEN; item text partly unclear ('Lemon Tea loose'?); no total line - single line amount,1A-Q1I8hbcoLFNlaYt9-xwI4rpB3cOd65
+Nithya Milk Traders,41936,2026-10-20,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,11 L vs usual 22 L; DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); MCH outlet not named; qty only - no rate/amount on bill,1m-eSmbIiJ153yL3PZKEU9fD1roBZ7YHJ
+S.R. Traders,31325,2026-10-20,Kathipara,MCH,,CREDIT,4,260.0,260.00,,1rTM-3vTSbs447lnndixkUSLYrKNTmnG8
+Vethaa Foods,CN/75130/26-27,2026-10-20,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,2100.0,2100.00,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op. Bal 359047.32 / Sales 2100.00 / Cl. Bal 361147.32; Op. Bal DROPPED 185929.00 vs 18-Oct Cl. Bal 544976.32 (CN/74537) - payment or credit posted between 18 and 20 Oct but 'Last Rec. Amount' still 0.00; crates 2,1DN_kbUMxcE0yxgQ7CS-fHjTyzaFQPH7R
+Cakes n More,,2026-10-20,Kathipara,Mansukh Chaats,,Estimate,11,4754.0,1360,22/pc vs 20 earlier; HANDWRITTEN; date month digit overwritten (read 20/10/26); estimate number torn off; estimate number torn off (last digit 2 visible),1Igdh9zXcel6GzLeefgPqA7iGcyfoaqR_
+Flavourstec Kitchen,10698,2026-10-20,Kathipara,Mansukh Chaats,,,11,3349.01,3349.00,subtotal 2999 + CGST 74.98 + SGST 74.98 + delivery 200 + rounding 0.05 = 3349,1TTIjRWdBM65TJQRBLLWXc_3h7hP-gygW
+Flavourstec Kitchen,10699,2026-10-20,Kathipara,Mansukh Chaats,,,4,473.0,473.00,"second Guindy bill same day (also 10698), samosa-only - possibly for a different Kathipara shop; subtotal 450 + CGST 11.25 + SGST 11.25 + rounding 0.50 = 473",1jsR_7YT7wqXwsTA8Pw6asIqC1uiyqZVm
+S.R. Traders,31322,2026-10-20,Kathipara,Mansukh Chaats,,CREDIT,11,2280.0,2280.00,printed columns shifted one row vs item names - realigned (sum matches),19AH_LJwLzh7xmK0cz91pVbU0vHDSf1Yd
+S.R. Traders,31323,2026-10-20,Kathipara,Mansukh Juice,,CREDIT,9,2311.0,2311.00,ink-smudged header but values readable,1uPwwjB9VDZoCa-4YgqRPlHAT81RFL250
+J.S.M Trading and Co,JSM/2627/4187,2026-10-20,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,3,2047.73,2048.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,31324,2026-10-20,Kathipara,Milkyway,,CREDIT,5,178.5,178.50,,10dSEZzrIMQgkq5NZWs2gOQ_--nhrze64
+Chandra? credit account (Tamil handwritten),,2026-10-20,Unknown,Unknown,,CREDIT (running balance),5,2910.0,10970,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; total 10970 includes brought-forward 8060 from 17.10 list - new purchases sum 2910,127N6K-DQsUIuRltIopu2YZ_MTVelu0XK
+J.S Ventures,2681,2026-10-21,Avenue,Jalapeno Bros,Halapeno BROS - Avenue,CREDIT,17,4172.5,4173.00,"SHORT DELIVERY; hand note 'came - 8 pkt' (billed 10, short 2 = Rs 180); internal godown transfer; margin hand notes '3286' and '886.5' (meaning unclear)",1g2R1UlsIPNP6Jv5XiU-myFsdxXC84Pi0
+S.R. Traders,31365,2026-10-21,Avenue,Jalapeno Bros,,CREDIT,11,862.5,862.50,,10QmEcoYkuYzRWvJRBLMinZ6Wkx66qq4_
+Flavourstec Kitchen,10713,2026-10-21,Avenue,Mansukh,,,9,2055.0,2055.00,subtotal 1957.50 + CGST 48.94 + SGST 48.94 - rounding 0.38 = 2055,1PeWjWbMurlx3_WKJlLFVMZ3fYaiJ1n7K
+Cakes n More,1458,2026-10-21,Kathipara,MCH,,Estimate,9,5746.0,5746,44/pc; 44/pc vs 35 earlier); HANDWRITTEN; brownie 60 pcs at 44 = 2640 (unusually large qty; large qty; qty written like '111' - read 11 (11 x 22 = 242),1yK72KFd7gwmeL3KwZ0JN0CbySwQWlddN
+Nithya Milk Traders,42166,2026-10-21,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); MCH outlet not named; qty only - no rate/amount on bill,1SwuzHFxqmz2N5buwxLcBt08LoidlSna2
+S.R. Traders,31361,2026-10-21,Kathipara,MCH,,CREDIT,3,75.0,75.00,,156vYA3FeRPB-s_lpUmg3qx6nW3LqtmVY
+Vethaa Foods,CN/75549/26-27,2026-10-21,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,2100.0,2100.00,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op. Bal 28142 higher than prior day Cl. Bal 361147.32 (CN/75130); Op. Bal 389289.32 / Sales 2100.00 / Cl. Bal 391389.32; crates 2; last receipt 0.00,1mrOF9uTjvez05t6jSHuCLO6ro3AwhOo7
+Cakes n More,1457,2026-10-21,Kathipara,Mansukh Chaats,,Estimate,2,928.0,928,HANDWRITTEN,1KjAgyCaXUwVyYFUh5enTxH4ks1xGyPCS
+Flavourstec Kitchen,10716,2026-10-21,Kathipara,Mansukh Chaats,,,4,551.01,551.00,samosa-only Guindy bill; subtotal 525 + CGST 13.13 + SGST 13.13 - rounding 0.25 = 551,1mHBMeUyr2ywUOH-QX7cTB1eaFBGZiLvd
+Flavourstec Kitchen,10715,2026-10-21,Kathipara,Mansukh Chaats,,,12,4157.01,4157.00,large qty 11.2 vs usual 4-7; subtotal 3769 + CGST 94.23 + SGST 94.23 + delivery 200 - rounding 0.45 = 4157,1Vk7GvimwIcEkGAfMwVCbyx2hOn3icU8l
+S.R. Traders,31358,2026-10-21,Kathipara,Mansukh Chaats,,CREDIT,13,2112.0,2112.00,paneer bought from veg vendor,1vBTwD0pBZn-K8qSvGQ5Y7h6hKeYjh7BT
+S.R. Traders,31359,2026-10-21,Kathipara,Mansukh Juice,,CREDIT,10,2189.5,2189.50,,18JG1U9CGMJdnAZV4lQtCqsjXGLHGv64X
+S.R. Traders,31360,2026-10-21,Kathipara,Milkyway,,CREDIT,4,210.0,210.00,,1RYLRUVhX-WnO-a6f3lesgSVgqzzwkbBP
+S.R. Traders,31394,2026-10-22,Avenue,Jalapeno Bros,,CREDIT,7,252.5,252.50,,1mU-FBJQrRnrcMeIeK2_xHjvZasIgTO8f
+Flavourstec Kitchen,10740,2026-10-22,Avenue,Mansukh,,,9,1757.0,1757.00,subtotal 1673.50 + CGST 41.84 + SGST 41.84 - rounding 0.18 = 1757,1JIczoDwsXccPkhkArFspwbc88V_0CnYB
+Sakthivel Traders,155928,2026-10-22,Godown,Godown,JS Ventures (Choolaimedu),,3,15524.99,15525,"DIFFERENT ENTITY (billed to JS Ventures (Choolaimedu)); Kgs column reads 8.93 - per tin weight?; SGST 369.64 + CGST 369.64; amounts incl GST, rate = pre-GST unit rate; new vendor",1uDnhDslKjVKovTS8BPivCOkWNotZaU-A
+Cakes n More,1462,2026-10-22,Kathipara,MCH,,,7,1922.0,1922,10 consistent with 20/pc); ESTIMATE; HANDWRITTEN; qty digit unclear (reads like 60/10,1lJzxSisoaiApaoH86TW_3t-x0FP1eTIj
+Nithya Milk Traders,42420,2026-10-22,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill",1AHQKl4nEPWLp0op_pCJwvIzO_t6NW6Bk
+S.R. Traders,31390,2026-10-22,Kathipara,MCH,Madras Coffee House,CREDIT,5,260.0,260.00,,1mNcwRrXq_WwmZLRwAUvrySpqc7XxgyUe
+Vethaa Foods,CN/75953/26-27,2026-10-22,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,2100.0,2100.00,2 crates 2 pkt; Cl.Bal 424435.32; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Last Rec. Amount 0.00; Op.Bal 422335.32; printout 'Page 15 of 23' generated 21/10/2026 23:04; session MORNING,1YneJapNXOYFEMJFbuJS_vebDCgubykaJ
+A1 SKC Food Products Pvt Ltd,CH005824/26-27,2026-10-22,Kathipara,Mansukh Chaats,Tharunam Business Solutions LLP (Mansukh-Guindy),Tax Invoice (e-invoice),2,59000.0,61950.00,customer signed 22/10; large butter purchase - 200 x 500g = 100 kg; taxable 59000 + CGST 1475 + SGST 1475; total cases 8.3334,10CMEkY2TqAElbV2ZfrR-zGy0nC87DDYs
+Cakes n More,1459,2026-10-22,Kathipara,Mansukh Chaats,,,1,480.0,480,ESTIMATE; HANDWRITTEN,1V_7aAHN9pw2h3DTMRVP-20MgTENV4lKE
+Flavourstec Kitchen,10742,2026-10-22,Kathipara,Mansukh Chaats,,,4,473.0,473.00,samosa-only Guindy bill; subtotal 450 + CGST 11.25 + SGST 11.25 + rounding 0.50 = 473,1bV7WIfLPMe4snH4xQA9efsmDUN5b_9Oa
+Flavourstec Kitchen,10743,2026-10-22,Kathipara,Mansukh Chaats,,,12,4162.0,4162.00,large qty 12.5; subtotal 3773.50 + CGST 94.34 + SGST 94.34 + delivery 200 - rounding 0.18 = 4162,15xXiuOHfwNnT1QJSGiwTgxdZBbbCUyds
+S.R. Traders,31387,2026-10-22,Kathipara,Mansukh Chaats,,CREDIT,12,1080.0,1080.00,,1CdYiIYfKW3iwnDe6UyqEzvCf21PRWkj8
+S.R. Traders,31388,2026-10-22,Kathipara,Mansukh Juice,Juice Kathipara,CREDIT,5,1270.0,1270.00,,1KKqMAVz7Zzebyh2oVFNdzbFCHyD5ADIS
+S.R. Traders,31389,2026-10-22,Kathipara,Milkyway,Milkyway,CREDIT,7,285.5,285.50,,1DtZaLjDuEGJs3ZUAjidG0zU_GxRJwlpv
+S.R. Traders,31429,2026-10-23,Avenue,Jalapeno Bros,,CREDIT,5,391.0,391.00,lemon rate 130/kg vs 95 earlier in month,1hMjm6wDMFaZHbKh5gt9OSQAyV7BZLTd3
+Flavourstec Kitchen,10762,2026-10-23,Avenue,Mansukh,,,11,1700.0,1700.00,"amount faded, computed 25x15 consistent with subtotal; subtotal 1619.50 + CGST 40.49 + SGST 40.49 - rounding 0.48 = 1700",1t6JiqZaVk8meDcaKsj7Ze4hR-UwCz0jI
+Cakes n More,,2026-10-23,Kathipara,MCH,,ESTIMATE,12,4878.0,4142,"660 matches total; HANDWRITTEN; amount overwritten (660, possibly 560); no bill no visible; qty/amount rows offset one line above item names in writing - matched in order",1e4Iww6-2D9j6r1MXINm-1rqgXdafiAal
+S.R. Traders,31425,2026-10-23,Kathipara,MCH,Madras Coffee House,CREDIT,4,171.0,171.00,ladyfinger 40/kg here vs 30/kg on SR 31422 same day,1hmuuF1au-AEGzX5kI1pXTMTspTbbLxnP
+Vethaa Foods,CN/76303/26-27,2026-10-23,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,4620.0,4620.00,"5 crates, 22 x 3L packs; Cl.Bal 461212.32; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 456592.32; last receipt amount 0.00",1YvocUw0MwozuRA0LDKFdDHOs1H5iNS07
+Flavourstec Kitchen,10765,2026-10-23,Kathipara,Mansukh Chaats,,,4,551.01,551.00,samosa-only Guindy bill; subtotal 525 + CGST 13.13 + SGST 13.13 - rounding 0.25 = 551,1XHklCWIYvf6bCbXsXbY2yMbOyScrQlUr
+Flavourstec Kitchen,10764,2026-10-23,Kathipara,Mansukh Chaats,,,16,6985.0,6985.00,hand-written word partly visible at top-left corner (illegible); large order; subtotal 6462 + CGST 161.55 + SGST 161.55 + delivery 200 - rounding 0.10 = 6985,1pAD_wbSvXpieQnkfXf6J8nVKDs5hhcHe
+S.R. Traders,31422,2026-10-23,Kathipara,Mansukh Chaats,Mansuk Katthipara,CREDIT,11,1065.5,1065.50,18 coriander bunches - high,12sZRUlF0hYA9XxeDd6Xe2OXFPEhqOFat
+S.R. Traders,31423,2026-10-23,Kathipara,Mansukh Juice,Juice Kathipara,CREDIT,8,1977.0,1977.00,,1b79fhhD3UcSeAN6aoQr05ptdtUMKWN75
+J.S.M Trading and Co,JSM/2627/4255,2026-10-23,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,18,31429.97,31430.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,31424,2026-10-23,Kathipara,Milkyway,Milkyway,CREDIT,2,134.0,134.00,tomato 49/kg vs 35/kg on 22-Oct,1wXj5KjkFIHdAKZ-iXPKBfFkN9zFVaknZ
+Chandra? credit account (Tamil handwritten),,2026-10-23,Unknown,Unknown,,CREDIT (running balance),6,4700.0,15670,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; best guess; best guess (Rs160/kg as on 10.10); total 15670 includes brought-forward 10970 from 20.10 list - new purchases sum 4700,1K0tRLtOEf7wuP-GKUCGwIFI8uWdoAJEp
+S.R. Traders,31463,2026-10-24,Avenue,Jalapeno Bros,,CREDIT,5,241.0,241.00,,1nfmObpoVsNJoSGj4HTZQh5JEpjEO20Oo
+Flavourstec Kitchen,10774,2026-10-24,Avenue,Mansukh,,,9,2411.01,2411.00,subtotal 2296.50 + CGST 57.42 + SGST 57.42 - rounding 0.33 = 2411,1oAPp8Hk0g-VV5zh3ZBLBCRs7A7w6s7Ta
+Cakes n More,1468,2026-10-24,Kathipara,MCH,,ESTIMATE,10,6394.0,6394,"HANDWRITTEN; on bill 1473 (25-Oct) veg puff 40 = 560 at 14 each, so 1468 is either 30 pcs or undercharged by 140; qty reads 40 but 420/40=10.5; usual rate 14 implies 30 - qty ambiguous",1HFq537sFYGKWKg_LHV7xyXRJ129Kwra8
+Nithya Milk Traders,42810,2026-10-24,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); MCH zone not stated; qty only, no rate/amount",1gbVRwH1Oq35Onh2a7gbCLdYMvEwhBpIn
+S.R. Traders,31459,2026-10-24,Kathipara,MCH,Madras Coffee House,CREDIT,4,237.5,237.50,,1zYcS-WPqBUkj7yncXTVG9XT3hv12ZbiQ
+Vethaa Foods,CN/76755/26-27,2026-10-24,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,4620.0,4620.00,"5 crates, 22 x 3L; BALANCE JUMP: previous day CN/76303 (23-Oct) Cl.Bal was 461212.32 but this Op.Bal is 150057.32 (diff 311155.00) with last receipt amount 0.00; Cl.Bal 154677.32; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 150057.32",1wbdOv2VfoI225PkKz99qpy8-PxO5Rhkd
+Cakes n More,1467,2026-10-24,Kathipara,Mansukh Chaats,,ESTIMATE,1,480.0,480,HANDWRITTEN,13gtsqJlQsh6D0Ek3fCRX1fo5ACL1pfVr
+Flavourstec Kitchen,10777,2026-10-24,Kathipara,Mansukh Chaats,,,4,788.0,788.00,samosa-only Guindy bill; subtotal 750 + CGST 18.75 + SGST 18.75 + rounding 0.50 = 788,1fGqyxRqPlWfX6CKT4dSyPcXNQ727GFM0
+Flavourstec Kitchen,10776,2026-10-24,Kathipara,Mansukh Chaats,,,16,4973.0,4973.00,subtotal 4545.50 + CGST 113.64 + SGST 113.64 + delivery 200 + rounding 0.22 = 4973,11pVEuV-S1QrDb-opHSwysmnxgCg5_gEb
+S.R. Traders,31457,2026-10-24,Kathipara,Mansukh Chaats,Mansuk Katthipara,CREDIT,11,2407.0,2407.00,large qty 12 kg; large qty 30 kg,1BCoFnyH-AQDYnDYXlENUDqESNZlbXojU
+J.S.M Trading and Co,JSM/2627/4309,2026-10-24,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,1,2040.0,2040.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,31458,2026-10-24,Kathipara,Milkyway,Milkyway,CREDIT,7,447.0,447.00,,1sMq3qHY9FfuqGRflq7eB6XPqRgD5JIVh
+Cakes n More,1473,2026-10-25,Kathipara,MCH,,ESTIMATE,10,5058.0,5058,HANDWRITTEN; qty overwritten to 14 (from 15?),1dTdbkAzge7v0QEijv3z2U93K6Nck59kW
+Mini Samosa (Saravanan),,2026-10-25,Kathipara,MCH,Madras Coffee House,CASH MEMO,7,0.0,7912,"200 fits total 3165; 800 fits total 3165; HANDWRITTEN; VENDOR INFERRED (generic cash memo, no vendor name; digit unclear, could read 260; mini samosa); overwritten (800 over 300?); signed 'Antony'; total qty 3165 x 2.50 = 7912.50 written as 7912; weekly memo covering 19/10-25/10",12Qv9ry9Y6WqUPHPqjcX4WlggTLwYxxIk
+Nithya Milk Traders,42891,2026-10-25,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); MCH zone not stated; qty only, no rate/amount",1pDDsrHuqsBoizYpuXalgsJ1ysTq_a9GG
+S.R. Traders,31487,2026-10-25,Kathipara,MCH,Madras Coffee House,CREDIT,4,162.0,162.00,invoice no/date print faint - read as 31487 / 25-Oct-2026 (fits sequence 31485-86),1nB_OWcbNrsqpOhKajWQ3bG8iPd_0mYh2
+Vethaa Foods,CN/77062/26-27,2026-10-25,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,3150.0,3150.00,"3 crates, 45 x 1L; BALANCE JUMP: 24-Oct CN/76755 Cl.Bal was 154677.32, this Op.Bal 284467.32 (diff +129790.00), last receipt 0.00; Cl.Bal 287617.32; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 284467.32",1P4QIG96BKXbblMfNC-cUlqZEPteFjaZs
+Flavourstec Kitchen,10785,2026-10-25,Kathipara,Mansukh Chaats,,,4,788.0,788.00,samosa-only Guindy bill; subtotal 750 + CGST 18.75 + SGST 18.75 + rounding 0.50 = 788,1yHKJBx9GX_IUR1yrUNRCmTyfa7EYxffI
+S.R. Traders,31484,2026-10-25,Kathipara,Mansukh Chaats,Mansuk Katthipara,CREDIT,11,1961.0,1961.00,ODD PRICE: potato 55/kg vs 36/kg on 23-24 Oct and 26/kg on MCH bill 31487 same day,1VcDqBdoUfw4n79XzhFVke3Ud-Y3fWIaX
+S.R. Traders,31485,2026-10-25,Kathipara,Mansukh Juice,Juice Kathipara,CREDIT,17,5854.0,5854.00,figs 35/box vs 95/box on SR 31388 (22-Oct),1fdmxGtyRgxRRaKZaea0ZIURxU2evkgGm
+Cakes n More,1474,2026-10-25,Kathipara,Milkyway,,ESTIMATE,1,175.0,175,"HANDWRITTEN; first item written then struck out (illegible, maybe 'Blac..')",1IY4XpOefKgnbO8un1VlVbq_GLMGdlads
+S.R. Traders,31486,2026-10-25,Kathipara,Milkyway,Milkyway,CREDIT,7,313.0,313.00,,1KuyUrDMDmDqFKSa3ojGR7tkpLGnn5iWF
+Chandra? credit account (Tamil handwritten),,2026-10-25,Unknown,Unknown,,,5,3830.0,3830,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; no brought-forward balance (23.10 balance 15670 presumably paid),1cfaLmaBnmPYYYHBNAzeDj8TDU7-SeA9T
+S.R. Traders,31527,2026-10-26,Avenue,Jalapeno Bros,,CREDIT,11,531.0,531.00,,19PLhPj_V0sz7DR9HSSF7oedQ3iARe_c9
+Flavourstec Kitchen,10798,2026-10-26,Avenue,Mansukh,,,8,1163.0,1163.00,subtotal 1107.50 + CGST 27.69 + SGST 27.69 + rounding 0.12 = 1163,1lfrkexRyPt-B09fnbxdST1U5ilz-3dOT
+Cakes n More,1477,2026-10-26,Kathipara,MCH,,ESTIMATE,7,3587.0,3587,HANDWRITTEN; qty overwritten (35 over 30?); rate 35 vs 44 on bill 1473,1DPbbm17VtC4TOPt4PQOaFhlRyRpLM6LM
+S.R. Traders,31523,2026-10-26,Kathipara,MCH,Madras Coffee House,CREDIT,3,267.0,267.00,,1ei_WV4ME8HqQfckY3wrd6tZYgCNrYMZa
+Vethaa Foods,CN/77487/26-27,2026-10-26,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,2100.0,2100.00,"2 crates, 10 x 3L; BALANCE JUMP: 25-Oct CN/77062 Cl.Bal was 287617.32, this Op.Bal 172593.32, last receipt 0.00; Cl.Bal 174693.32; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 172593.32",1tXgptblTruNrcDSXTXTOmbkSbR24noqh
+Cakes n More,1475,2026-10-26,Kathipara,Mansukh Chaats,,ESTIMATE,2,1880.0,1840,"HANDWRITTEN; TOTAL MISMATCH (lines sum 1880, written total 1840; amount reads 440 (88 each); bread 5 x 80 = 400 would fit total); usual 80 each = 400",1v6YUXTidME2IgV0zZ1QX8YJ8zeBt52Rs
+Flavourstec Kitchen,10800,2026-10-26,Kathipara,Mansukh Chaats,,,13,3944.0,3944.00,subtotal 3566 + CGST 89.15 + SGST 89.15 + delivery 200 - rounding 0.30 = 3944,1A8DuTm965VRhlhyG-PE-Ga72adGjcRZ3
+Flavourstec Kitchen,10801,2026-10-26,Kathipara,Mansukh Chaats,,,4,473.0,473.00,samosa-only Guindy bill; subtotal 450 + CGST 11.25 + SGST 11.25 + rounding 0.50 = 473,13XeCA8LdWaluNqKbhEB2uXKpBzpKNkG8
+S.R. Traders,31520,2026-10-26,Kathipara,Mansukh Chaats,Mansuk Katthipara,CREDIT,12,1479.0,1479.00,,1tSp2sKs9f59qU-EgVU1gh5sKBAryA7ED
+S.R. Traders,31521,2026-10-26,Kathipara,Mansukh Juice,Juice Kathipara,CREDIT,3,1290.0,1290.00,,1nMStFSL6SyO3M1l2UiElkh7QIc1LiTXo
+J.S.M Trading and Co,JSM/2627/4344,2026-10-26,Kathipara,Milkyway,JS Ventures (Do Not Use),CREDIT,2,2025.79,2026.00,DIFFERENT ENTITY (billed to JS Ventures (Do Not Use)),1jU6iifP6davDSr9MxiOKRYZp7kL2Z2Uk
+S.R. Traders,31522,2026-10-26,Kathipara,Milkyway,Milkyway,CREDIT,5,222.0,222.00,no SR stamp on this copy,1USj1tAcLk2qiMcrp4u7sVmwEQyjBgTho
+Chandra? credit account (Tamil handwritten),,2026-10-26,Unknown,Unknown,,CREDIT (running balance),3,1750.0,5580,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; total 5580 includes brought-forward 3830 from 25.10 list - new purchases sum 1750,1G4Ec6MC9TkMo6l2BGcStQxkl_6rlZd1B
+S.R. Traders,31563,2026-10-27,Avenue,Jalapeno Bros,,CREDIT,5,194.0,194.00,,1Ggm3yibeR44SEACXWvYgSfW6qokuAcTN
+Cakes n More,1484,2026-10-27,Kathipara,MCH,,ESTIMATE,11,4547.0,4547,HANDWRITTEN,1VgWTYpjDV0FYr6n88oe8OUZWHj3-qhf8
+Chandra? credit account (Tamil handwritten),,2026-10-27,Unknown,Unknown,,CREDIT (running balance),2,1450.0,7030,"DATE UNCLEAR (day overwritten - 27 assumed, follows 26.10 list); HANDWRITTEN; UNREADABLE; VENDOR INFERRED; total 7030 includes brought-forward 5580 from 26.10 list - new purchases sum 1450",15sIwei2rraHmtpDQLseMplilTSHkjPK7
+S.R. Traders,31596,2026-10-28,Avenue,Jalapeno Bros,,CREDIT,8,601.0,601.00,,1DXsmykajWDdNUt_XZ3OVpwrvMum-51Ls
+Flavourstec Kitchen,10842,2026-10-28,Avenue,Mansukh,,,8,1158.01,1158.00,subtotal 1102.50 + CGST 27.57 + SGST 27.57 + rounding 0.37 = 1158,1REwO5dLkeckYrIGuxPHEpdqbGH-1jWpn
+Nithya Milk Traders,43618,2026-10-28,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); MCH zone not stated; qty only, no rate/amount",1dcabpIJiY-qAx1XR6L8dtF_Eo5AEb0wY
+Cakes n More,1483,2026-10-28,Kathipara,Mansukh Chaats,,ESTIMATE,2,1600.0,1600,HANDWRITTEN; bill 1483 dated 28-Oct but later no. 1484 dated 27-Oct (sequence/date oddity),1qh6VZPIWpEDFDIF_wa6ULeU4AE6yZpQH
+Flavourstec Kitchen,10840,2026-10-28,Kathipara,Mansukh Chaats,,,4,473.0,473.00,samosa-only Guindy bill; subtotal 450 + CGST 11.25 + SGST 11.25 + rounding 0.50 = 473,1HoXHZw-pTRVLDoYgQzmTav7I4IxIHJJc
+S.R. Traders,31591,2026-10-28,Kathipara,Mansukh Chaats,Mansuk Katthipara,CREDIT,11,1671.5,1671.50,,1k2qJN6rkwi-9HmQljfRG7Mgegd1H3I7O
+S.R. Traders,31592,2026-10-28,Kathipara,Mansukh Juice,Juice Kathipara,CREDIT,6,1945.0,1945.00,,1dEkkVK9PAzYBCiTRhAZOeIZymCru3v1d
+S.R. Traders,31593,2026-10-28,Kathipara,Milkyway,Milkyway,CREDIT,5,207.0,207.00,,1SaLD02jy5Yde472UZEPA6djdWHia-_kO
+S.R. Traders,31627,2026-10-29,Avenue,Jalapeno Bros,,CASH,6,321.0,321.00,bill mode CASH (all other SR bills CREDIT),1WGtIJblnk_Zq_QsnvPZZQumGH9Bj8pJX
+Flavourstec Kitchen,10858,2026-10-29,Avenue,Mansukh,,,8,834.01,834.00,subtotal 794.50 + CGST 19.87 + SGST 19.87 - rounding 0.23 = 834,1LfydkbBd2OXQbzu6m_FT9NJvTSGI3hP_
+Cakes n More,1490,2026-10-29,Kathipara,MCH,,ESTIMATE,11,3474.0,3324,"HANDWRITTEN; TOTAL MISMATCH (lines sum 3474, written total 3324, diff 150 = one 150 line e.g. brownie ball not added); amount looks like '4 10'; qty/amount column written one row above item names - matched in order; read 440 (20x22)",1ASw9ki-KqJGTY67aMm5lwRdG3226Wb54
+Nithya Milk Traders,43873,2026-10-29,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); MCH zone not stated; qty only, no rate/amount",1M1hrtsr0t2k2raLJhmxYBxUu8DLKLmnH
+S.R. Traders,31623,2026-10-29,Kathipara,MCH,,CASH,4,241.0,241.00,bill mode CASH (not credit),1VyWT9nP4XTCLMRAqYi5K0nnD2WR9bpie
+Vethaa Foods,CN/78457/26-27,2026-10-29,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,2100.0,2100.00,"2 crates, 10 x 3L; Cl.Bal 383585.32; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 381485.32; last receipt 0.00",1BRmidBDYdqL07tu26EJ5660Sc4GCzRZS
+Cakes n More,1487,2026-10-29,Kathipara,Mansukh Chaats,,ESTIMATE,1,80.0,80,"HANDWRITTEN; amount 85 struck and corrected to 80; total 85 struck through, sub total 80",1q54jAeKQhzXeSoT9CXQmwSx0HMPISCd2
+Flavourstec Kitchen,10861,2026-10-29,Kathipara,Mansukh Chaats,,,3,315.0,315.00,samosa-only Guindy bill; subtotal 300 + CGST 7.50 + SGST 7.50 = 315,1PYL-lRgfNVGZ-5cQv81JUAy5Uwu-aW90
+Flavourstec Kitchen,10860,2026-10-29,Kathipara,Mansukh Chaats,,,12,3657.01,3657.00,subtotal 3292.50 + CGST 82.32 + SGST 82.32 + delivery 200 - rounding 0.13 = 3657,196P5NqT7Jeb47vIf7W9R6oNRfn4QdelS
+S.R. Traders,31620,2026-10-29,Kathipara,Mansukh Chaats,Mansuk Katthipara,CASH,12,1585.5,1585.50,bill mode CASH (others are CREDIT),1_4rE3SD61BPjrZp3A_BlDTShskhwtQ7f
+S.R. Traders,31621,2026-10-29,Kathipara,Mansukh Juice,Juice Kathipara,CASH,10,2705.0,2705.00,bill mode CASH (others are CREDIT),1povdM-PbNxs16ryy0OZEPidlST1ZINjO
+S.R. Traders,31622,2026-10-29,Kathipara,Milkyway,,CASH,8,487.0,487.00,bill mode CASH (not credit),1k5_LPsDFtIxgdx3-DxkjkViGbCmAYA0o
+S.R. Traders,31665,2026-10-30,Avenue,Jalapeno Bros,,CASH,7,457.5,457.50,bill mode CASH,1B7q9GOKhrZm4QeZIhE8mw5oRonzLJ8he
+Flavourstec Kitchen,10878,2026-10-30,Avenue,Mansukh,,,7,2220.0,2331.00,small hand tick marks on some lines; taxable 2220.00 + CGST 55.50 + SGST 55.50,1SMHf1HFVyrP_6HkokEmuSNM6Pe9SQL_L
+Cakes n More,149?,2026-10-30,Kathipara,MCH,,,8,4111.0,3987,"1490 and 1491 already seen - likely 1492/1493); ESTIMATE; HANDWRITTEN; TOTAL MISMATCH (lines sum 4111 vs written total 3987, diff 124); estimate no. last digit hidden (149?",1Hz6ozBHDBGaBSLyLvUdGl0XiO_1GOC5f
+Nithya Milk Traders,44131,2026-10-30,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill; vendor header torn but 'for Nithya Milk Traders' in footer",1Qsuo0GSceElpPapxyRCHO3So_VTOHzOv
+Vethaa Foods,CN/78861/26-27,2026-10-30,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,3780.0,3780.00,4 crates 2 pkt; Cl.Bal 417457.32; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Last Rec. Amount 0.00; Op.Bal 413677.32; session MORNING,1KCgXxwUG5PR4mFAgSdNCLe1SS0PlnTlk
+Cakes n More,1491,2026-10-30,Kathipara,Mansukh Chaats,,,1,240.0,240,ESTIMATE; HANDWRITTEN; estimate no. partly cut off (read 1491),1sdcVExuO_uLJYV_DiAqpgj4cpfVl0kem
+Flavourstec Kitchen,10879,2026-10-30,Kathipara,Mansukh Chaats,,,9,4244.5,4447.00,"UNREADABLE partly: faded; UNREADABLE: faded line; delivery charge on bill; name/qty faint, rate and amount reconstructed from bill subtotal 4044.50 (not printed legibly); name/qty inferred from 640 @160; taxable 4044.50 + CGST 101.12 + SGST 101.12 + delivery 200.00 + rounding 0.27; thermal print faded on lines 5-6",1jCks3tg926MC_Ak1qmMXAnPy0MSgk4BB
+Flavourstec Kitchen,10880,2026-10-30,Kathipara,Mansukh Chaats,,,1,750.0,788.00,taxable 750 + CGST 18.75 + SGST 18.75 + rounding 0.50,1fCIEZJnaKS8k5_2d0GRdR0ogvBWBkaA9
+S.R. Traders,31659,2026-10-30,Kathipara,Mansukh Chaats,,CASH,13,2554.5,2554.50,bill mode CASH (not credit); printed columns offset one row up from item names - mapped sequentially,1N5q4VfRrOmEBoy448Wf6soO96rpBevIu
+S.R. Traders,31660,2026-10-30,Kathipara,Mansukh Juice,,CASH,13,3622.0,3622.00,bill mode CASH (not credit); odd price: black grapes 540/kg; printed columns offset one row up from item names - mapped sequentially,164cGhV4Rv855bhr8AQWGYwXAWouy4tZX
+S.R. Traders,31661,2026-10-30,Kathipara,Milkyway,,CASH,6,232.5,232.50,bill mode CASH (not credit); printed columns offset one row up from item names - mapped sequentially,1X61fXhUlFbvK-rjpfuhPk1H9v7x8m48f
+S.R. Traders,31699,2026-10-31,Avenue,Jalapeno Bros,,CREDIT,8,702.0,702.00,rate 190/kg vs 155 most of month,1x5VgrLGOWYnnqJEZdK3XLo8FSp1gE0Uf
+Flavourstec Kitchen,10890,2026-10-31,Avenue,Mansukh,,,7,2616.5,2747.00,taxable 2616.50 + CGST 65.42 + SGST 65.42 - rounding 0.33,1QpI9Xa1kyHrOBin1eR0fWSGzsq_qqpKS
+Nithya Milk Traders,44283,2026-10-31,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount on bill",1nl_kZSYgThrIq-tlztl_B6vXZQur1D4X
+S.R. Traders,31695,2026-10-31,Kathipara,MCH,,CREDIT,7,368.5,368.50,,1jChn7EVO-7hd17EOoRQ0yBYE0mkvKsKp
+Vethaa Foods,CN/79244/26-27,2026-10-31,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,,1,4620.0,4620.00,5 crates 2 pkt; Cl.Bal 446775.32; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Last Rec. Amount 0.00; Op.Bal 442155.32; session MORNING,15N-40alKHVERe5Fj5DHu0pTmDAhVztAl
+Flavourstec Kitchen,10891,2026-10-31,Kathipara,Mansukh Chaats,,,13,6086.5,6381.00,delivery charge on bill; taxable 5886.50 + CGST 147.17 + SGST 147.17 + delivery 200.00 + rounding 0.17,1jefd7sWSo3Tjec8JnygsNkm24ixZQlWO
+Flavourstec Kitchen,10892,2026-10-31,Kathipara,Mansukh Chaats,,,1,750.0,788.00,hand-written note beside Total scribbled out in blue ink (illegible); taxable 750 + CGST 18.75 + SGST 18.75 + rounding 0.50,1ODm-_GW0ZfF9H0pfU0LGEVGySh9BDL2Q
+S.R. Traders,31692,2026-10-31,Kathipara,Mansukh Chaats,,CREDIT,15,2948.0,2948.00,,1FP_3eqY12lJgskG_TKvMh9td36NxsucQ
+S.R. Traders,31693,2026-10-31,Kathipara,Mansukh Juice,,CREDIT,12,4041.0,4041.00,,1QKmIcsV4LUKhPvwkeNECj8E35uR6OBHD
+S.R. Traders,31694,2026-10-31,Kathipara,Milkyway,,CREDIT,8,286.0,286.00,printed columns offset one row up from item names - mapped sequentially,1sgqr9hjn04xJ3v6T4sHpWnCe48MV_AWZ
+Flavourstec Kitchen,10898,2026-11-01,Avenue,Mansukh,,,7,2008.0,2108.00,rounding -0.40; total incl GST 5% (50.20+50.20),1w3BhgTWe-bHDGzIoCs3tmfmJcFZ3y9jt
+Cakes n More,1083,2026-11-01,Kathipara,MCH,,ESTIMATE,11,5555.0,5555,HANDWRITTEN; qty/amount written offset from item names - in-order mapping confirmed by rates matching bill 1087; rate derived,1I_Nyq62KSuTMON96nTHsnnBtXT2BxI2t
+Nithya Milk Traders,44375,2026-11-01,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,Bill of Supply with qty only - no rate or amount printed; DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd),1DTshE8UtKZriGJW79eUTt6ab26l_bcOd
+S.R. Traders,31724,2026-11-01,Kathipara,MCH,,CREDIT,5,342.0,342.00,,1l2AWiMlb4t2AcxfdNknG8PwfkdlIkR_j
+Vethaa Foods,CN/79612/26-27,2026-11-01,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,4620.0,4620.00,"DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 472623.32, Cl bal 477243.32, last receipt 0.00 (large unpaid balance); session MORNING",1n8JsMxXOMMhyKp5UAn1aOHxMWgB8SAc0
+Cakes n More,1500,2026-11-01,Kathipara,Mansukh Chaats,,ESTIMATE,2,1200.0,1200,HANDWRITTEN; rate derived from amount/qty,1YRdIz7n5QmQz4yiURP7waJuubk8rww1K
+Flavourstec Kitchen,10900,2026-11-01,Kathipara,Mansukh Chaats,,,1,825.0,866.00,rounding -0.25; total incl CGST+SGST 2.5% each,1wlctPnmdXhvM9OdYVbEG1oaPLwsSb3bM
+Flavourstec Kitchen,10899,2026-11-01,Kathipara,Mansukh Chaats,,,11,6062.5,6566.00,total incl GST 5% (151.57+151.57) + delivery charge 200,1Do_dqj35NdgZCwwhL4Ojv_G6riCAjNQj
+S.R. Traders,31721,2026-11-01,Kathipara,Mansukh Chaats,,CREDIT,12,2198.0,2198.00,,1gAF2H8av5blxkigBeih6cOncmx3LONQY
+S.R. Traders,31722,2026-11-01,Kathipara,Mansukh Juice,,CREDIT,15,3985.5,3985.50,,1_42boLka6I0gVLfl8-TZztmELFnKCULL
+S.R. Traders,31723,2026-11-01,Kathipara,Milkyway,,CREDIT,6,274.5,274.50,,1Qb-D4kTfDmEuOdL1lvju3RpQwNxuHPD0
+J.S.M Trading and Co,JSM/2627/4407,2026-11-01,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,5,6847.61,6848.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+J.S.M Trading and Co,JSM/2627/4373,2026-11-01,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,2,9931.48,9931.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Flavourstec Kitchen,10910,2026-11-02,Avenue,Mansukh,,,4,1633.0,1715.00,"ODD QTY: 11 kg sweet chutney vs ~1.1 for other items - possible keying error (1.1?), overbilled ~940 if so; total incl GST 5%",1JjyoxgsV3RmVSOS_UkDFt5BYM4VNvFf5
+Cakes n More,1087,2026-11-02,Kathipara,MCH,,ESTIMATE,10,4160.0,4160,HANDWRITTEN; rate derived,1cRtxlPmnvexFp417wRKcMUMXu3e2dfSJ
+Nithya Milk Traders,44582,2026-11-02,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,Bill of Supply with qty only - no rate or amount printed; DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd),10hghCTNsaSvsIDlxaJHnEM1Ion_bhrFU
+S.R. Traders,31764,2026-11-02,Kathipara,MCH,,CREDIT,5,227.0,227.00,,1vwtkCgZ0AnUfmSwIvajvMO-hOrnvVRf6
+Vethaa Foods,CN/79987/26-27,2026-11-02,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,2310.0,2310.00,"DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 492854.20 Cl bal 495164.20, last receipt 0.00; op bal does not follow previous day cl bal 477243.32 (gap 15610.88 - other bills in between?)",1mEhbG26gyDf-JljXFfGQk4GeFEiLpjNM
+Cakes n More,1085,2026-11-02,Kathipara,Mansukh Chaats,,ESTIMATE,1,672.0,672,HANDWRITTEN; rate derived; total digit overwritten but reads 672,1qIozXJJfOj2Hss62toqN6q9SeDj965WA
+Flavourstec Kitchen,10912,2026-11-02,Kathipara,Mansukh Chaats,,,1,300.0,315.00,total incl GST 5%,19TNV0v45_VBf_WHyh9ClGpxAMXcFDLzw
+Flavourstec Kitchen,10911,2026-11-02,Kathipara,Mansukh Chaats,,,13,5212.5,5673.00,total incl GST 5% + delivery 200,133BVHE-dwAesp9vIxudelSIMWwcJckDB
+S.R. Traders,31761,2026-11-02,Kathipara,Mansukh Chaats,,CREDIT,14,1461.5,1461.50,,1OQFhx94FYcy6j3jHPVZn27WOuxkRXy83
+S.R. Traders,31762,2026-11-02,Kathipara,Mansukh Juice,,CREDIT,14,3306.0,3306.00,,12wxOECNikIEelZ5YDICW2RoXaccq2dpw
+S.R. Traders,31763,2026-11-02,Kathipara,Milkyway,,CREDIT,4,176.0,176.00,,1WS_R6VhDIo6fF4n3Rk5Zuq7c0ugxLm_h
+Flavourstec Kitchen,10932,2026-11-03,Avenue,Mansukh,,,7,1119.5,1175.00,total incl GST 5%,1n9fZ0Z-EB5IzgdMv7dOIYcmhECTHu2Rt
+Cakes n More,1502,2026-11-03,Kathipara,MCH,,ESTIMATE,7,2006.0,2006,HANDWRITTEN; amount digit looks like 808; rate derived; read as 308 (matches total 2006 and rate 22),18qXHuJM37stZAUj4QK5oo-C3RLiwyvQX
+Nithya Milk Traders,44836,2026-11-03,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,Bill of Supply with qty only - no rate or amount printed; DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd),1Gyjzo0CkyCjQsRnNewqWOhyTHVTpwvzY
+S.R. Traders,31802,2026-11-03,Kathipara,MCH,,CREDIT,6,294.0,294.00,SHORT DELIVERY (hand-marked Not received),1SCJ3cMBSRnWqvO0e2JQIoeohKLhJ7lQw
+Vethaa Foods,CN/80368/26-27,2026-11-03,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,1470.0,1470.00,"DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 529352.20 Cl bal 530822.20, last receipt 0.00; op bal jumps 34188 vs prev day cl bal 495164.20",1Gc5f2GV3NW6zaRJY_aFtV6vyOjTOpZ2p
+Cakes n More,1501,2026-11-03,Kathipara,Mansukh Chaats,,ESTIMATE,1,320.0,320,HANDWRITTEN; rate derived,1crLy699FaUIp8GCi0zC7C5nfngSjkoMs
+Flavourstec Kitchen,10934,2026-11-03,Kathipara,Mansukh Chaats,,,1,450.0,473.00,total incl GST 5%,1CaNwK36WqG6nP5uqIWaJfpch23FVgpZJ
+Flavourstec Kitchen,10933,2026-11-03,Kathipara,Mansukh Chaats,,,9,3430.5,3802.00,hand mark ** next to Cutlet; total incl GST 5% + delivery 200,1MmmuCC82IbKLdKMGgP3octqPdYoK3V9Z
+S.R. Traders,31800,2026-11-03,Kathipara,Mansukh Chaats,,CREDIT,12,1115.5,1115.50,SHORT DELIVERY (hand-marked Not received),1GSJp3sduWrctF2hw4r84uTMs9Pafadk_
+S.R. Traders,31801,2026-11-03,Kathipara,Milkyway,,CREDIT,5,344.5,344.50,SHORT DELIVERY (hand-marked Not received),12QhBqi6Qw6hf4lVAfu7ngw454CRekNDo
+Chandra? credit account (Tamil handwritten),,2026-11-03,Unknown,Unknown,,,19,12380.0,12380,HANDWRITTEN; UNREADABLE; VENDOR INFERRED; first digit overwritten 8/9 - 900 tallies; no brought-forward balance (7030 from late Oct presumably paid),1GZegtyVGZ2MsCIbYmSF9ua_ESVFv2DF1
+J.S.M Trading and Co,JSM/2627/4374,2026-11-03,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,5,18440.25,18440.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+J.S.M Trading and Co,JSM/2627/4414,2026-11-03,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,9,14555.07,14555.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Flavourstec Kitchen,10953,2026-11-04,Avenue,Mansukh,,,5,1251.0,1314.00,total incl GST 5%,1ycefFbfi63UjpF7MV8QPoIpDjvFoHMbi
+Cakes n More,1507,2026-11-04,Kathipara,MCH,,ESTIMATE,9,3768.0,3768,21 matches amount; 8 matches amount; HANDWRITTEN; PRICE: brownie at 44/pc vs 35/pc on bills 1083/1087; qty overwritten; qty overwritten (20->21?); rate 45 vs 44 on bill 1087; rate derived,1lDDoYOIuFy3xc4TtCvuqr2q-G0ta1Dop
+Nithya Milk Traders,45093,2026-11-04,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,Bill of Supply with qty only - no rate or amount printed; DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); qty 11 L (half of usual 22 L),1po_N8O1pouxSiHLRD5Io0yDh4h8jN0Qz
+S.R. Traders,31829,2026-11-04,Kathipara,MCH,,CREDIT,4,128.0,128.00,,1oHX_ANMWdpttREIvWmMKvmDASG5qMM4C
+Vethaa Foods,CN/80728/26-27,2026-11-04,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,2100.0,2100.00,"DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 563740.20 Cl bal 565840.20, last receipt 0.00; op bal jumps 32918 vs prev cl 530822.20; printout Page 9 of 24 generated 03/11/2026 21:16 (balance likely covers all Vel Chakra delivery points)",1geQPchfrfeXoK1DsAnBPAe8UJY8UsWH4
+Cakes n More,1506,2026-11-04,Kathipara,Mansukh Chaats,,ESTIMATE,1,672.0,672,HANDWRITTEN; rate derived,1GPWwbzj67eqE4PtbjFvC_-mFMDSaFtmd
+Flavourstec Kitchen,10955,2026-11-04,Kathipara,Mansukh Chaats,,,1,450.0,473.00,total incl GST 5%,18uxz8DYWImMSrt_QrJOftALxuBRiohJv
+Flavourstec Kitchen,10954,2026-11-04,Kathipara,Mansukh Chaats,,,8,3074.0,3428.00,total incl GST 5% + delivery 200,1RjfrAvZX9biKYBpoA8Py2Cu44h_cgbXy
+S.R. Traders,31827,2026-11-04,Kathipara,Mansukh Chaats,,CREDIT,13,1544.0,1544.00,header blurry; inv no/date read as 31827 / 04-Nov-2026 (consistent with 31828-29 same day),1vCuj2oKCMXYd1IEp3glikzBVdHidiI1Q
+S.R. Traders,31828,2026-11-04,Kathipara,Milkyway,,CREDIT,5,281.0,281.00,,1U-3ClsSNCl6FGllVfs6GceBG5uMvAQJc
+Flavourstec Kitchen,10976,2026-11-05,Avenue,Mansukh,,,8,1552.5,1630.00,total incl GST 5%,1hyvNDlx2oBBiH7PDSLwV8mbbs_vE1Apd
+Cakes n More,1510,2026-11-05,Kathipara,MCH,,ESTIMATE,11,4243.0,4243,440 amounts written loosely (could read 460) - 440 matches total; HANDWRITTEN; PRICE: brownie 44/pc vs 35 earlier; rate derived,1pw8AESAPjYGuuBAVXI4hIqZs6J1SEtsK
+S.R. Traders,31868,2026-11-05,Kathipara,MCH,,CREDIT,4,138.0,138.00,,1QBuRQp6E11Tmk7XFd-PxlgPPkoUP8ZBf
+Vethaa Foods,CN/81152/26-27,2026-11-05,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,2100.0,2100.00,"DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 599992.20 Cl bal 602092.20 (crossed 6 lakh), last receipt 0.00; printout Page 17 of 23",10ioH8qR6BbzUOWGVbPnNOXTEIcgPVbhe
+Cakes n More,1509,2026-11-05,Kathipara,Mansukh Chaats,,ESTIMATE,1,576.0,576,HANDWRITTEN; rate derived,1dIL6c5J6JrDv37yRUtxr8lhTuVamF0H9
+Flavourstec Kitchen,10978,2026-11-05,Kathipara,Mansukh Chaats,,,1,450.0,473.00,total incl GST 5%,1KKVTA5E9em8zQUGgYvUcyVTIyi08u9Uy
+Flavourstec Kitchen,10977,2026-11-05,Kathipara,Mansukh Chaats,,,8,2143.0,2450.00,total incl GST 5% + delivery 200,16CsOkfV7tluFTGGLLQ6_8wc_UjrVSchb
+S.R. Traders,31865,2026-11-05,Kathipara,Mansukh Chaats,,CREDIT,12,1840.5,1840.50,,1rAtcJ3edQOzj_bVohgzxZSoLjqbQvY_m
+S.R. Traders,31866,2026-11-05,Kathipara,Mansukh Juice,,CREDIT,11,1897.5,1897.50,,17kNiefE7s9f7JV8s3hm45svUiTq7aCoz
+S.R. Traders,31867,2026-11-05,Kathipara,Milkyway,,CREDIT,6,188.5,188.50,,1FJMdzOGtDQ7uKgm0WSaqENRg3eW1l6xL
+J.S.M Trading and Co,JSMCN/2627/101,2026-11-05,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,4,-4947.85,-4948.00,CREDIT NOTE (goods returned) - credit 4948.00; no ship-to on bill (zone/shop not stated); note shows Paid 4948 / Balance 0,1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+J.S.M Trading and Co,JSM/2627/4505,2026-11-05,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,2,6331.75,6332.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Flavourstec Kitchen,10994,2026-11-06,Avenue,Mansukh,,,6,1538.5,1615.00,total incl GST 5%,1RaTODuassowr7YnSjekEK1gggJaIsE8-
+Cakes n More,151? (last digit hidden; 1511 is a Mansukh bill same day),2026-11-06,Kathipara,MCH,,ESTIMATE,10,4305.0,4302,"HANDWRITTEN; TOTAL MISMATCH (lines sum 4305.00 vs printed 4302); last digit of bill no hidden by logo; rate derived; sweet bun line appears added later; total 3728 struck out (= sum without sweet bun ~3729) and rewritten as sub total 4,302",1aoOpXHVFd2MbVI4aPHmgscmfo8vvNxYU
+Vethaa Foods,CN/81541/26-27,2026-11-06,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,2100.0,2100.00,"DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 630434.20 Cl bal 632534.20, last receipt 0.00; printout Page 8 of 24",1NLlMi33iid2Sf4vRq30kaL2hWaltu_VX
+Cakes n More,1511,2026-11-06,Kathipara,Mansukh Chaats,,ESTIMATE,2,1008.0,1008,HANDWRITTEN; rate derived,1mtANKLF5vhVFobIP3kDSnjx6TIIrmg7P
+Flavourstec Kitchen,10995,2026-11-06,Kathipara,Mansukh Chaats,,,10,3784.5,4174.00,total incl GST 5% + delivery charge 200.20 (not 200),1HoCXcmLjaGvwyAzTUk9WUt07oeAhVzlF
+Flavourstec Kitchen,10996,2026-11-06,Kathipara,Mansukh Chaats,,,1,450.0,473.00,total incl GST 5%,1pTjHonFi_wZQr2a7gd7v07ewu4dJNQoG
+S.R. Traders,31899,2026-11-06,Kathipara,Mansukh Chaats,,CREDIT,14,1733.0,1733.00,,1R9QQ0RCltVEGhTwcEq3uY3dZ691psLdS
+S.R. Traders,31900,2026-11-06,Kathipara,Mansukh Juice,,CREDIT,6,797.5,797.50,hand mark: circled 2 in red at top,1AtsHJq_9ZKgNShX6Hs_7QQW0mWr747XF
+S.R. Traders,31901,2026-11-06,Kathipara,Milkyway,,CREDIT,5,196.5,196.50,,1OG6BHbDqBoGj7GB3BmYuSELwtyKZ2yBN
+J.S.M Trading and Co,JSM/2627/4524,2026-11-06,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,1,1406.2,1406.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+J.S.M Trading and Co,JSM/2627/4518,2026-11-06,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,20,26694.34,26694.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,1520,2026-11-08,Kathipara,MCH,,ESTIMATE,10,3262.0,3262,HANDWRITTEN; rate derived,1MDxtCQk9cF0pzPybRFhwfByK9grDqPXR
+Nithya Milk Traders,45799,2026-11-08,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,Bill of Supply with qty only - no rate or amount printed; DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd),11kMB5URG_gklsXKh2Vuh9gd6FNQxzRtM
+S.R. Traders,31965,2026-11-08,Kathipara,MCH,,CREDIT,8,498.0,498.00,,18cJ8boEW9DUX5IC0NTG-M9pU9IfozkRL
+Vethaa Foods,CN/82234/26-27,2026-11-08,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,3990.0,3990.00,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 472243.20 Cl bal 476233.20 - balance dropped ~160k since 06-Nov (cl 632534.20) yet last receipt shows 0.00; printout Page 6 of 10,1M30IOijaTetM6ZEywsbnmamm_ypHHaSi
+Cakes n More,1519,2026-11-08,Kathipara,Mansukh Chaats,,ESTIMATE,2,1925.0,1925,1500 matches total 1925; HANDWRITTEN; PRICE: bread 85 (was 80) and pav bun 100/pkt (was 96); amount written like 1504; rate derived,1a7SorwsPjeWq8F8Pyh9hZEw4MgY8LpPy
+Flavourstec Kitchen,11015,2026-11-08,Kathipara,Mansukh Chaats,,,1,600.0,630.00,total incl GST 5%,10HkIJfN4nVTyvoiRQnuM9SW_RoxsjDrz
+Flavourstec Kitchen,11014,2026-11-08,Kathipara,Mansukh Chaats,,,8,2105.0,2410.00,total incl GST 5% + delivery 200,1ExnxAOZOj6Nb3Ak2Rg51y276l5Ebjhtv
+S.R. Traders,31962,2026-11-08,Kathipara,Mansukh Chaats,,CREDIT,15,3505.5,3505.50,,1GnbSZdOmqXplZKm__-xrwvzv_G0nwmEJ
+S.R. Traders,31963,2026-11-08,Kathipara,Mansukh Juice,,CREDIT,15,3120.0,3120.00,,1EVVkSVxbUY9onMdqMkHkbSovzNDv5Xsz
+S.R. Traders,31964,2026-11-08,Kathipara,Milkyway,,CREDIT,10,416.0,416.00,,19lHZ2xRW05_RpEDKUhSkQZ65fFVtJ41O
+Cakes n More,1523,2026-11-09,Kathipara,MCH,,ESTIMATE,9,5805.0,5805,HANDWRITTEN; Lava cake line struck off (not supplied); rate derived,1CAT2FtKWTbW2fXI0wU5AtHr9A05I9Y4w
+Vethaa Foods,CN/82503/26-27,2026-11-09,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,2100.0,2100.00,"DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 463359.20 Cl bal 465459.20 (op bal lower than prev day cl 476233.20), last receipt 0.00; printout Page 5 of 16",1JpGGYdKtr5sIHmRDNaS5y7TLMCKvoXHu
+Cakes n More,152? (likely 1524),2026-11-09,Kathipara,Mansukh Chaats,,ESTIMATE,1,160.0,160,HANDWRITTEN; last digit of bill no partly hidden by logo; rate derived,1qFHvnFExqu0_IFZBvgYmopW_0fZAM7d5
+Flavourstec Kitchen,11028,2026-11-09,Kathipara,Mansukh Chaats,,,1,450.0,473.00,total incl GST 5%,10UpoBY2ZM8iM3beiRezN5pS4ZWcI61l3
+Flavourstec Kitchen,11026,2026-11-09,Kathipara,Mansukh Chaats,,,10,4339.5,4756.00,hand mark: 2; total incl GST 5% + delivery 200,15qvYUYNsxlGyUI8gB4QaLLUkEa4a3Km7
+Cakes n More,1530,2026-11-10,Kathipara,MCH,,ESTIMATE,7,2222.0,2222,Brownie line struck off; HANDWRITTEN; Total box overwritten/illegible - sub total 2222 used; rate derived,1OBOj84YWjXg1JU8Squg4iBU3MY3qfkRg
+Nithya Milk Traders,46138,2026-11-10,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,Bill of Supply with qty only - no rate or amount printed; DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); qty 33 L (usual 22 L),11TOlPp2HfMWLtj__tVO8tb1QGhHQDWgL
+S.R. Traders,32001,2026-11-10,Kathipara,MCH,,CREDIT,5,186.5,186.50,,1N4MdTElbcl0ZP3POWacEHCQyoT06bQ89
+Vethaa Foods,CN/82836/26-27,2026-11-10,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,1470.0,1470.00,"DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 488267.20 Cl bal 489737.20, last receipt 0.00; printout Page 13 of 25",1LQIPBpKdEqrNfLlbb7lR_S3mPS2GMsz2
+Cakes n More,1529,2026-11-10,Kathipara,Mansukh Chaats,,ESTIMATE,2,1248.0,1248,HANDWRITTEN; rate derived,1Q7rmCiwHZQFWVL62oF2Cir9bMpVC0wxJ
+Flavourstec Kitchen,11046,2026-11-10,Kathipara,Mansukh Chaats,,,1,525.0,551.00,total incl GST 5%,1P4nWSWJXKEZq04ijeg3oHlhNbh6lNHv_
+Flavourstec Kitchen,11041,2026-11-10,Kathipara,Mansukh Chaats,,,11,5513.5,5989.00,total incl GST 5% + delivery 200,1AkvzndlGRXekrrQDxDeeSQ2U9v24bvyQ
+S.R. Traders,31999,2026-11-10,Kathipara,Mansukh Chaats,,CREDIT,13,1791.5,1791.50,ODD: 12 kg cabbage at 29 (cabbage usually ~1 kg at 20; no coriander line this day) - possible mis-keyed item,1BZrJHjr1yNbz7-lg42-1RfC66_r5io8b
+S.R. Traders,32000,2026-11-10,Kathipara,Mansukh Juice,,CREDIT,11,2297.5,2297.50,,1fLLQ9s-D5Tm63y8wWPHpIHOxxD9ickdH
+Cakes n More,1531,2026-11-10,Kathipara,Milkyway,,ESTIMATE,2,363.0,363,HANDWRITTEN; rate derived (per kg),1uFKlXGb-uWjjO5WYyiCWFBFpbFVBjuAD
+Chandra? credit account (Tamil handwritten),,2026-11-10,Unknown,Unknown,,,9,8635.0,8635,HANDWRITTEN; Rs160/kg; UNREADABLE; VENDOR INFERRED,1h2Co0TK8cYYrlEhdsHEjN43LvQbPD9fS
+J.S.M Trading and Co,JSM/2627/4570,2026-11-10,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,2,1417.5,1418.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,1535,2026-11-11,Kathipara,MCH,,ESTIMATE,11,4442.0,4442,HANDWRITTEN; qty/amount column offset one row from item names - mapped in order (rates consistent with other bills); rate derived,1MAmup9FROL5hiIisauGJZRla1it6_b-X
+Nithya Milk Traders,46382,2026-11-11,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,Bill of Supply with qty only - no rate or amount printed; DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd),1pwODs7qI5ZV2ZymeEPqhtrRWqc49qA2F
+S.R. Traders,32030,2026-11-11,Kathipara,MCH,,CREDIT,3,172.5,172.50,hand mark: circled 2,1gMSeEeLLlGW2x-KAJY1VkIHdUtq64DXr
+Vethaa Foods,CN/83224/26-27,2026-11-11,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,2100.0,2100.00,"DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 516337.20 Cl bal 518437.20, last receipt 0.00; printout Page 14 of 25",1h2fVB7rMo_hX11YewwcfSEb7Bpb5toV0
+Cakes n More,1532,2026-11-11,Kathipara,Mansukh Chaats,,ESTIMATE,1,1248.0,1248,HANDWRITTEN; implied rate 96/pkt,1v-h0YF4U3ykrhvHCIsjvCd7ahN_9RcaA
+Flavourstec Kitchen,11059,2026-11-11,Kathipara,Mansukh Chaats,,,1,450.0,473.00,total incl GST 5%,1f6PvzYPUfSUl9sFQfiX4zJcGEmqwVDnl
+Flavourstec Kitchen,11058,2026-11-11,Kathipara,Mansukh Chaats,,,10,2685.5,3020.00,total incl GST 5% + delivery 200,1sMkswHreX8aP0uSJIpc-pSeMn4olmu6b
+S.R. Traders,32027,2026-11-11,Kathipara,Mansukh Chaats,,CREDIT,11,1562.5,1562.50,,1Kj0bYau1YeQXchUxTOMaky76ZfiIqHu6
+S.R. Traders,32028,2026-11-11,Kathipara,Mansukh Juice,,CREDIT,7,1653.5,1653.50,,1KdrzI29w4d8aRZZKP4tt7J0RV9JSsf10
+S.R. Traders,32029,2026-11-11,Kathipara,Milkyway,,CREDIT,5,183.5,183.50,,1hTBpo5iA_a_zb1sk1cVynqQBlk1XXwNC
+Cakes n More,1539,2026-11-12,Kathipara,MCH,,ESTIMATE,7,2026.0,2026,HANDWRITTEN,1bYMFeBDx6CU1dAXVfdAjr8g-2Z5-p6TC
+S.R. Traders,32068,2026-11-12,Kathipara,MCH,,CREDIT,5,209.0,209.00,,1dZx3zQ3T5YGVveNcL0dWcH98z04B_ZLE
+Vethaa Foods,CN/83721/26-27,2026-11-12,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,3150.0,3150.00,Cl.Bal 554533.20; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 551383.20,1VDJFHNvsjGQ70LN0FsPp7s0Cfo7WJqoH
+Cakes n More,1538,2026-11-12,Kathipara,Mansukh Chaats,,ESTIMATE,1,480.0,480,"'Veg puff' struck out, replaced by Pav bun; HANDWRITTEN; implied rate 96/pkt",1UGv56p_7u9kvyfvnQSOL8JQ6PqM9uiWV
+Flavourstec Kitchen,11079,2026-11-12,Kathipara,Mansukh Chaats,,,1,450.0,473.00,taxable 450 + CGST 11.25 + SGST 11.25 + round 0.50; zone from address Guindy (Kathipara),1uL0w_vfZS7tpsq6CvdV6R3Yy1ehUr1fW
+Flavourstec Kitchen,11078,2026-11-12,Kathipara,Mansukh Chaats,,,10,4762.0,4990.00,taxable 4562 + CGST 114.05 + SGST 114.05 + delivery 200 - round 0.10; zone from address Guindy (Kathipara),1bkhYzefnXV7KLjs8glRjy1Fa5g5-U7-B
+S.R. Traders,32065,2026-11-12,Kathipara,Mansukh Chaats,,CREDIT,10,1268.5,1268.50,,1vG7fX5vGU3FeDl86y0BmPLQ2TXXFzNiR
+S.R. Traders,32066,2026-11-12,Kathipara,Mansukh Juice,,CREDIT,6,1760.0,1760.00,,1UYUHSR0S5UiqooGr88jEma4SfAuPM4lC
+S.R. Traders,32067,2026-11-12,Kathipara,Milkyway,,CREDIT,6,261.5,261.50,,144m0SObVAwsDfeiLkAw4kD6FzdBnaspP
+Cakes n More,1543,2026-11-13,Kathipara,MCH,,ESTIMATE,10,4779.0,4779,"HANDWRITTEN; Sub total 4779, Total box shows 3771 struck out; amount corrected to 528); note at bottom 'Fruit cake - 10' (not priced); qty and amount overwritten (13->12; qty overwritten (38->30?)",1iCrcf2hHMvdaStAAhIeJmUM0vLS57-NP
+Nithya Milk Traders,46921,2026-11-13,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount; zone not on bill (photographed with Kathipara bills)",15CgmRTKY38M0IKTrccuWJlKMBz-JrKJW
+S.R. Traders,32100,2026-11-13,Kathipara,MCH,,CREDIT,4,161.5,161.50,,1gh3Ybh6z7Mujb3kl17sst3eJST_fnElx
+Vethaa Foods,CN/83993/26-27,2026-11-13,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,3150.0,3150.00,Cl.Bal 302499.20; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 299349.20; balance inconsistent with 12-Nov bill CN/83721 (Cl.Bal 554533.20) - different ledger/print run?,1axyUwREYaOUF86PF5CXT6TC-cJTPy5aH
+Cakes n More,1542,2026-11-13,Kathipara,Mansukh Chaats,,ESTIMATE,1,960.0,960,HANDWRITTEN; implied rate 96/pkt,1K5DtVuEwS_Fb7fuSDk0u6RpDnqtwbU7t
+Flavourstec Kitchen,11098,2026-11-13,Kathipara,Mansukh Chaats,,,1,600.0,630.00,taxable 600 + CGST 15 + SGST 15; zone from address Guindy (Kathipara),1yXOMFAbOCTWtWPBkiXS_bLK_Z3pqZxK2
+Flavourstec Kitchen,11097,2026-11-13,Kathipara,Mansukh Chaats,,,10,5350.0,5608.00,taxable 5150 + CGST 128.75 + SGST 128.75 + delivery 200 + round 0.50; zone from address Guindy (Kathipara),1FGVQCE2YCYeZMk7FZ1eq7TRbw7HsyrIU
+S.R. Traders,32097,2026-11-13,Kathipara,Mansukh Chaats,,CREDIT,12,2206.0,2206.00,,1ss5KuH_KIr7VyDRymOPcGebVr1LI6RaN
+S.R. Traders,32098,2026-11-13,Kathipara,Mansukh Juice,,CREDIT,8,1448.0,1448.00,,1khB7mjA0GHFzDlo-HCFClByivDVEjDvK
+S.R. Traders,32099,2026-11-13,Kathipara,Milkyway,,CREDIT,4,193.5,193.50,,1onF7b5MNmFEQi5ssl90n3kJSAoehKlAf
+Cakes n More,1547,2026-11-14,Kathipara,MCH,,ESTIMATE,11,6098.0,6098,HANDWRITTEN,1wPlXKV-B9uQurPP6WpIDK8J6B4nI3XcD
+Nithya Milk Traders,47062,2026-11-14,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount; zone not on bill (photographed with Kathipara bills)",1m6SFLhZQUpV_PEQWnZmUay93UlRGxD5L
+S.R. Traders,32132,2026-11-14,Kathipara,MCH,,CREDIT,5,276.5,276.50,,1ilAleuRkPvISyanehJMFYfLoFfPOOoZ_
+Vethaa Foods,CN/84373/26-27,2026-11-14,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,4620.0,4620.00,Cl.Bal 330693.20; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 326073.20,18Iw_IQWwbMjPDyLpwndoJrcAgq7ipzYP
+Cakes n More,1546,2026-11-14,Kathipara,Mansukh Chaats,,ESTIMATE,2,1280.0,1280,HANDWRITTEN; implied rate 80; implied rate 96/pkt,1metjEa0ByEM0tnDSoTe0w8h9iyeDq8G3
+Flavourstec Kitchen,11110,2026-11-14,Kathipara,Mansukh Chaats,,,1,600.0,630.00,taxable 600 + CGST 15 + SGST 15; zone from address Guindy (Kathipara),1cY4dvak9dsyTuOVNpbBXXYr_s7gKbwli
+Flavourstec Kitchen,11109,2026-11-14,Kathipara,Mansukh Chaats,,,11,5648.0,5920.00,taxable 5448 + CGST 136.20 + SGST 136.20 + delivery 200 - round 0.40; zone from address Guindy (Kathipara),1QJIf1rBx8c8or1Lt1e-hGUgYatMZLCIR
+S.R. Traders,32129,2026-11-14,Kathipara,Mansukh Chaats,,CREDIT,12,1933.5,1933.50,,1U64_X050MP5ysyYUf9g-t80qUTkOdJN5
+S.R. Traders,32130,2026-11-14,Kathipara,Mansukh Juice,,CREDIT,10,2910.0,2910.00,6 derived from 510/85; qty overprinted,16TOCSgBaSfYuBkMEoh2AfSTqYOz3EOSE
+S.R. Traders,32131,2026-11-14,Kathipara,Milkyway,,CREDIT,7,246.5,246.50,,1tEXJM-fHCg4Nx4wIF0CAel2RJpiBMrhO
+J.S.M Trading and Co,JSM/2627/4651,2026-11-14,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,3,5072.14,5072.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,1552,2026-11-15,Kathipara,MCH,,ESTIMATE,11,4543.0,4543,HANDWRITTEN,1YuBODhQiPVxkoGBdY4KIJrRMeslwu4Um
+Nithya Milk Traders,47142,2026-11-15,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount; zone not on bill (photographed with Kathipara bills)",1GiVPd-hNI_HiF0_yJRv14bFWCqwOHPSs
+Vethaa Foods,CN/84726/26-27,2026-11-15,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,3780.0,3780.00,Cl.Bal 359253.20; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 355473.20,1MWUATyy3wbyWxNROT_qBy8Bc9qaG_Vai
+Cakes n More,1551,2026-11-15,Kathipara,Mansukh Chaats,,ESTIMATE,2,896.0,896,HANDWRITTEN; implied rate 80; implied rate 96/pkt,18KxWBtDEJmqDsG8yZcqxBoUqwIyUNo5S
+Flavourstec Kitchen,11117,2026-11-15,Kathipara,Mansukh Chaats,,,12,9621.5,10093.00,"ODD QTY: 44.2 vs usual ~2.2 - likely keying error, possible overbilling ~Rs 3990; taxable 9421.50 + CGST 235.54 + SGST 235.54 + delivery 200 + round 0.42; zone from address Guindy (Kathipara)",1AWBzs5eznM37BUbFXVeDilTraT5ePUET
+Flavourstec Kitchen,11120,2026-11-15,Kathipara,Mansukh Chaats,,,1,600.0,630.00,taxable 600 + CGST 15 + SGST 15; zone from address Guindy (Kathipara),1vD2037MkgzR7tU2krE7_oRB9I4QREhKH
+S.R. Traders,32161,2026-11-15,Kathipara,Mansukh Chaats,,CREDIT,13,2272.0,2272.00,,1ctkoDrNSNY6LrGcUuy6Fzj1JAi8U7a57
+S.R. Traders,32162,2026-11-15,Kathipara,Mansukh Juice,,CREDIT,12,3066.0,3066.00,,1CvXLi9SzyqaY0sgHeZfr9SLEIU-e-7RJ
+Cakes n More,1550,2026-11-15,Kathipara,Milkyway,,ESTIMATE,1,700.0,700,HANDWRITTEN,1yahhX5qtAQOWoklSFW1q6R09l2yUx-qA
+S.R. Traders,32163,2026-11-15,Kathipara,Milkyway,,CREDIT,5,210.0,210.00,,1h9asjSIcjXgNsBjETX3d-hDAOgMYIInp
+J.S.M Trading and Co,JSM/2627/4642,2026-11-16,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,2,810.46,810.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Chandra? credit account (Tamil handwritten),,2026-11-17,Unknown,Unknown,,,11,7775.0,7775,HANDWRITTEN; Rs160/kg; UNREADABLE; VENDOR INFERRED; alignment uncertain (450 vs 700); amount-to-line alignment by order (handwriting drifts); later photo (21.43.38 (1)) shows extra line 1800 added after subtotal 5975 -> final 7775; qty overwritten; same bill as 1DqM8JBSbsBZ-eeXrqvMlZ1SDZopU14Fa (lines 1-10 there); this is line 11 added after subtotal 5975,1DqM8JBSbsBZ-eeXrqvMlZ1SDZopU14Fa
+J.S.M Trading and Co,JSM/2627/4671,2026-11-17,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,4,7968.01,7968.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,1560,2026-11-18,Kathipara,MCH,,ESTIMATE,8,2926.0,2926,HANDWRITTEN; qty overwritten to 8,1-nwTSlYPUuAcp9U_gy_wkiNzvyzM69cA
+S.R. Traders,32259,2026-11-18,Kathipara,MCH,,CREDIT,5,175.5,175.50,,1Up3g7Fu2Spb5u8QmCSShqqjRv1K92gwv
+Vethaa Foods,CN/85975/26-27,2026-11-18,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,1470.0,1470.00,Cl.Bal 147308.20; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 145838.20,1g5PUXXE0QuHR7HSI4jqp6Fu_-5tDX2gK
+Cakes n More,1559,2026-11-18,Kathipara,Mansukh Chaats,,ESTIMATE,1,288.0,288,HANDWRITTEN; implied rate 96/pkt,1oe7Gy0J0JFMFS7zDuKQc2ZdaD4vrfu3W
+Flavourstec Kitchen,11171,2026-11-18,Kathipara,Mansukh Chaats,,,1,450.0,473.00,taxable 450 + CGST 11.25 + SGST 11.25 + round 0.50; zone from address Guindy (Kathipara),1CJD1O90luPLQK7-zmu-zIOm9ZLFZWIl0
+Flavourstec Kitchen,11170,2026-11-18,Kathipara,Mansukh Chaats,,,8,3254.0,3407.00,taxable 3054 + CGST 76.35 + SGST 76.35 + delivery 200 + round 0.30; zone from address Guindy (Kathipara),1xMDeXzIqM9G-o05F4kOxSE7sTLPxBF0P
+S.R. Traders,32257,2026-11-18,Kathipara,Mansukh Chaats,,CREDIT,11,1513.5,1513.50,,1RjHcUYme0ehqGwNnGfer0eltmNTYd9VT
+S.R. Traders,32258,2026-11-18,Kathipara,Milkyway,,CREDIT,5,154.0,154.00,,1HOUDKmZJFfsP99wNaZi8MR1CJZMSQgLd
+J.S.M Trading and Co,JSM/2627/4298,2026-11-18,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,1,4925.55,4926.00,invoice no 4298 dated 18-11 is out of sequence (Oct numbers were 43xx); no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,1569,2026-11-20,Kathipara,MCH,,ESTIMATE,11,4252.0,4272,440 would match total; HANDWRITTEN; TOTAL MISMATCH (lines 4252 vs total 4272); amount overwritten 420/440,1zeMtiHoBA-ntagz5Jf0ah3rUXmKJ_4cK
+Nithya Milk Traders,48360,2026-11-20,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount; zone not on bill (photographed with Kathipara bills)",1PgW1JCjnkVtIrZ9Ql_beWRT934FTF-mc
+S.R. Traders,32326,2026-11-20,Kathipara,MCH,,CREDIT,4,180.0,180.00,,19r8GXKDFi3oxGg8JL2Ajc-EQJMGftGi4
+Vethaa Foods,CN/86661/26-27,2026-11-20,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,2100.0,2100.00,Cl.Bal 206458.20; DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 204358.20,1G6tRmD50Cai4Rqw0iLaDCrldW3fwZsYi
+Cakes n More,1568,2026-11-20,Kathipara,Mansukh Chaats,,ESTIMATE,2,1360.0,1360,HANDWRITTEN; implied rate 80; implied rate 96/pkt; total last digit ambiguous (1360 or 1366) - lines sum to 1360,1SAdN2990R2TYXto8Q3Gv-io5zCid_qjJ
+Flavourstec Kitchen,11210,2026-11-20,Kathipara,Mansukh Chaats,,,10,5533.5,5800.00,taxable 5333.50 + CGST 133.34 + SGST 133.34 + delivery 200 - round 0.18; zone from address Guindy (Kathipara),1g8UK6uB4qytuDV_JIxx55QXr5YAiwDga
+Flavourstec Kitchen,11211,2026-11-20,Kathipara,Mansukh Chaats,,,1,600.0,630.00,taxable 600 + CGST 15 + SGST 15; zone from address Guindy (Kathipara),14gZ1nb5CFJnMwoOtju_YGWJPt4_GO_Vk
+S.R. Traders,32323,2026-11-20,Kathipara,Mansukh Chaats,,CREDIT,12,1851.0,1851.00,,1TvTsKtwMuPcOnD_DuaRrIduJpIr9mT6s
+S.R. Traders,32324,2026-11-20,Kathipara,Mansukh Juice,,CREDIT,3,655.0,655.00,,1GYoHlb7pV8ynTa0okB8kuEN9tEjTGpHd
+S.R. Traders,32325,2026-11-20,Kathipara,Milkyway,,CREDIT,4,165.0,165.00,,1sR4IKvID-lHUoyC_YYm6Q5S4jjd_W40N
+J.S.M Trading and Co,JSM/2627/4713,2026-11-20,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,3,5039.68,5040.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,1571,2026-11-21,Kathipara,MCH,,ESTIMATE,9,4247.0,4247,"HANDWRITTEN; estimate no. partly cut off, read as 1571",1WS_mDf27Njr0ZwFHGu90hDmjRC2DjYGT
+Nithya Milk Traders,48506,2026-11-21,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,"DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only, no rate/amount; zone not on bill (photographed with Kathipara bills)",1FD0eQuvJ86oahgAzW23jq3rhI33uBKPO
+S.R. Traders,32354,2026-11-21,Kathipara,MCH,,CREDIT,2,96.0,96.00,,1eSjyF0CRety643ZijvibuhGk-uIkCw6P
+Vethaa Foods,CN/87046/26-27,2026-11-21,Kathipara,MCH,Vel Chakra Coffee Private Limited,Bill of Supply,1,4620.0,4620.00,Cl.Bal 36774.20 (big drop from 206458.20 on 20-Nov - payment received?); DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 32154.20,1mds-5dRJzTBUWxhVEM8nq3m3rCCJiv1j
+Cakes n More,1570,2026-11-21,Kathipara,Mansukh Chaats,,ESTIMATE,1,480.0,480,"HANDWRITTEN; estimate no. partly cut off, read as 1570 (only '70' visible); implied rate 96/pkt",1YjY0ea0TjhnhQB2JOOSosoYWgxGY3lpn
+Flavourstec Kitchen,11221,2026-11-21,Kathipara,Mansukh Chaats,,,1,750.0,788.00,taxable 750 + CGST 18.75 + SGST 18.75 + round 0.50; zone from address Guindy (Kathipara),1w_RoQ4AjVhA9D9p_wzlPN7Ay5ZASY_RZ
+Flavourstec Kitchen,11220,2026-11-21,Kathipara,Mansukh Chaats,,,11,6198.75,6499.00,taxable 5998.75 + CGST 149.97 + SGST 149.97 + delivery 200 + round 0.31; zone from address Guindy (Kathipara),1PSvZKUUDLU45GQUkGfEn_BAub1Vezzr6
+S.R. Traders,32351,2026-11-21,Kathipara,Mansukh Chaats,,CREDIT,13,2218.0,2218.00,,1fOSJo1sQ9I1ZdljYjYOf9mIshHy8qfOt
+S.R. Traders,32352,2026-11-21,Kathipara,Mansukh Juice,,CREDIT,11,2559.0,2559.00,,12OPrlx7oNx6Upa8Iih4fkK01ia_X4BSm
+S.R. Traders,32353,2026-11-21,Kathipara,Milkyway,,CREDIT,8,369.5,369.50,,1rsXSo_ENW-FLxS1pBU3FgJZCbbo3a98o
+Cakes n More,1574,2026-11-22,Kathipara,MCH,,ESTIMATE,11,8025.0,8025,HANDWRITTEN,178HDG5VlnF_b6LqDmUUpPXS6o3dgLRRf
+Nithya Milk Traders,48600,2026-11-22,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,,1,0.0,,"DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); invoice no faint - read 48600 (could be 41600); qty only, no rate/amount",1WCoc--E3-d2Xw_JMPUm-ERqMHDouwk1y
+S.R. Traders,32398,2026-11-22,Kathipara,MCH,,CREDIT,3,94.0,94.00,,13T-jaCsSYU5sDN3UrsGHGKs1ZmBqGHwi
+Vethaa Foods,CN/87408/26-27,2026-11-22,Kathipara,MCH,Vel Chakra Coffee Private Limited,CREDIT,1,4620.0,4620.00,DIFFERENT ENTITY (Vel Chakra Coffee Pvt Ltd); Op bal 59664.20 Cl bal 64284.20; bill no first digit 5 or 8 (read CN/87408; sequence suggests 8),1e5wFq7J3xAU7SeR3nvvMIpqH4TFJ__ya
+Cakes n More,1573,2026-11-22,Kathipara,Mansukh Chaats,,ESTIMATE,2,1120.0,1120,HANDWRITTEN,1urCnqie8lRcHjS-aWylNpAgoP0Q9aqsq
+Flavourstec Kitchen,11232,2026-11-22,Kathipara,Mansukh Chaats,,,1,600.0,630.00,taxable 600 + CGST 15 + SGST 15; zone from address Guindy (Kathipara),1viquwaEy6t8INSc4UyFlTR9qVCW0k1KZ
+Flavourstec Kitchen,11231,2026-11-22,Kathipara,Mansukh Chaats,,,10,5300.0,5555.00,taxable 5100 + CGST 127.50 + SGST 127.50 + delivery 200; zone from address Guindy (Kathipara),1bbE4OZb9-dwO5p35lFWzuwBYcDv1vhmI
+S.R. Traders,32395,2026-11-22,Kathipara,Mansukh Chaats,,CREDIT,14,2291.0,2291.00,mapped in order; printed rows offset by one line (names vs values),109UkPIEFgAKomICz5Jb7MY8MVR8nV1oi
+S.R. Traders,32396,2026-11-22,Kathipara,Mansukh Juice,,CREDIT,12,3193.0,3193.00,DATE UNCLEAR (printed 01-Jun-2025; invoice no sits between 22-Nov-2026 bills e.g. 32398 so date set 2026-11-22),1ye-ke5V8npmcEU3eSDZ7bilPguibHOZK
+Cakes n More,1578?,2026-11-23,Kathipara,MCH,,ESTIMATE,7,2238.0,2238,HANDWRITTEN; estimate no partly cut (x578); qty written like 18 but 15 per 24-Nov bill at same 330,1fTe5_LvoAb0LwfaBSUvAm_bnx47wfwMq
+Nithya Milk Traders,48808,2026-11-23,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only no price,1QAwd7wESJhN5tKCvuVD5ezPNob2AHFO4
+S.R. Traders,32412,2026-11-23,Kathipara,MCH,,CREDIT,6,266.0,266.00,,1XWJ3cwsc46OKxBL3_J5P1prAGIV14IUZ
+Vethaa Foods,CN/87761/26-27,2026-11-23,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,Bill of Supply,1,1470.0,1470.00,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 83394.20 Cl.Bal 84864.20; page 16 of 25,1NIBa1EGD81JEYk6BmbskA-I6vp6_w0yl
+Cakes n More,?77,2026-11-23,Kathipara,Mansukh Chaats,,ESTIMATE,1,768.0,768,HANDWRITTEN; estimate no cut off (ends 77?); note at bottom 'Bread - 2',1kU9E6FzUDDkDPysMki1fI8HVM4pERxay
+Flavourstec Kitchen,11245,2026-11-23,Kathipara,Mansukh Chaats,,RECEIPT,8,3160.0,3308.00,subtotal 2960 + CGST 74 + SGST 74 + delivery 200,1gLl66yNc_5nB5rXifnOICiVkxciyirBj
+Flavourstec Kitchen,11246,2026-11-23,Kathipara,Mansukh Chaats,,RECEIPT,1,450.0,473.00,subtotal 450 + CGST 11.25 + SGST 11.25 + rounding 0.50,1E_Had034OHCNK_tOliAdTqhF1dgxseax
+S.R. Traders,32409,2026-11-23,Kathipara,Mansukh Chaats,,CREDIT,12,1361.5,1361.50,,1E4xY8AJr6x9N8aY5_-9EQN-IZx1M6qG5
+S.R. Traders,32410,2026-11-23,Kathipara,Mansukh Juice,,CREDIT,8,1907.0,1907.00,,1-wAfqOem_pIMWt9fmoguBsLnlSiuKjEa
+S.R. Traders,32411,2026-11-23,Kathipara,Milkyway,,CREDIT,8,468.0,468.00,,1RhG_KBg4cZnW_PANn-EOL0o9UUzEd2LD
+J.S.M Trading and Co,JSM/2627/4734,2026-11-23,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,1,7320.6,7321.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+J.S.M Trading and Co,JSM/2627/4730,2026-11-23,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,3,4506.55,4507.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,?583,2026-11-24,Kathipara,MCH,,ESTIMATE,9,3552.0,3552,HANDWRITTEN; estimate no partly cut (x583),1v-FiG3ag5Gnnksp9U5vRSR7JA1zePPst
+Nithya Milk Traders,49061,2026-11-24,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only no price,1bJo1he2URqAjkKHXkBhv9yMcbsu4_6iV
+S.R. Traders,32469,2026-11-24,Kathipara,MCH,,CREDIT,3,202.5,202.50,,1p6OE6bOiFTNi2GaN4IlO0FSpJuzyAQzs
+Vethaa Foods,CN/88137/26-27,2026-11-24,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,Bill of Supply,1,1470.0,1470.00,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 110531.36 Cl.Bal 112001.36; Op.Bal does not follow 23-Nov Cl.Bal 84864.20 (jump 25667.16); page 10 of 23,1VxTWqPL751x8kiVKE6ddpuchFGtoQmmy
+Cakes n More,1582,2026-11-24,Kathipara,Mansukh Chaats,,ESTIMATE,2,912.0,912,HANDWRITTEN,1upPo41W2Ov9ZGfKEakJrclmapS2j69nT
+Flavourstec Kitchen,11267,2026-11-24,Kathipara,Mansukh Chaats,,RECEIPT,7,2187.0,2286.00,hand tick marks beside lines; subtotal 1987 + CGST 49.68 + SGST 49.68 + delivery 200 - rounding 0.35,1O7pE6E3-72JuNZSBp5wtqox6-P6WmBzS
+Flavourstec Kitchen,11268,2026-11-24,Kathipara,Mansukh Chaats,,RECEIPT,1,450.0,473.00,subtotal 450 + CGST 11.25 + SGST 11.25 + rounding 0.50,1HcyASFSh2-ezelGIX_vmk5uWcVklcTYd
+S.R. Traders,32467,2026-11-24,Kathipara,Mansukh Chaats,,CREDIT,10,1157.0,1157.00,,1E2O2SWUGg2r9E2WbU9JPUTO4_W5FZHZ1
+S.R. Traders,32468,2026-11-24,Kathipara,Milkyway,,CREDIT,5,313.5,313.50,print misaligned (qty/rate columns shifted one row down from item names),1xadns3eH-yyQeUooOFRE3h92NbP_ygxx
+J.S.M Trading and Co,JSM/2627/4736,2026-11-24,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,2,6618.64,6619.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,1585,2026-11-25,Kathipara,MCH,,ESTIMATE,7,2286.0,2286,HANDWRITTEN,1xPetHJYakQPo6nbjQ8vK5G0oKRmtPbrd
+Nithya Milk Traders,49318,2026-11-25,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only no price,1ddJMEQCHmPStQlajBuRcdEJB2mwd_Qvy
+Vethaa Foods,CN/88529/26-27,2026-11-25,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,Bill of Supply,1,2100.0,2100.00,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 144396.36 Cl.Bal 146496.36; Op.Bal does not follow 24-Nov Cl.Bal 112001.36 (jump 32395.00); page 9 of 23,1iM14uL8liZv9FDSPyq9BI84I9Gb0Q3yT
+Cakes n More,1584,2026-11-25,Kathipara,Mansukh Chaats,,ESTIMATE,2,528.0,528,HANDWRITTEN,1srZwknnk3KL2N7QF50el8cBgeHrugDYg
+Flavourstec Kitchen,11285,2026-11-25,Kathipara,Mansukh Chaats,,RECEIPT,1,450.0,473.00,subtotal 450 + CGST 11.25 + SGST 11.25 + rounding 0.50,1F7zXh5sn2qdbxJDPk7MUs0JzUJ8Y-LYW
+S.R. Traders,32491,2026-11-25,Kathipara,Mansukh Chaats,,CREDIT,11,1323.5,1323.50,,1chp52KH0oBcQ6a7IWfSUbilv-5fd8WwW
+S.R. Traders,32492,2026-11-25,Kathipara,Mansukh Juice,,CREDIT,11,2954.5,2954.50,,1_DoBoS8GzoAPQd_kG6BT2xWcICDQxkto
+S.R. Traders,32493,2026-11-25,Kathipara,Milkyway,,CREDIT,5,239.0,239.00,,1NePMRNh4NI-cLKcOOIFtVESRvyAeeZOn
+Chandra? credit account (Tamil handwritten),,2026-11-25,Unknown,Unknown,,,16,12075.0,12075,HANDWRITTEN; Rs160/kg; UNREADABLE; VENDOR INFERRED; X mark in margin - possibly not received? amount still counted in total,1Bdky32-9yppMtxgSRLxEFOriCtMOAsvz
+J.S.M Trading and Co,JSM/2627/4769,2026-11-25,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,3,7315.22,7315.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,,2026-11-26,Kathipara,MCH,,ESTIMATE,11,3762.0,3282,HANDWRITTEN; estimate no not visible,1tzTIyPLEP007FfJcLT4UFrH4GhW9iD-p
+Nithya Milk Traders,49569,2026-11-26,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only no price,1i2wxmyrhoy3aEVSo4tb-huJxYRkN1DvQ
+S.R. Traders,32529,2026-11-26,Kathipara,MCH,,CREDIT,5,207.5,207.50,print misaligned (qty/rate rows offset from item names),1qb57zUxIXw5BW38V7liV37JLRf79ZZen
+Vethaa Foods,CN/88887/26-27,2026-11-26,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,Bill of Supply,1,2100.0,2100.00,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal 59148.36 Cl.Bal 61248.36; Op.Bal drops vs 25-Nov Cl.Bal 146496.36 (diff -87348.00; bill no first digit faint (88887 or 68887); page 10 of 26; payment not shown on bill - Last Rec. Amount 0.00),15X3g3CR8h4TZcFPEjTfLDja1l-uHuJSD
+Flavourstec Kitchen,11307,2026-11-26,Kathipara,Mansukh Chaats,,RECEIPT,1,450.0,473.00,subtotal 450 + CGST 11.25 + SGST 11.25 + rounding 0.50,1iZviYyVOBTlMtqm8KETgHIXIsReBkU_T
+Flavourstec Kitchen,11309,2026-11-26,Kathipara,Mansukh Chaats,,RECEIPT,7,2832.5,2964.00,subtotal 2632.50 + CGST 65.82 + SGST 65.82 + delivery 200 - rounding 0.13,12Bgc_FuMKvHUBZeTZ_PoAY7oj48dUuXh
+S.R. Traders,32526,2026-11-26,Kathipara,Mansukh Chaats,,CREDIT,10,1635.0,1635.00,,1VzDpUvWNX5XQOatDzVKgiECoZO9JzD7P
+S.R. Traders,32527,2026-11-26,Kathipara,Mansukh Juice,,CREDIT,7,1374.5,1374.50,,1N7sF8DqA2_RrpEAoTbs9t022x1bH6-cP
+S.R. Traders,32528,2026-11-26,Kathipara,Milkyway,,CREDIT,5,304.0,304.00,,1FKe34sXI_Uj6z-6vTCRNg9efbzm4IkQT
+J.S.M Trading and Co,JSM/2627/4772,2026-11-26,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,5,5034.48,5034.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,1593,2026-11-27,Kathipara,MCH,,ESTIMATE,10,4166.0,4166,HANDWRITTEN,1PsIDnnKOyezScdlKiTHXlXL2wH735zxa
+Nithya Milk Traders,49816,2026-11-27,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only no price,1HbBWGU_FiVss-2LGk5GPxkoXP8T6seop
+Vethaa Foods,CN/89261/26-27,2026-11-27,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,Bill of Supply,1,2100.0,2100.00,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal -250978.64 Cl.Bal -248878.64 (NEGATIVE balance = advance/credit?); page 10 of 22; sign flips vs 26-Nov Cl.Bal 61248.36,1dKQui30eY9WM33juOvQirhE5HoWPScmA
+Cakes n More,1592,2026-11-27,Kathipara,Mansukh Chaats,,ESTIMATE,2,1360.0,1360,HANDWRITTEN,1M-DPCsnnKsmF98gogVet1ce6SZV5ReQu
+Flavourstec Kitchen,11324,2026-11-27,Kathipara,Mansukh Chaats,,RECEIPT,9,5513.0,5779.00,subtotal 5313 + CGST 132.83 + SGST 132.83 + delivery 200 + rounding 0.35,1KjdYacog4HE7eLmaUT-w7K25gmsbfnwh
+Flavourstec Kitchen,11325,2026-11-27,Kathipara,Mansukh Chaats,,RECEIPT,1,600.0,630.00,subtotal 600 + CGST 15 + SGST 15,1UdAGKKpdx_QtuNYExGF8Hwsn02NTdSJF
+S.R. Traders,32550,2026-11-27,Kathipara,Mansukh Chaats,,CREDIT,14,2350.0,2350.00,mapped in order); print misaligned (value rows offset half a line from item names,1aYXUVIr6dU2DrOEoyyE8Iob6SKwP6XuV
+S.R. Traders,32551,2026-11-27,Kathipara,Mansukh Juice,,CREDIT,11,3472.5,3472.50,avocado rate 320 vs 280 on 25-Nov,1q2yIwNm58lg831-Pdu9OMcPtmy6sEfZQ
+S.R. Traders,32552,2026-11-27,Kathipara,Milkyway,,CREDIT,4,125.0,125.00,faint pencil scribble mid-page (illegible),1lCOpnMNZbishrYShvgnNOsRqYEIqF6Sc
+J.S.M Trading and Co,JSM/2627/4782,2026-11-27,Unknown,Unknown,Tharunam Business Solutions LLP (JS Ventures),CREDIT,2,1320.75,1321.00,no ship-to on bill (zone/shop not stated),1PwpbKK47iSr0PTgGb-YCxaoXS7rChg5R
+Cakes n More,1599,2026-11-28,Kathipara,MCH,,ESTIMATE,10,4955.0,4955,420/30=14); HANDWRITTEN; estimate no could be 1539 or 1599 (print smudged); fruit cake 23/pc vs 22 earlier; qty overwritten by hand (reads 14,1Bu7jLvGvED5GFNoqlPzTSyIgXgbvPWrk
+Nithya Milk Traders,49957,2026-11-28,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only no price,1DX9He83DzeTdxe56-FFw_-XcdMS5L-wh
+S.R. Traders,32599,2026-11-28,Kathipara,MCH,,CREDIT,5,279.0,279.00,,1UhogPEHpysNdFWLezEhveoev2GxKhV_q
+Vethaa Foods,CN/89634/26-27,2026-11-28,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,Bill of Supply,1,4620.0,4620.00,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal -428032.64 Cl.Bal -423412.64 (NEGATIVE; does not follow 27-Nov Cl.Bal -248878.64); page 7 of 19; volume 66 L vs usual 21-30 L,17zee-JyF_rvaN53XkZhL8ERTKdRSNkPq
+Cakes n More,1598,2026-11-28,Kathipara,Mansukh Chaats,,ESTIMATE,1,480.0,480,DATE UNCLEAR (written 28/11/25; HANDWRITTEN; year assumed 2026 from sequence),1Qo9vGiMwei1LbAVcL9ss7lsrN3yuUHiD
+Flavourstec Kitchen,11335,2026-11-28,Kathipara,Mansukh Chaats,,RECEIPT,9,5422.5,5684.00,subtotal 5222.50 + CGST 130.57 + SGST 130.57 + delivery 200 + rounding 0.37,1KP0VMBrsQ6sBp4ck32Tg5l4lghVt4_cj
+Flavourstec Kitchen,11336,2026-11-28,Kathipara,Mansukh Chaats,,RECEIPT,1,600.0,630.00,subtotal 600 + CGST 15 + SGST 15,1M2MbLridGBz9V_7vqbyvREIf0bxY-xIi
+S.R. Traders,32596,2026-11-28,Kathipara,Mansukh Chaats,,CREDIT,12,1951.0,1951.00,paneer bought from veg vendor,1ezlCgYrvsH5vRYW32RmlIoNVmIlz-Kpc
+S.R. Traders,32597,2026-11-28,Kathipara,Mansukh Juice,,CREDIT,12,2588.5,2588.50,lemon 120/kg vs 85 on 27-Nov,1vDWdb09a0OijufEQWxeyTkNNURsGwSdb
+Cakes n More,1600,2026-11-28,Kathipara,Milkyway,,ESTIMATE,1,550.0,550,HANDWRITTEN,13Vb4GjAQBJM9_SubSsEUSad6lUczdvRv
+S.R. Traders,32598,2026-11-28,Kathipara,Milkyway,,CREDIT,7,299.5,299.50,lemon 130/kg (120 on Juice bill same day),14iLnCeClBADt3FlawUYWZs5FRTrLDyV4
+Cakes n More,1604,2026-11-29,Kathipara,MCH,,ESTIMATE,12,5689.0,5689,286 = 13x22); HANDWRITTEN; qty and amount overwritten by hand (13 written over 18?; total overwritten by hand (reads 5689 = line sum),1j6eILoSRLhMmco_xUXFAys3_81p2XRUp
+Nithya Milk Traders,50041,2026-11-29,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only no price,1GOnZ-6dHWd5Q_g-JAOltmJOgHHRjWKAD
+S.R. Traders,32627,2026-11-29,Kathipara,MCH,,CREDIT,3,150.0,150.00,,1LlZO6IxZ1FTQCK8OwXrhaSTqbdmJWBAb
+Vethaa Foods,CN/90008/26-27,2026-11-29,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,Bill of Supply,1,4620.0,4620.00,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal -403112.64 Cl.Bal -398492.64 (NEGATIVE; does not follow 28-Nov Cl.Bal -423412.64); page 6 of 17; volume 66 L,1Q97yO0q5WjHgysS7Xx_Kgp7t986HsIBU
+Cakes n More,1603,2026-11-29,Kathipara,Mansukh Chaats,,ESTIMATE,2,1008.0,1008,HANDWRITTEN,11WH-xSDy2grWbCYLaJThosmXx7Plm_iu
+Flavourstec Kitchen,11350,2026-11-29,Kathipara,Mansukh Chaats,,RECEIPT,10,4033.5,4225.00,subtotal 3833.50 + CGST 95.84 + SGST 95.84 + delivery 200 - rounding 0.18,1HWq6PZzn6YQU9OCUT2J78Jt7hMgKPe_0
+Flavourstec Kitchen,11349,2026-11-29,Kathipara,Mansukh Chaats,,RECEIPT,1,600.0,630.00,subtotal 600 + CGST 15 + SGST 15,1qV7oRIbDin9cBLilrGNDXCSIL7m7vWtc
+S.R. Traders,32624,2026-11-29,Kathipara,Mansukh Chaats,,CREDIT,12,2029.0,2029.00,,1bJ1eS4YaE9yPYakG-Bk7LC8oUt2lRDnw
+S.R. Traders,32625,2026-11-29,Kathipara,Mansukh Juice,,CREDIT,9,3169.0,3169.00,,1amXBYbjBbTr_NC-0O_9WqXG1-GXFjRpR
+S.R. Traders,32626,2026-11-29,Kathipara,Milkyway,,CREDIT,6,476.0,476.00,mapped in order); print misaligned (value rows offset from item names,1WVfTNGorLEFpM608OrxbJVySGhKOMQ_f
+Cakes n More,1607,2026-11-30,Kathipara,MCH,,ESTIMATE,10,3877.0,3877,HANDWRITTEN,1sRFoPfJ8-M4EHTprfzU2UH-1UKtlL40W
+Nithya Milk Traders,50249,2026-11-30,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd - Madras Coffee House,Bill of Supply,1,0.0,,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); qty only no price; shipped 22 = billed 22,1OJswS2izCUjA2DsvE-F3AVmfob7N4Jez
+S.R. Traders,32671,2026-11-30,Kathipara,MCH,,CREDIT,5,230.5,230.50,,1cCYRwIQz-S2JeBoJJMuvXhJH_0xN1c_a
+Vethaa Foods,CN/90397/26-27,2026-11-30,Kathipara,MCH,Vel Chakra Coffee Pvt Ltd,Bill of Supply,1,2100.0,2100.00,DIFFERENT ENTITY (billed to Vel Chakra Coffee Pvt Ltd); Op.Bal -376792.64 Cl.Bal -374692.64 (NEGATIVE; does not follow 29-Nov Cl.Bal -398492.64); page 11 of 25,1mIVa7aW9rWptnsOvY38P_qrcziA0OlS0
+Cakes n More,1606,2026-11-30,Kathipara,Mansukh Chaats,,ESTIMATE,2,1200.0,1200,HANDWRITTEN,1-zyD6-x4e7UxEoQJfviVWK_9U59yfL1I
+Flavourstec Kitchen,11370,2026-11-30,Kathipara,Mansukh Chaats,,RECEIPT,8,4089.5,4284.00,subtotal 3889.50 + CGST 97.24 + SGST 97.24 + delivery 200 + rounding 0.02,1aMxj6kDrF7v6gNrmtwsdX0XCPoA47_JO
+Flavourstec Kitchen,11371,2026-11-30,Kathipara,Mansukh Chaats,,RECEIPT,1,450.0,473.00,subtotal 450 + CGST 11.25 + SGST 11.25 + rounding 0.50,1cN8hdUPYU7dHfclSbei3tS1-9n8-t5RP
+S.R. Traders,32668,2026-11-30,Kathipara,Mansukh Chaats,,CREDIT,12,1830.5,1830.50,,1M1RMFYjsOfC9a77I4sRy8WCpTIkEcO93
+S.R. Traders,32669,2026-11-30,Kathipara,Mansukh Juice,,CREDIT,11,2980.0,2980.00,,1Nxazdb7GHDFoGw68_GQQ4XwVTfVUIYDP
+Cakes n More,1605,2026-11-30,Kathipara,Milkyway,,ESTIMATE,1,700.0,700,HANDWRITTEN,10txTA_JmqRIg129K4ArpegrfAdipEWZ7
+S.R. Traders,32670,2026-11-30,Kathipara,Milkyway,,CREDIT,6,208.0,208.00,,1CUB1snQ7YaE9EF_rSV8rbVzNNIXr4HZD

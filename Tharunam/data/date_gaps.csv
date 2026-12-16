@@ -1,0 +1,21 @@
+vendor,zone,shop,first,last,days_in_range,days_with_bill,days_missing,missing_dates
+Cakes n More,Avenue,MCH,2026-10-01,2026-10-07,7,7,0,
+Cakes n More,Avenue,Mansukh,2026-10-01,2026-10-06,6,5,1,02 Oct
+Cakes n More,Kathipara,MCH,2026-10-01,2026-11-30,61,53,8,"16 Oct, 20 Oct, 28 Oct, 31 Oct, 07 Nov, 16 Nov–17 Nov, 19 Nov"
+Cakes n More,Kathipara,Mansukh Chaats,2026-10-01,2026-11-30,61,49,12,"12 Oct, 15 Oct–16 Oct, 23 Oct, 25 Oct, 27 Oct, 31 Oct, 07 Nov, 16 Nov–17 Nov, 19 Nov, 26 Nov"
+Cakes n More,Kathipara,Milkyway,2026-10-02,2026-11-30,60,10,50,"03 Oct–08 Oct, 11 Oct, 13 Oct–16 Oct, 18 Oct–24 Oct, 26 Oct–09 Nov, 11 Nov–14 Nov, 16 Nov–27 Nov, 29 Nov"
+Chandra? credit account (Tamil handwritten),Unknown,Unknown,2026-08-29,2026-11-25,89,21,68,"30 Aug–08 Sep, 10 Sep–15 Sep, 17 Sep–18 Sep, 20 Sep–21 Sep, 23 Sep–28 Sep, 01 Oct, 03 Oct–05 Oct, 07 Oct–09 Oct, 11 Oct–12 Oct, 14 Oct–16 Oct, 18 Oct–19 Oct, 21 Oct–22 Oct, 24 Oct, 28 Oct–02 Nov, 04 Nov–09 Nov, 11 Nov–16 Nov, 18 Nov–24 Nov"
+Flavourstec Kitchen,Avenue,Mansukh,2026-10-10,2026-11-06,28,23,5,"11 Oct, 13 Oct, 17 Oct, 25 Oct, 27 Oct"
+Flavourstec Kitchen,Kathipara,Mansukh Chaats,2026-10-10,2026-11-30,52,46,6,"17 Oct, 27 Oct, 07 Nov, 16 Nov–17 Nov, 19 Nov"
+J.S.M Trading and Co,Kathipara,Milkyway,2026-09-01,2026-10-26,56,30,26,"03 Sep–04 Sep, 06 Sep, 08 Sep, 12 Sep–14 Sep, 16 Sep, 18 Sep, 20 Sep–21 Sep, 26 Sep–27 Sep, 29 Sep–30 Sep, 02 Oct, 04 Oct–05 Oct, 09 Oct, 11 Oct, 14 Oct, 18 Oct–19 Oct, 21 Oct–22 Oct, 25 Oct"
+J.S.M Trading and Co,Unknown,Unknown,2026-11-01,2026-11-27,27,15,12,"02 Nov, 04 Nov, 07 Nov–09 Nov, 11 Nov–13 Nov, 15 Nov, 19 Nov, 21 Nov–22 Nov"
+Nithya Milk Traders,Kathipara,MCH,2026-10-02,2026-11-30,60,44,16,"06 Oct–07 Oct, 12 Oct–13 Oct, 23 Oct, 26 Oct–27 Oct, 05 Nov–07 Nov, 09 Nov, 12 Nov, 16 Nov–19 Nov"
+S.R. Traders,Avenue,Jalapeno Bros,2026-10-01,2026-10-31,31,27,4,"06 Oct, 10 Oct, 13 Oct, 25 Oct"
+S.R. Traders,Avenue,Juice World,2026-10-01,2026-10-07,7,7,0,
+S.R. Traders,Avenue,Mansukh,2026-10-01,2026-10-07,7,7,0,
+S.R. Traders,Kathipara,MCH,2026-10-01,2026-11-30,61,48,13,"18 Oct, 27 Oct–28 Oct, 30 Oct, 06 Nov–07 Nov, 09 Nov, 15 Nov–17 Nov, 19 Nov, 25 Nov, 27 Nov"
+S.R. Traders,Kathipara,Mansukh Chaats,2026-10-01,2026-11-30,61,55,6,"27 Oct, 07 Nov, 09 Nov, 16 Nov–17 Nov, 19 Nov"
+S.R. Traders,Kathipara,Mansukh Juice,2026-10-01,2026-11-30,61,50,11,"24 Oct, 27 Oct, 03 Nov–04 Nov, 07 Nov, 09 Nov, 16 Nov–19 Nov, 24 Nov"
+S.R. Traders,Kathipara,Milkyway,2026-10-01,2026-11-30,61,51,10,"02 Oct, 08 Oct, 27 Oct, 07 Nov, 09 Nov–10 Nov, 16 Nov–17 Nov, 19 Nov, 22 Nov"
+Vethaa Foods,Avenue,MCH,2026-09-02,2026-10-07,36,8,28,03 Sep–30 Sep
+Vethaa Foods,Kathipara,MCH,2026-10-01,2026-11-30,61,53,8,"11 Oct, 19 Oct, 27 Oct–28 Oct, 07 Nov, 16 Nov–17 Nov, 19 Nov"
