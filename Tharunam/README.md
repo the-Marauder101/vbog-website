@@ -26,7 +26,7 @@ with a live Petpooja order feed per shop.
 
 ## Go live (about an hour)
 
-**1. Supabase project.** Create a new project at supabase.com, region **Mumbai (ap-south-1)**. The Free plan is enough to pilot; the Pro plan ($25/month) adds daily backups and no pausing, which a live business needs.
+**1. Supabase project.** Tharunam has its **own Supabase organisation ("Tharunam")**, shared with no other client: its own database, keys, logins, photos and billing. Create the project there ("Tharunam Ops", region **Mumbai (ap-south-1)**, Free plan). The Pro plan ($25/month) adds daily backups and no pausing; move to it before the business depends on it.
 
 **2. Database.** In the SQL editor, paste and run `supabase/setup.sql` once. Then load the masters and, if wanted, the Sep–Nov history (too big for the editor, so use psql with the connection string from Project Settings › Database):
 
