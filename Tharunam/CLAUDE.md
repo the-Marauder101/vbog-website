@@ -15,5 +15,5 @@
   `src/outbox.ts`. Every user-facing string goes through `t(en, hi?, ta?)`.
 - E2E: `tests/e2e/run.sh` after a build (PostgREST + stand-in server + Playwright at 360 px). It must end with E2E PASSED.
 - Refresh `deploy/` from `web/dist` (keep `deploy/config.js`). This repo is public: never commit keys; config.js holds only the anon key.
-- Client separation: Tharunam lives in its own Supabase organisation "Tharunam" (never another client's org or project), with its own
-  keys and Anthropic key. Nothing here may reference another client's project, data or code.
+- Client separation: Tharunam has its own Supabase project "Tharunam Foods" (ldzpvjrtepvwsidvouir) with its own keys and
+  Anthropic key. Nothing here may reference another client's project, data or code.

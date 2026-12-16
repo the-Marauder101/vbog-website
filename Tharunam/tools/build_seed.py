@@ -492,6 +492,8 @@ def main():
                  f"on conflict do nothing;")
         for i, qty, price in t['lines']:
             H.append(f"insert into transfer_lines (transfer_id, item_id, qty, price_p, qty_received) values ({q(tid)}, {q(i)}, {qty}, {paise(price)}, {qty});")
+    H.append('-- run the bill checks so the history carries its flags (owner board, drift, vendor scorecard)')
+    H.append('select count(check_bill(id)) from purchase_bills;')
     H.append('commit;')
 
     os.makedirs(OUT, exist_ok=True)

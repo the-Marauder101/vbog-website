@@ -7562,4 +7562,6 @@ insert into transfer_lines (transfer_id, item_id, qty, price_p, qty_received) va
 insert into transfer_lines (transfer_id, item_id, qty, price_p, qty_received) values ('fc46616c-86d5-538a-8550-6b43d56bd01d', 'd20f7cfd-b432-54c0-917a-121c9a9a8ab0', 2.0, 29500, 2.0);
 insert into transfers (id, from_location_id, party_id, transfer_no, transfer_date, status, note, created_at) values ('841706d1-98df-5424-b8b1-15d1494e67b2', '8d05cc97-8508-586b-a787-120c2855296b', 'e8bb33f3-26ed-570b-b62a-b517f6b9aca5', '2775', '2026-10-31', 'history', 'October godown report', '2026-10-31 12:00+05:30') on conflict do nothing;
 insert into transfer_lines (transfer_id, item_id, qty, price_p, qty_received) values ('841706d1-98df-5424-b8b1-15d1494e67b2', '6196e00b-9819-550c-be97-bb75292bcf15', 1.0, 9000, 1.0);
+-- run the bill checks so the history carries its flags (owner board, drift, vendor scorecard)
+select count(check_bill(id)) from purchase_bills;
 commit;
