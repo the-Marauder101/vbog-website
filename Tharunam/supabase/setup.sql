@@ -1740,6 +1740,20 @@ language sql stable security invoker set search_path = public as $$
    order by l.name, g
 $$;
 
+-- The report views look expensive to the planner (estimates in the millions) though they run in milliseconds,
+-- so Postgres would spend seconds JIT-compiling each call. Off for the report functions and for app logins.
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace
+            and p.proname in ('expected_stock','count_check','shop_board','alerts','pnl','missing_data') loop
+    execute format('alter function %s set jit = off', f);
+  end loop;
+end $$;
+do $$ begin
+  alter role authenticated set jit = off;
+exception when insufficient_privilege then
+  raise notice 'Could not turn JIT off for the authenticated role; the report functions have it off already.';
+end $$;
+
 -- ######## migrations/0005_access.sql ########
 -- Tharunam Ops: access. The anonymous key reads nothing. Staff read what their role and locations allow.
 -- Documents (bills, transfers, counts, claims, stock) change only through the functions in 0002; masters are edited
@@ -1797,11 +1811,12 @@ end $$;
 
 -- writes: masters by owner/admin (prices and recipes only through set_*_price / save_recipe, which ask for a reason)
 grant insert, update on zones, brands, locations, billing_entities, parties, vendors, items, unit_conversions, menu_items,
-  sub_recipes, count_lists, settings, profiles, expenses to authenticated;
+  sub_recipes, count_lists, settings, expenses to authenticated;
+-- profiles are changed only by the staff-admin function (service key), which stops anyone changing their own role
 grant delete on unit_conversions, count_lists, expenses to authenticated;
 do $$ declare t text; begin
   foreach t in array array['zones','brands','locations','billing_entities','parties','vendors','items','unit_conversions','menu_items',
-                           'sub_recipes','count_lists','settings','profiles'] loop
+                           'sub_recipes','count_lists','settings'] loop
     execute format('create policy admin_write on public.%I for insert to authenticated with check (public.my_role() in (''owner'',''admin''))', t);
     execute format('create policy admin_update on public.%I for update to authenticated using (public.my_role() in (''owner'',''admin'')) with check (public.my_role() in (''owner'',''admin''))', t);
   end loop;

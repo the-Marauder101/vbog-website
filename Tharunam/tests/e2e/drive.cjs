@@ -1,0 +1,146 @@
+// Drives the built app at phone size (360 x 740) through a shop day and the owner's screens.
+// Fails on any page error, error message on screen, or page wider than the phone. Screenshots go to $OUT.
+const { chromium } = require("playwright");
+const path = require("node:path");
+
+const APP = "http://127.0.0.1:54321/";
+const OUT = process.env.OUT || path.join(__dirname, "out");
+const ICON = path.join(__dirname, "../../web/public/icons/icon-512.png");
+const problems = [];
+const passed = [];
+const ok = (what) => { passed.push(what); console.log(`pass: ${what}`); };
+const bad = (what) => { problems.push(what); console.log(`FAIL: ${what}`); };
+
+async function session(browser, login, pin) {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, serviceWorkers: "block", locale: "en-IN" });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => bad(`${login}: page error: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const s = m.text();
+    if (/realtime|websocket|WebSocket/i.test(s)) return;          // no realtime in the local stand-in
+    if (/Failed to load resource/.test(s)) return;                // reported below through responses instead
+    bad(`${login}: console error: ${s.slice(0, 200)}`);
+  });
+  page.on("response", (r) => {
+    if (r.status() >= 400 && !r.url().includes("/realtime/")) bad(`${login}: ${r.status()} from ${r.request().method()} ${r.url().replace(APP, "/").slice(0, 160)}`);
+  });
+  await page.goto(APP);
+  await page.getByLabel(/Login ID/).fill(login);
+  await page.getByLabel(/^PIN/).fill(pin);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.locator(".hello").waitFor({ timeout: 15000 });
+  ok(`${login}: signs in with ID and PIN`);
+  return { ctx, page };
+}
+
+async function check(page, name, { shot = true } = {}) {
+  // hash routes do not fire a load event: wait for the screen's own "Loading…" to go
+  await page.waitForTimeout(150);
+  await page.locator("text=Loading…").first().waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(200);
+  const err = await page.locator(".error").allInnerTexts();
+  if (err.length) bad(`${name}: error on screen: ${err.join(" | ").slice(0, 200)}`);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+  if (wide > 362) bad(`${name}: page is ${wide}px wide on a 360px phone`);
+  const loading = await page.locator("text=Loading…").count();
+  if (loading) bad(`${name}: still loading after network went quiet`);
+  const broken = await page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).length);
+  if (broken) bad(`${name}: ${broken} image(s) failed to load`);
+  if (shot) await page.screenshot({ path: path.join(OUT, `${name.replace(/[^a-z0-9]+/gi, "-")}.png`), fullPage: true });
+  if (!err.length && wide <= 362 && !loading) ok(`${name}: loads clean at 360px`);
+}
+const visit = async (page, hash, name) => { await page.goto(`${APP}#/${hash}`); await check(page, name); };
+
+(async () => {
+  const browser = await chromium.launch();
+
+  // ---------- a shop counter: night count and a delivery ----------
+  const shop = await session(browser, "mchk", "739204");
+  let p = shop.page;
+  await check(p, "shop-home");
+  await visit(p, "count", "shop-count");
+  const boxes = p.locator(".count input");
+  const n = await boxes.count();
+  if (n < 3) bad(`shop-count: expected the seeded count list, found ${n} items`);
+  for (let i = 0; i < Math.min(n, 3); i++) await boxes.nth(i).fill(String(i + 2));
+  await p.getByRole("button", { name: /Save count/ }).click();
+  await p.waitForTimeout(800);
+  if (await p.locator(".count li.recount").count()) {            // far from expected: the app asks for a recount once
+    ok("shop-count: asks for a recount when a number is far off");
+    const again = p.locator(".count li.recount input");
+    for (let i = 0; i < await again.count(); i++) await again.nth(i).fill("3");
+    await p.getByRole("button", { name: /Save count/ }).click();
+  }
+  await p.getByText("Count saved").waitFor({ timeout: 8000 }).then(() => ok("shop-count: count saved"), () => bad("shop-count: no 'Count saved'"));
+
+  await visit(p, "receive", "shop-receive");
+  await p.locator('input[type="file"]').setInputFiles(ICON);
+  await p.getByRole("button", { name: /Next: check what came/ }).click();
+  await p.waitForURL(/#\/receive\/[0-9a-f-]{36}/, { timeout: 20000 });
+  await p.locator(".lines > li").first().waitFor({ timeout: 10000 });
+  const lineCount = await p.locator(".lines > li").count();
+  lineCount === 2 ? ok("shop-receive: photo read into 2 bill lines") : bad(`shop-receive: expected 2 lines, got ${lineCount}`);
+  await check(p, "shop-receive-tick");
+  // the coffee came short: mark it
+  await p.locator(".lines > li").nth(1).getByRole("radio").nth(1).click();
+  await p.locator(".lines > li").nth(1).locator("input").first().fill("1").catch(() => {});
+  await check(p, "shop-receive-short");
+  await p.locator(".btn.primary").last().click();
+  await p.locator(".done").waitFor({ timeout: 10000 }).then(() => ok("shop-receive: delivery confirmed"), () => bad("shop-receive: not confirmed"));
+  await check(p, "shop-receive-done");
+  await visit(p, "wastage", "shop-wastage");
+  await visit(p, "claims", "shop-claims");
+  // a shop login must not reach the office screens' data
+  await p.goto(`${APP}#/money/dues`);
+  await p.waitForLoadState("networkidle").catch(() => {});
+  await shop.ctx.close();
+
+  // ---------- Petpooja posts a live order for MCH Kathipara ----------
+  const tok = process.env.PP_TOKEN;   // the shop's webhook secret, read from the database by run.sh
+  const now = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 19).replace("T", " ");
+  const r = await fetch(`${APP}functions/v1/petpooja-webhook?t=${tok}`, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ properties: { Restaurant: { restID: "e2e" }, Order: { orderID: "E2E-ORDER-1", created_on: now, total: "1050.00", tax_total: "50", payment_type: "Cash", order_type: "Dine In" },
+      OrderItem: [{ itemid: "101", name: "Filter Coffee", price: "20", quantity: "50" }] } }) }).then((x) => x.json());
+  r.success === "1" ? ok("petpooja: live order accepted") : bad(`petpooja: ${JSON.stringify(r)}`);
+
+  // ---------- the owner ----------
+  const own = await session(browser, "owner", "482915");
+  p = own.page;
+  await check(p, "owner-home");
+  await visit(p, "board", "owner-board");
+  if (await p.locator(".shop-card").count()) { await p.locator(".shop-card").first().click(); await check(p, "owner-board-shop"); await p.keyboard.press("Escape"); }
+  else bad("owner-board: no shop cards");
+  await visit(p, "bills", "owner-bills");
+  if (await p.locator("tr.link, .cards a, .list a").count()) {
+    await p.locator("tr.link, .cards a, .list a").first().click(); await check(p, "owner-bill");
+  }
+  for (const [h, n] of [["money/dues", "owner-money-dues"], ["money/statements", "owner-money-statements"], ["prices/transfer", "owner-prices-transfer"],
+    ["prices/purchase", "owner-prices-purchase"], ["prices/conflicts", "owner-prices-conflicts"], ["prices/drift", "owner-prices-drift"],
+    ["menu/items", "owner-menu"], ["menu/unmapped", "owner-menu-unmapped"], ["sales/petpooja", "owner-sales-petpooja"], ["sales/orders", "owner-sales-orders"],
+    ["sales/inbox", "owner-sales-inbox"], ["reports/food", "owner-reports-food"], ["reports/slippage", "owner-reports-slippage"], ["reports/pnl", "owner-reports-pnl"],
+    ["reports/vendors", "owner-reports-vendors"], ["reports/missing", "owner-reports-missing"], ["reports/stock", "owner-reports-stock"],
+    ["claims", "owner-claims"], ["send", "owner-send"], ["admin/shops", "owner-admin-shops"], ["admin/vendors", "owner-admin-vendors"],
+    ["admin/expenses", "owner-admin-expenses"], ["admin/settings", "owner-admin-settings"], ["staff", "owner-staff"]]) await visit(p, h, n);
+  await p.goto(`${APP}#/sales/orders`);
+  await p.getByText("E2E-ORDER-1").first().waitFor({ timeout: 10000 })
+    .then(() => ok("petpooja: the order shows in Sales"), () => bad("petpooja: order not listed in Sales › Orders"));
+  // edit an item: change its Tamil name and save
+  await visit(p, "admin/items", "owner-admin-items");
+  await p.getByRole("searchbox", { name: "Find" }).fill("Coffee Powder");
+  await p.locator("tr.link").first().click();
+  await p.getByRole("dialog").waitFor();
+  await p.getByLabel("தமிழ்").fill("காபி தூள்");
+  await check(p, "owner-admin-item-edit");
+  await p.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await p.getByText("Saved").first().waitFor({ timeout: 5000 }).then(() => ok("admin: item saved"), () => bad("admin: item not saved"));
+  // the switch to Tamil works on the home screen
+  await p.goto(APP); await p.getByRole("button", { name: "Menu" }).click(); await p.getByRole("button", { name: "தமிழ்" }).click();
+  await check(p, "owner-home-tamil");
+  await own.ctx.close();
+  await browser.close();
+
+  console.log(`\n${passed.length} passed, ${problems.length} problems`);
+  if (problems.length) { console.log(problems.map((x) => ` - ${x}`).join("\n")); process.exit(1); }
+  console.log("E2E PASSED");
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -159,3 +159,17 @@ language sql stable security invoker set search_path = public as $$
    where l.type = 'shop' and l.active and can_see_location(l.id)
    order by l.name, g
 $$;
+
+-- The report views look expensive to the planner (estimates in the millions) though they run in milliseconds,
+-- so Postgres would spend seconds JIT-compiling each call. Off for the report functions and for app logins.
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace
+            and p.proname in ('expected_stock','count_check','shop_board','alerts','pnl','missing_data') loop
+    execute format('alter function %s set jit = off', f);
+  end loop;
+end $$;
+do $$ begin
+  alter role authenticated set jit = off;
+exception when insufficient_privilege then
+  raise notice 'Could not turn JIT off for the authenticated role; the report functions have it off already.';
+end $$;

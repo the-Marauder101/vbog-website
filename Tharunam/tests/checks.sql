@@ -263,6 +263,13 @@ do $$ begin
 exception when insufficient_privilege then
   raise notice 'pass: access: sales come only through the webhook';
 end $$;
+select t.act('00000000-0000-0000-0000-0000000000a1');
+do $$ begin
+  update profiles set role = 'owner', location_ids = '{}' where id = auth.uid();
+  raise exception 'FAIL: a signed-in user changed a login''s role directly';
+exception when insufficient_privilege then
+  raise notice 'pass: access: roles change only through the staff-admin function';
+end $$;
 reset role;
 select t.act(null);
 select t.ok('audit: price changes are logged with who and why',

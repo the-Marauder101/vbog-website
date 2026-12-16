@@ -54,11 +54,12 @@ end $$;
 
 -- writes: masters by owner/admin (prices and recipes only through set_*_price / save_recipe, which ask for a reason)
 grant insert, update on zones, brands, locations, billing_entities, parties, vendors, items, unit_conversions, menu_items,
-  sub_recipes, count_lists, settings, profiles, expenses to authenticated;
+  sub_recipes, count_lists, settings, expenses to authenticated;
+-- profiles are changed only by the staff-admin function (service key), which stops anyone changing their own role
 grant delete on unit_conversions, count_lists, expenses to authenticated;
 do $$ declare t text; begin
   foreach t in array array['zones','brands','locations','billing_entities','parties','vendors','items','unit_conversions','menu_items',
-                           'sub_recipes','count_lists','settings','profiles'] loop
+                           'sub_recipes','count_lists','settings'] loop
     execute format('create policy admin_write on public.%I for insert to authenticated with check (public.my_role() in (''owner'',''admin''))', t);
     execute format('create policy admin_update on public.%I for update to authenticated using (public.my_role() in (''owner'',''admin'')) with check (public.my_role() in (''owner'',''admin''))', t);
   end loop;
