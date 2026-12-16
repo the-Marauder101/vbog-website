@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <!--
-    Dual-purpose page:
+    Multi-purpose page (3. /tharunam → the Tharunam Ops app):
     1. Pretty booking URLs: GitHub Pages serves this file for any path that has
        no matching file. /book/<slug> (single slug-shaped segment, no dots) is
        rewritten to the real booking page /book/?c=<slug>. The script runs
@@ -15,6 +15,8 @@
       var parts = location.pathname.split('/').filter(Boolean);
       // Only /book/<single-segment> where the segment looks like a slug.
       // Dotted names (/book/x.png) are genuinely missing files — let them 404.
+      // /tharunam in any letter case opens the Tharunam Ops app.
+      if (parts.length === 1 && parts[0].toLowerCase() === 'tharunam') { location.replace('/Tharunam/deploy/'); return; }
       if (parts.length === 2 && parts[0] === 'book' && /^[A-Za-z0-9-]+$/.test(parts[1])) {
         var qs = location.search ? '&' + location.search.slice(1) : '';
         location.replace('/book/?c=' + encodeURIComponent(parts[1].toLowerCase()) + qs);
