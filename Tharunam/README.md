@@ -16,7 +16,7 @@ with a live Petpooja order feed per shop.
 | `docs/SOURCES.md` | Every file in the Google Drive folder and where it went |
 | `data/` | PRD data pack: the bill ledger read from ~900 photos, Sep–Nov 2026. **Read from photos: verify before treating as truth** |
 | `source/` | Vendor and godown bill PDFs, Centre Shop P&Ls (context only), Petpooja sales report |
-| `supabase/migrations/` | The database: tables (0001), logic and bill checks (0002), reports (0003), owner board (0004), access rules (0005), storage and realtime (0006), bill reader (0007), price checks, follow-up, reconcile and vendor ledger (0008) |
+| `supabase/migrations/` | The database: tables (0001), logic and bill checks (0002), reports (0003), owner board (0004), access rules (0005), storage and realtime (0006), bill reader (0007), price checks, follow-up, reconcile and vendor ledger (0008), board wording (0009) |
 | `supabase/setup.sql` | All migrations in one file, made by `./build_setup.sh`. Paste into a new project |
 | `supabase/seed/` | `masters.sql` (shops, vendors, 587 items, prices, count lists) and `history.sql` (697 bills, 254 godown transfers, Sep–Nov). Made by `tools/build_seed.py` from `data/` |
 | `supabase/functions/` | Edge functions: `petpooja-webhook` (live orders), `bill-extract` (the earlier paid reader, no longer called), `staff-admin` (logins) |

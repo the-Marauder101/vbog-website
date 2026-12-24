@@ -417,6 +417,8 @@ reset role;
 select t.act(null);
 delete from unit_conversions where item_id = (select milk from t.ids) and unit = '3l pkt';
 select t.ok('units: a pack size missing from the list is taken from earlier bills (3l pkt = 3 l)', unit_factor((select milk from t.ids), '3L Pkt') = 3);
+select t.ok('board: a bill is named even without vendor or number', bill_name(null, null, null, date '2026-12-21') = 'A bill of 21 Dec'
+  and bill_name('Vethaa Foods', null, '90101', date '2026-12-24') = 'Vethaa Foods 90101 of 24 Dec');
 select t.ok('audit: price changes are logged with who and why',
   exists (select 1 from audit_log where tbl = 'price_transfer' and by_user = '00000000-0000-0000-0000-0000000000a1' and reason = 'test'));
 
