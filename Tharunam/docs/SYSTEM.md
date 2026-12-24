@@ -11,7 +11,7 @@ Companion to [`PRD.md`](PRD.md). The PRD says what is needed; this says how the 
  Supabase ── Auth ── Postgres (all rules, row security) ◄── petpooja-webhook (edge function)
         │            Storage: bill photos (private)
         │            Realtime: board updates live
-        └─ bill-extract (edge function) ──► Claude reads the bill photo ──► apply_extract()
+        └─ apply_extract() ◄── the phone reads the bill photo itself (web/src/reader)
 ```
 
 - **One app for every role.** The home screen shows only that role's tiles. Shop counters get four big tiles (Delivery arrived, From godown, Wastage, Night count); the owner gets the board, bills, money, prices, menu, sales, reports and set-up.
@@ -23,7 +23,7 @@ Companion to [`PRD.md`](PRD.md). The PRD says what is needed; this says how the 
 
 | When | Who | In the app | What it changes |
 |---|---|---|---|
-| Delivery comes | Shop / godown | *Delivery arrived*: photo of the bill → Claude reads it → tick what came (came / less / not came / damaged / wrong) | Bill lines, receipt, stock in; a claim for anything short |
+| Delivery comes | Shop / godown | *Delivery arrived*: photo of the bill → the phone reads it → tick what came (came / less / not came / damaged / wrong) | Bill lines, receipt, stock in; a claim for anything short |
 | Godown sends | Godown | *Send to shop*: pick items, price fills in from the transfer price list (owner can override with a reason) | Transfer out; the shop sees it waiting |
 | Goods arrive from godown | Shop | *From godown*: confirm or mark short | Transfer in; a godown claim for shorts |
 | Anything spoilt | Shop | *Wastage* (or *staff food*) | Out of stock; staff food never counts as food cost |
@@ -48,16 +48,27 @@ Every bill is checked when it is saved, and again on every edit. The flags (with
 | TOTAL_MISMATCH | Lines don't add to the printed total (tax, delivery and round-off allowed) | 12 |
 | LIKELY_KEYING_ERROR | Quantity far beyond this shop's usual (e.g. S.R. Traders 31030: parsley 100 kg) | 9 |
 | DATE_OUT_OF_SEQUENCE | Bill number goes backwards in date (Cakes n More's two bill books) | 4 |
+| READER_UNSURE | The on-phone reader could not read or confirm something; clears when the office confirms | new |
 | UNKNOWN_BUYER, UNKNOWN_VENDOR, DUPLICATE, ABOVE_PRICE_LIST, OLD_BILL, FUTURE_DATE, NO_DATE, HAND_MARKED_SHORT | As named | |
 
-## Reading bill photos (Claude)
+## Reading bill photos (on the phone, free)
 
-`bill-extract` sends the photos (up to 6 pages, images or PDF) to Claude (`claude-opus-5-5`, high effort) with a fixed output schema. The schema covers vendor, GSTIN, billed-to, bill number and date, cash or credit, the totals, and each line with item, unit, qty, rate, amount, GST, hand marks and an *unsure* mark. The instructions are to copy what is on the paper and never guess: an unreadable field comes back empty and is marked unsure. The reading is saved with `apply_extract`. That fills only empty fields, never overwrites what a person typed, and runs the bill checks. The person at the shop then ticks what came.
+The app reads the photo itself with PaddleOCR (PP-OCRv6 small, Apache-2.0), running in the browser. There is no paid service and no per-bill cost, and the photo goes only to the app's own private storage. `web/src/reader`:
 
-- If Claude declines a request, a server-side fallback answers it (`fallbacks: "default"`). Bills are plain business documents, so this should be rare.
-- Needs the `ANTHROPIC_API_KEY` secret on the Supabase project.
-- Cost: a few rupees per bill (estimate ₹5–10 at high effort; check the first month's usage in the Claude Console).
-- If the reader fails or there is no key, the shop enters the lines by hand. Nothing is blocked.
+| File | What |
+|---|---|
+| `ocr.ts` | Photo → pieces of text with their positions |
+| `parse.js` | Text → vendor, bill number, date, lines, charges, total; then checks the bill against its own arithmetic. Plain rules, no AI |
+| `extract.js` | The reading in the shape `apply_extract()` saves. Fills a unit the bill does not print from the vendor's usual one at that price |
+| `index.ts` | `readBill(billId, photos?)`: the whole job. Called after the delivery photo, by *Read the photo* and by *Read photo again* |
+
+- **What it knows about each vendor** comes from the database after sign-in (`reader_catalog()`, migration 0007): items sold in the last 180 days with spellings, prices and units. Mapping an unknown item once in *Bills* teaches the next reading. Text that identifies a vendor (GST or phone numbers), the shape of its bill numbers and similar go in `vendors.reader`. Set them in the database, never in this public repository.
+- **Anything it is unsure of** is marked on the line for the shop (*check with the bill*, with *Fix*). The bill carries READER_UNSURE until the office confirms it.
+- **Date:** the date printed on the bill is used. If it cannot be read, today's date is filled in and the bill is flagged.
+- **Files:** `cd web && npm install && python3 ../tools/get_reader_models.py`, before the first build. They go to `web/public/assets/reader/v1` (not in git; the built copy is in `deploy/`). A phone downloads about 40 MB once. When the files change, use a new folder name (`v2`), because phones keep them for good.
+- **Accuracy** on 74 real bills from Sep–Nov: 44 passed every check, and none of those had a wrong quantity or amount; 30 were marked unsure. Printed vendors read well. Handwritten Cakes n More bills usually need the bill number, date or an item name typed.
+- **Not read:** PDF bills, Tamil item names, pen notes such as "not came". Enter those by hand.
+- `supabase/functions/bill-extract` (Claude, paid) is the earlier reader. The app no longer calls it.
 
 ## Petpooja live link
 
@@ -75,7 +86,7 @@ So the system has a **receiver ready for each shop**:
 
 ## Offline
 
-The app shell is cached, so it opens with no signal. Deliveries, transfers, wastage and counts made offline are kept on the phone with their photos. They are sent in order when the signal returns, and the header shows "Waiting to send: n". The master lists (items, vendors, shops) are kept from the last sign-in.
+The app shell is cached, so it opens with no signal. Deliveries, transfers, wastage and counts made offline are kept on the phone with their photos. They are sent in order when the signal returns (then *Read the photo* on the delivery fills its lines), and the header shows "Waiting to send: n". The master lists (items, vendors, shops) are kept from the last sign-in.
 
 ## Roles
 

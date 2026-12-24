@@ -1,7 +1,8 @@
 // M1 back office: every bill, flagged ones first; the editor to fix, confirm, void or claim.
 import { useState } from "react";
 import { useMasters } from "../data";
-import { csv, day, download, fn, FLAG_TEXT, fromPaise, go, isBoss, nm, q, rpc, rs, sb, toPaise, useLang, useLoad, useMe, useT, type Row } from "../lib";
+import { csv, day, download, FLAG_TEXT, fromPaise, go, isBoss, nm, q, rpc, rs, sb, toPaise, useLang, useLoad, useMe, useT, type Row } from "../lib";
+import { readBill } from "../reader";
 import { Btn, Chip, Err, Field, ItemPicker, KV, Loading, NumIn, Page, Photos, Select, Sheet, Table, Tabs, TextIn, toast } from "../ui";
 
 export default function Bills() {
@@ -110,7 +111,7 @@ export function BillEdit({ id }: { id?: string }) {
   };
   const reread = async () => {
     setBusy("read"); setErr("");
-    try { await fn("bill-extract", { bill_id: b.id }); toast(t("Read again")); setHead(null); setLines(null); reload(); }
+    try { await readBill(b.id); toast(t("Read again")); setHead(null); setLines(null); reload(); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(""); }
   };
   const voidIt = async () => {
@@ -127,7 +128,7 @@ export function BillEdit({ id }: { id?: string }) {
         <div>
           {(b.flags ?? []).length > 0 && (
             <ul className="flags">
-              {(b.flags as string[]).map((f) => <li key={f}><Chip tone="bad">!</Chip> {t(...(FLAG_TEXT[f] ?? [f]))}{detail(b.flag_detail, f)}</li>)}
+              {(b.flags as string[]).map((f) => <li key={f}><Chip tone="bad">!</Chip> {t(...(FLAG_TEXT[f] ?? [f]))}{detail(b.flag_detail, f, b.extract_raw)}</li>)}
             </ul>
           )}
           <div className="form-grid">
@@ -209,7 +210,8 @@ export function BillEdit({ id }: { id?: string }) {
   );
 }
 
-function detail(d: Row | null, f: string) {
+function detail(d: Row | null, f: string, raw: Row | null) {
+  if (f === "READER_UNSURE" && raw?.issues) return <span className="muted"> — {(raw.issues as Row[]).filter((i) => i.level === "fix").map((i) => (i.line == null ? "" : `#${i.line + 1} `) + i.message).join("; ")}</span>;
   if (!d) return null;
   const x = d[f];
   if (f === "TOTAL_MISMATCH" && x) return <span className="muted"> — {rs(x.lines)} vs {rs(x.printed)} ({rs(x.diff)})</span>;

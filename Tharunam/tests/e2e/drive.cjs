@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const APP = "http://127.0.0.1:54321/";
 const OUT = process.env.OUT || path.join(__dirname, "out");
-const ICON = path.join(__dirname, "../../web/public/icons/icon-512.png");
+const BILL = path.join(OUT, "test-bill.png");
 const problems = [];
 const passed = [];
 const ok = (what) => { passed.push(what); console.log(`pass: ${what}`); };
@@ -34,6 +34,20 @@ async function session(browser, login, pin) {
   return { ctx, page };
 }
 
+/** A made-up printed bill, photographed slightly tilted, for the on-phone reader to read for real. */
+async function makeBill(browser) {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 1000 } });
+  await page.setContent(`<style>body{margin:60px;font:26px Arial;transform:rotate(.7deg)} h1{font-size:38px;text-align:center} td,th{padding:9px 14px;text-align:right}
+    td:nth-child(2),th:nth-child(2){text-align:left;width:430px} table{width:100%;border-collapse:collapse;margin-top:26px} th{border-bottom:2px solid}</style>
+    <h1>VETHAA FOODS</h1><p>Bill To : MCH Kathipara</p><p>Invoice No : 90101</p><p>Date : ${new Date().toLocaleDateString("en-GB").replace(/\//g, "-")}</p>
+    <table><tr><th>S.No</th><th>Item Name</th><th>Qty</th><th>Rate</th><th>Amount</th></tr>
+    <tr><td>1</td><td>FCM 3000 ML</td><td>22</td><td>210.00</td><td>4620.00</td></tr>
+    <tr><td>2</td><td>Coffee Powder</td><td>2</td><td>900.00</td><td>1800.00</td></tr>
+    <tr><td></td><td>Total</td><td></td><td></td><td>6420.00</td></tr></table>`);
+  await page.screenshot({ path: BILL });
+  await page.close();
+}
+
 async function check(page, name, { shot = true } = {}) {
   // hash routes do not fire a load event: wait for the screen's own "Loading…" to go
   await page.waitForTimeout(150);
@@ -53,7 +67,8 @@ async function check(page, name, { shot = true } = {}) {
 const visit = async (page, hash, name) => { await page.goto(`${APP}#/${hash}`); await check(page, name); };
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+  await makeBill(browser);
 
   // ---------- a shop counter: night count and a delivery ----------
   const shop = await session(browser, "mchk", "739204");
@@ -75,13 +90,24 @@ const visit = async (page, hash, name) => { await page.goto(`${APP}#/${hash}`); 
   await p.getByText("Count saved").waitFor({ timeout: 8000 }).then(() => ok("shop-count: count saved"), () => bad("shop-count: no 'Count saved'"));
 
   await visit(p, "receive", "shop-receive");
-  await p.locator('input[type="file"]').setInputFiles(ICON);
+  await p.locator('input[type="file"]').setInputFiles(BILL);
   await p.getByRole("button", { name: /Next: check what came/ }).click();
-  await p.waitForURL(/#\/receive\/[0-9a-f-]{36}/, { timeout: 20000 });
+  await p.waitForURL(/#\/receive\/[0-9a-f-]{36}/, { timeout: 90000 });
   await p.locator(".lines > li").first().waitFor({ timeout: 10000 });
   const lineCount = await p.locator(".lines > li").count();
   lineCount === 2 ? ok("shop-receive: photo read into 2 bill lines") : bad(`shop-receive: expected 2 lines, got ${lineCount}`);
+  const seen = await p.locator(".lines > li .line-main").allInnerTexts();
+  /22 3l pkt × ₹210\.00 = ₹4,620\.00/.test(seen[0]) && /2 \S* ?× ₹900\.00 = ₹1,800\.00/.test(seen[1]) ? ok("shop-receive: figures and units are right") : bad(`shop-receive: read ${JSON.stringify(seen)}`);
+  /90101/.test(await p.locator("main, body").first().innerText()) ? ok("shop-receive: bill number read") : bad("shop-receive: bill number not read");
   await check(p, "shop-receive-tick");
+  // fix a line at the door, then put it back
+  for (const n of ["3", "2"]) {
+    await p.locator(".lines > li").nth(1).getByRole("button", { name: "Fix" }).click();
+    await p.getByLabel(/^Quantity/).fill(n);
+    if (n === "3") await check(p, "shop-receive-fix");
+    await p.getByRole("button", { name: "Save" }).click();
+    await p.locator(".lines > li").nth(1).getByText(new RegExp(`^${n} `)).waitFor({ timeout: 8000 }).then(() => ok(`shop-receive: quantity fixed to ${n}`), () => bad("shop-receive: fix not saved"));
+  }
   // the coffee came short: mark it
   await p.locator(".lines > li").nth(1).getByRole("radio").nth(1).click();
   await p.locator(".lines > li").nth(1).locator("input").first().fill("1").catch(() => {});

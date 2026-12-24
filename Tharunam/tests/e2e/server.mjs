@@ -1,7 +1,6 @@
 // Local stand-in for the parts of Supabase that are not Postgres, for the end-to-end check only.
 // Serves web/dist, passes /rest/v1 to PostgREST, and fakes auth (three fixed logins), the photo bucket (in memory)
-// and the three edge functions. bill-extract returns a fixed reading instead of calling Claude, then saves it
-// through apply_extract exactly as the real function does. Node built-ins only.
+// and the edge functions the app calls. Node built-ins only.
 import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -47,17 +46,6 @@ const rest = (path, { method = "GET", token = SERVICE, body } = {}) =>
   fetch(`${REST}${path}`, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: body && JSON.stringify(body) })
     .then(async (r) => { const j = await r.json().catch(() => null); if (!r.ok) throw new Error(j?.message ?? r.statusText); return j; });
 
-// What the photo reader would return for a Vethaa Foods milk delivery (two lines, one of them coffee).
-const READING = {
-  vendor: "Vethaa Foods", billed_to: "Tharunam Food Ventures", bill_no: "E2E-101", bill_date: null, mode: "credit",
-  printed_total: 6420, tax_total: 0, delivery_charge: 0, round_off: 0, closing_balance: null,
-  lines: [
-    { item: "FCM 3000 ML (22 nos / 5 crates)", unit: "l", qty: 66, rate: 70, amount: 4620, gst_pct: null, hand_mark: null, unsure: false },
-    { item: "Coffee Powder", unit: "kg", qty: 2, rate: 900, amount: 1800, gst_pct: null, hand_mark: null, unsure: false },
-  ],
-  handwritten: false, notes: null, model: "e2e-fixed-reading",
-};
-
 async function functions(name, req, res, url) {
   const raw = await bodyOf(req);
   if (name === "petpooja-webhook") {
@@ -69,13 +57,6 @@ async function functions(name, req, res, url) {
   if (!who?.sub) return send(res, 401, { error: "Sign in again" });
   const token = req.headers.authorization.replace(/^Bearer /, "");
   const b = JSON.parse(raw.toString() || "{}");
-  if (name === "bill-extract") {
-    const bill = (await rest(`/purchase_bills?id=eq.${b.bill_id}&select=id,bill_date`, { token }))[0];
-    if (!bill) return send(res, 404, { error: "No such bill" });
-    const x = { ...READING, bill_date: bill.bill_date };
-    const flags = await rest("/rpc/apply_extract", { method: "POST", token, body: { p_bill: b.bill_id, p_x: x } });
-    return send(res, 200, { bill_id: b.bill_id, flags, extract: x });
-  }
   if (name === "staff-admin") {
     const me = (await rest(`/profiles?id=eq.${who.sub}&select=role`))[0];
     if (!["owner", "admin"].includes(me?.role)) return send(res, 403, { error: "Only an owner or admin can manage staff" });
@@ -85,7 +66,7 @@ async function functions(name, req, res, url) {
   send(res, 404, { error: "No such function" });
 }
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml" };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const p = url.pathname;

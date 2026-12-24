@@ -220,6 +220,7 @@ export const FLAG_TEXT: Record<string, [string, string?, string?]> = {
   ENTITY_NOT_APPROVED: ["Billed to a name that is not approved"],
   UNKNOWN_BUYER: ["Billed to an outlet that is not ours"],
   NO_LOCATION: ["Shop not set"],
+  READER_UNSURE: ["The reader was unsure: compare with the photo", "पढ़ने में शंका है: फोटो से मिलाएँ", "படித்ததில் சந்தேகம்: படத்துடன் ஒப்பிடவும்"],
   UNKNOWN_VENDOR: ["Vendor not in the vendor list"],
   NO_DATE: ["No bill date"],
   FUTURE_DATE: ["Bill date is in the future"],

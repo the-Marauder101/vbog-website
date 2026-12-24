@@ -1,3 +1,4 @@
+// NOT CALLED BY THE APP since the phone reads bills itself (web/src/reader). Kept as the paid alternative.
 // Reads a bill photo (or PDF) with Claude and fills the bill's header and lines (PRD M1).
 //
 // Called by the app right after a receiver photographs a delivery: POST {bill_id}

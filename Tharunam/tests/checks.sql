@@ -270,7 +270,18 @@ do $$ begin
 exception when insufficient_privilege then
   raise notice 'pass: access: roles change only through the staff-admin function';
 end $$;
+select t.act('00000000-0000-0000-0000-0000000000a2');
+select t.ok('reader: a shop user gets vendors with their usual items',
+  exists (select 1 from jsonb_array_elements(reader_catalog() -> 'vendors') v where jsonb_array_length(v -> 'items') > 0));
 reset role;
+do $$ declare b uuid; begin
+  perform t.act('00000000-0000-0000-0000-0000000000a1');
+  b := create_bill((select mchk from ids), null, 'Reader test', null, null, '{x.jpg}');
+  perform apply_extract(b, '{"bill_no":"R1","lines":[{"item":"TEST Sugar","qty":1,"rate":50,"amount":50}],"issues":[{"field":"qty","level":"fix","message":"x","line":0}]}');
+  perform t.ok('reader: an unsure reading is flagged', 'READER_UNSURE' = any ((select flags from purchase_bills where id = b)::text[]));
+  perform confirm_bill(b);
+  perform t.ok('reader: the flag goes when the office confirms', not 'READER_UNSURE' = any ((select flags from purchase_bills where id = b)::text[]));
+end $$;
 select t.act(null);
 select t.ok('audit: price changes are logged with who and why',
   exists (select 1 from audit_log where tbl = 'price_transfer' and by_user = '00000000-0000-0000-0000-0000000000a1' and reason = 'test'));

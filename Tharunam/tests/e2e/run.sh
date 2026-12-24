@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end check of the built app at phone size against a real database.
 # Fresh database (setup + seed + fixtures) -> PostgREST -> tests/e2e/server.mjs (stands in for Supabase auth,
-# storage and the three edge functions) -> Playwright drives web/dist at 360 px.
+# storage and the edge functions) -> Playwright drives web/dist at 360 px.
 # Needs: local Postgres 15+ (psql as a superuser, e.g. `createuser -s $USER`), postgrest on PATH, Node, Playwright + Chromium.
 # Usage: tests/e2e/run.sh            (build web/ first: cd web && npm run build)
 set -euo pipefail

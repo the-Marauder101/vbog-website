@@ -1,10 +1,11 @@
 // M1 + M2: a delivery arrives. Photo of the bill → the reader fills the lines → tick what actually came.
 // Anything short, missing, wrong or damaged becomes a claim against the vendor for Nawaz.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMasters } from "../data";
-import { businessDate, fn, go, FLAG_TEXT, nm, photoPath, q, rpc, rs, sb, shrinkImage, useLang, useLoad, useT, type Row } from "../lib";
+import { fromPaise, go, FLAG_TEXT, nm, photoPath, q, rpc, rs, sb, shrinkImage, useLang, useLoad, useT, type Row } from "../lib";
 import { send } from "../outbox";
 import { PlacePicker, usePlace } from "../common";
+import { readBill, warmUpReader } from "../reader";
 import { Btn, CameraBtn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Photos, Select, Sheet, TextIn, toast } from "../ui";
 
 export default function Receive({ billId }: { billId?: string }) {
@@ -21,6 +22,7 @@ function Capture() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
+  useEffect(warmUpReader, []);
   const vendors = m.vendors.filter((v) => v.active && !v.is_internal);
   const start = async () => {
     setError("");
@@ -31,7 +33,7 @@ function Capture() {
       const paths = shrunk.map((f) => photoPath(place, f.name));
       const args = {
         p_location: place, p_vendor: vendor || null, p_vendor_text: vendor ? null : vendorText || null, p_bill_no: null,
-        p_bill_date: businessDate(), p_photos: paths, p_lines: [], p_source: "photo",
+        p_bill_date: null, p_photos: paths, p_lines: [], p_source: "photo",
       };
       const r = await send(t("Delivery photo"), "create_bill", args, shrunk.map((f, i) => ({ path: paths[i], blob: f })));
       if (r.queued) {
@@ -40,8 +42,8 @@ function Capture() {
         return;
       }
       const id = r.data as string;
-      setBusy(t("Reading the bill… (about 30 seconds)", "बिल पढ़ा जा रहा है… (लगभग 30 सेकंड)", "பில் படிக்கப்படுகிறது… (சுமார் 30 வினாடி)"));
-      try { await fn("bill-extract", { bill_id: id }); }
+      setBusy(t("Reading the bill… The first one on a phone takes longer.", "बिल पढ़ा जा रहा है… फोन पर पहली बार ज़्यादा समय लगता है।", "பில் படிக்கப்படுகிறது… முதல் முறை அதிக நேரம் ஆகும்."));
+      try { await readBill(id, shrunk); }
       catch (e) { toast(`${t("Could not read the bill; enter the lines by hand.", "बिल पढ़ा नहीं जा सका; लाइनें खुद भरें।", "பில்லைப் படிக்க முடியவில்லை; கையால் உள்ளிடவும்.")} (${(e as Error).message})`, "bad"); }
       go(`receive/${id}`);
     } catch (e) {
@@ -112,6 +114,7 @@ function Tick({ billId }: { billId: string }) {
   const [marks, setMarks] = useState<Record<string, Mark>>({});
   const [edit, setEdit] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
   const [err, setErr] = useState("");
   const [result, setResult] = useState<Row | null>(null);
 
@@ -135,7 +138,16 @@ function Tick({ billId }: { billId: string }) {
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
 
+  // a delivery photographed with no signal arrives unread
+  const read = async () => {
+    setReading(true); setErr("");
+    try { await readBill(billId); reload(); } catch (e) { setErr((e as Error).message); } finally { setReading(false); }
+  };
+
   const flags: string[] = bill.flags ?? [];
+  // marked until someone changes the line
+  const unsure = (l: Row) => ((bill.extract_raw?.lines ?? []) as Row[]).some((x) => x.unsure && x.item === l.item_text
+    && (x.qty ?? null) === (l.qty == null ? null : Number(l.qty)) && (x.amount == null || Math.round(x.amount * 100) === l.amount_p));
   return (
     <Page title={bill.vendors?.name ?? bill.vendor_text ?? t("Delivery", "माल", "சரக்கு")} back="receive">
       <p className="muted">{bill.locations?.name} · {t("Bill", "बिल", "பில்")} {bill.bill_no ?? "—"} · {bill.bill_date ?? ""} · {t("Total", "कुल", "மொத்தம்")} {rs(bill.printed_total_p)}</p>
@@ -161,6 +173,8 @@ function Tick({ billId }: { billId: string }) {
                   <div className="line-main">
                     <strong>{item ? nm(lang, item) : l.item_text}</strong>
                     <span className="muted">{l.qty ?? "?"} {l.unit} {l.rate_p != null ? `× ${rs(l.rate_p)}` : ""} {l.amount_p != null ? `= ${rs(l.amount_p)}` : ""}</span>
+                    {unsure(l) && <Chip tone="bad">{t("check with the bill", "बिल से मिलाएँ", "பில்லுடன் சரிபார்")}</Chip>}
+                    <button type="button" className="link" onClick={() => setEdit(l)}>{t("Fix", "ठीक करें", "திருத்து")}</button>
                     {!l.item_id && <Chip tone="wait">{t("new item", "नया सामान", "புதிய பொருள்")}</Chip>}
                   </div>
                   <div className="seg" role="radiogroup" aria-label={t("What came")}>
@@ -179,6 +193,7 @@ function Tick({ billId }: { billId: string }) {
               );
             })}
           </ul>
+          {!lines.length && bill.photos?.length > 0 && <Btn className="block" disabled={reading} onClick={read}>{reading ? t("Reading the bill…", "बिल पढ़ा जा रहा है…", "பில் படிக்கப்படுகிறது…") : t("Read the photo", "फोटो पढ़ें", "புகைப்படத்தைப் படி")}</Btn>}
           <Btn className="block" onClick={() => setEdit({})}>＋ {lines.length ? t("Add a line the reader missed", "छूटी लाइन जोड़ें", "விடுபட்ட வரியைச் சேர்") : t("Add lines by hand", "लाइनें खुद जोड़ें", "வரிகளைக் கையால் சேர்")}</Btn>
           <Err error={err} />
           <Btn kind="primary" className="block" disabled={busy || !lines.length} onClick={confirm}>
@@ -186,38 +201,50 @@ function Tick({ billId }: { billId: string }) {
           </Btn>
         </>
       )}
-      {edit && <AddLine bill={bill} lines={lines} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
+      {edit && <EditLine bill={bill} lines={lines} line={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
     </Page>
   );
 }
 
-function AddLine({ bill, lines, onClose, onSaved }: { bill: Row; lines: Row[]; onClose: () => void; onSaved: () => void }) {
+/** Add a line, or fix one the reader got wrong (line has an id). */
+function EditLine({ bill, lines, line, onClose, onSaved }: { bill: Row; lines: Row[]; line: Row; onClose: () => void; onSaved: () => void }) {
   const t = useT();
   const lang = useLang();
   const m = useMasters();
-  const [item, setItem] = useState<Row | null>(null);
-  const [text, setText] = useState("");
-  const [qn, setQn] = useState("");
-  const [amount, setAmount] = useState("");
+  const [item, setItem] = useState<Row | null>(line.item_id ? m.byId.get(line.item_id) ?? null : null);
+  const [text, setText] = useState<string>(line.item_text ?? "");
+  const [qn, setQn] = useState(line.qty == null ? "" : String(Number(line.qty)));
+  const [amount, setAmount] = useState(fromPaise(line.amount_p));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const save = async () => {
+  const save = async (remove = false) => {
     setBusy(true); setError("");
     try {
-      const keep = lines.map((l) => ({ id: l.id, item_id: l.item_id, item_text: l.item_text, unit: l.unit, factor: l.factor, qty: l.qty, rate_p: l.rate_p, amount_p: l.amount_p, gst_pct: l.gst_pct, hand_mark: l.hand_mark }));
-      keep.push({ id: null, item_id: item?.id ?? null, item_text: item ? item.name : text, unit: item?.base_unit ?? "", factor: null, qty: Number(qn),
-                  rate_p: null, amount_p: amount ? Math.round(Number(amount) * 100) : null, gst_pct: 0, hand_mark: null });
+      const amount_p = amount ? Math.round(Number(amount) * 100) : null;
+      const same = Number(qn) === Number(line.qty) && amount_p === line.amount_p;
+      const next = { id: line.id ?? null, item_id: item?.id ?? null, item_text: item && item.id !== line.item_id ? item.name : text || item?.name, unit: line.unit ?? item?.base_unit ?? "",
+                     factor: item && item.id === line.item_id ? line.factor : null, qty: Number(qn), amount_p,
+                     rate_p: same ? line.rate_p ?? null : amount_p != null && Number(qn) ? Math.round(amount_p / Number(qn)) : null,
+                     gst_pct: same ? line.gst_pct ?? 0 : 0, hand_mark: line.hand_mark ?? null };
+      const keep: Row[] = lines.filter((l) => l.id !== line.id || !remove).map((l) => ({ id: l.id, item_id: l.item_id, item_text: l.item_text, unit: l.unit, factor: l.factor, qty: l.qty, rate_p: l.rate_p, amount_p: l.amount_p, gst_pct: l.gst_pct, hand_mark: l.hand_mark }));
+      if (!remove) {
+        const at = keep.findIndex((l) => l.id === line.id);
+        if (at < 0) keep.push(next); else keep[at] = next;
+      }
       await rpc("save_bill", { p_bill: bill.id, p_head: {}, p_lines: keep });
       onSaved();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   return (
-    <Sheet title={t("Add a line", "लाइन जोड़ें", "வரி சேர்")} onClose={onClose}
-           footer={<Btn kind="primary" className="block" disabled={busy || !qn || (!item && !text)} onClick={save}>{t("Add", "जोड़ें", "சேர்")}</Btn>}>
+    <Sheet title={line.id ? t("Fix this line", "लाइन ठीक करें", "வரியைத் திருத்து") : t("Add a line", "लाइन जोड़ें", "வரி சேர்")} onClose={onClose}
+           footer={<>
+             <Btn kind="primary" className="block" disabled={busy || !qn || (!item && !text)} onClick={() => save()}>{line.id ? t("Save", "सेव करें", "சேமி") : t("Add", "जोड़ें", "சேர்")}</Btn>
+             {line.id && <Btn kind="danger" className="block" disabled={busy} onClick={() => save(true)}>{t("Not on the bill: remove", "बिल पर नहीं है: हटाएँ", "பில்லில் இல்லை: நீக்கு")}</Btn>}
+           </>}>
       {item ? <p><strong>{nm(lang, item)}</strong> <button type="button" className="link" onClick={() => setItem(null)}>{t("change")}</button></p>
             : <><ItemPicker items={m.items} onPick={setItem} autoFocus />
                 <Field label={t("Or the name as written", "या जैसा लिखा है", "அல்லது எழுதியபடி")}><TextIn value={text} onValue={setText} /></Field></>}
-      <Field label={t("Quantity", "मात्रा", "அளவு")}><NumIn value={qn} onChange={setQn} suffix={item?.base_unit} /></Field>
+      <Field label={t("Quantity", "मात्रा", "அளவு")}><NumIn value={qn} onChange={setQn} suffix={line.unit || item?.base_unit} /></Field>
       <Field label={t("Amount on the bill (₹, optional)", "बिल पर रकम (₹)", "பில்லில் தொகை (₹)")}><NumIn value={amount} onChange={setAmount} /></Field>
       <Err error={error} />
     </Sheet>

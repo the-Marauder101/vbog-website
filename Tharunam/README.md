@@ -16,10 +16,10 @@ with a live Petpooja order feed per shop.
 | `docs/SOURCES.md` | Every file in the Google Drive folder and where it went |
 | `data/` | PRD data pack: the bill ledger read from ~900 photos, Sep–Nov 2026. **Read from photos: verify before treating as truth** |
 | `source/` | Vendor and godown bill PDFs, Centre Shop P&Ls (context only), Petpooja sales report |
-| `supabase/migrations/` | The database: tables (0001), logic and bill checks (0002), reports (0003), owner board (0004), access rules (0005), storage and realtime (0006) |
+| `supabase/migrations/` | The database: tables (0001), logic and bill checks (0002), reports (0003), owner board (0004), access rules (0005), storage and realtime (0006), bill reader (0007) |
 | `supabase/setup.sql` | All migrations in one file, made by `./build_setup.sh`. Paste into a new project |
 | `supabase/seed/` | `masters.sql` (shops, vendors, 587 items, prices, count lists) and `history.sql` (697 bills, 254 godown transfers, Sep–Nov). Made by `tools/build_seed.py` from `data/` |
-| `supabase/functions/` | Edge functions: `petpooja-webhook` (live orders), `bill-extract` (reads bill photos with Claude), `staff-admin` (logins) |
+| `supabase/functions/` | Edge functions: `petpooja-webhook` (live orders), `bill-extract` (the earlier paid reader, no longer called), `staff-admin` (logins) |
 | `web/` | The app (React + TypeScript + Vite). `npm run build` → `web/dist` |
 | `deploy/` | A built copy of the app, ready to host (fill in `deploy/config.js`) |
 | `tests/` | `run_local.sh`: database checks on a local Postgres. `e2e/run.sh`: the built app driven at phone size against a real database |
@@ -45,20 +45,12 @@ supabase functions deploy petpooja-webhook --no-verify-jwt
 ```
 
 ```bash
-supabase functions deploy bill-extract --no-verify-jwt
-```
-
-```bash
 supabase functions deploy staff-admin --no-verify-jwt
 ```
 
-(`--no-verify-jwt` because Petpooja sends no Supabase login; the other two check the caller's token themselves.)
+(`--no-verify-jwt` because Petpooja sends no Supabase login; `staff-admin` checks the caller's token itself.)
 
-**4. Claude key for reading bill photos.** Create a key at console.anthropic.com (Settings › API keys), then:
-
-```bash
-supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
-```
+**4. Bill reader.** Nothing to pay for or sign up to: the phone reads the photos ([`docs/SYSTEM.md`](docs/SYSTEM.md#reading-bill-photos-on-the-phone-free)). Vendor marks (GST and phone numbers) are loaded from a private SQL file kept outside this repository.
 
 **5. First owner login.** In Authentication › Users › Add user: email `owner@staff.tharunam.app` (or `<any-id>@staff.tharunam.app`), password = a 6-digit PIN, auto-confirm. Then in the SQL editor:
 
@@ -80,7 +72,7 @@ Everyone else is added in the app: Set-up › Staff logins.
 ## Develop
 
 ```bash
-cd web && npm install && cp .env.example .env    # fill in a dev project's URL and anon key
+cd web && npm install && python3 ../tools/get_reader_models.py && cp .env.example .env    # fill in a dev project's URL and anon key
 ```
 
 ```bash
