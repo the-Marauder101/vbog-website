@@ -15,12 +15,15 @@ export default function Home() {
   const d = businessDate();
 
   const { data } = useLoad(async () => {
-    const [incoming, claims, counted] = await Promise.all([
+    const office = ["owner", "admin", "finance", "data_entry", "discrepancy"].includes(me.role);
+    const [incoming, claims, counted, recon] = await Promise.all([
       partyIds.length ? q<Row[]>(sb.from("transfers").select("id").eq("status", "dispatched").in("party_id", partyIds)) : Promise.resolve([]),
       q<Row[]>(sb.from("claims").select("id, owner_id").in("status", ["open", "sent"])),
       placeIds.length ? q<Row[]>(sb.from("stock_counts").select("location_id").eq("business_date", d).in("kind", ["nightly", "weekly_full", "monthly_godown"]).in("location_id", placeIds)) : Promise.resolve([]),
+      office ? q<Row[]>(sb.from("bill_recon").select("stage, overdue_n").in("stage", ["open", "following", "ready"])) : Promise.resolve([]),
     ]);
-    return { incoming: incoming.length, claims: claims.length, myClaims: claims.filter((c) => c.owner_id === me.id).length, counted: new Set(counted.map((c) => c.location_id)).size };
+    return { toSettle: recon.filter((r) => r.stage === "open").length, late: recon.filter((r) => r.overdue_n > 0).length,
+             ready: recon.filter((r) => r.stage === "ready").length, incoming: incoming.length, claims: claims.length, myClaims: claims.filter((c) => c.owner_id === me.id).length, counted: new Set(counted.map((c) => c.location_id)).size };
   }, [placeIds.join(","), d]);
 
   const shops = places.filter((p) => p.type !== "godown" && p.type !== "home_store");
@@ -37,8 +40,11 @@ export default function Home() {
     ...(seesAll(me.role) && me.role !== "data_entry" ? [{ href: "board", icon: "📊", label: t("Today"), sub: t("Every shop, worst first") }] : []),
     ...(me.role !== "store" && me.role !== "godown" ? [{ href: "claims", icon: "⚠️", label: t("Claims", "क्लेम", "கோரிக்கைகள்"), sub: t("Short, missing, wrong"),
       badge: me.role === "discrepancy" ? data?.myClaims : data?.claims, tone: "bad" as const }] : []),
-    ...(seesAll(me.role) ? [{ href: "bills", icon: "🧾", label: t("Bills"), sub: t("Check, fix, confirm") }] : []),
-    ...(["owner", "finance", "admin"].includes(me.role) ? [{ href: "money", icon: "💰", label: t("Vendor dues"), sub: t("Pay, statements") }] : []),
+    ...(["owner", "admin", "finance", "data_entry", "discrepancy"].includes(me.role) ? [{ href: "reconcile", icon: "✅", label: t("Reconcile bills"),
+      sub: data ? (data.toSettle || data.late ? `${data.toSettle} ${t("to settle")}${data.late ? ` · ${data.late} ${t("vendor late")}` : ""}` : `${data.ready} ${t("ready")}`) : undefined,
+      badge: data ? data.toSettle + data.late : undefined, tone: "bad" as const }] : []),
+    ...(seesAll(me.role) ? [{ href: "bills", icon: "🧾", label: t("Bills"), sub: t("Every bill, search") }] : []),
+    ...(["owner", "finance", "admin"].includes(me.role) ? [{ href: "money", icon: "💰", label: t("Vendor dues"), sub: t("Ledgers, pay, statements") }] : []),
     ...(isBoss(me.role) ? [{ href: "prices", icon: "🏷️", label: t("Price lists"), sub: t("Purchase and transfer") }] : []),
     ...(isBoss(me.role) ? [{ href: "menu", icon: "🍽️", label: t("Menu & recipes") }] : []),
     ...(["owner", "finance", "admin", "data_entry"].includes(me.role) ? [{ href: "sales", icon: "🧮", label: t("Sales & Petpooja") }] : []),

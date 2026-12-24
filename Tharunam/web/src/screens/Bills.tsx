@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMasters } from "../data";
 import { csv, day, download, FLAG_TEXT, fromPaise, go, isBoss, nm, q, rpc, rs, sb, toPaise, useLang, useLoad, useMe, useT, type Row } from "../lib";
 import { readBill } from "../reader";
+import { SettlePanel } from "../recon";
 import { Btn, Chip, Err, Field, ItemPicker, KV, Loading, NumIn, Page, Photos, Select, Sheet, Table, Tabs, TextIn, toast } from "../ui";
 
 export default function Bills() {
@@ -29,7 +30,8 @@ export default function Bills() {
     ["status", "Status"], ["flags", "Flags", (v) => ((v as string[]) ?? []).join(" ")]]));
   return (
     <Page title={t("Bills")} back="" right={<span className="row-btns"><Btn small onClick={exportCsv}>CSV</Btn><Btn small kind="primary" onClick={() => go("receive")}>＋ {t("New")}</Btn></span>}>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "check", label: t("To check") }, { id: "confirmed", label: t("Confirmed") }, { id: "history", label: t("History") }, { id: "all", label: t("All") }]} />
+      <p className="hint-box small">{t("To settle checks and follow up with vendors, use")} <a href="#/reconcile">{t("Reconcile bills")}</a>.</p>
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: "check", label: t("Not confirmed") }, { id: "confirmed", label: t("Confirmed") }, { id: "history", label: t("History") }, { id: "all", label: t("All") }]} />
       <div className="filters">
         <Select value={loc} onChange={setLoc} placeholder={t("All shops")} options={m.locations.map((l) => ({ value: l.id, label: l.name }))} label={t("Shop")} />
         <Select value={vendor} onChange={setVendor} placeholder={t("All vendors")} options={m.vendors.map((v) => ({ value: v.id, label: v.name }))} label={t("Vendor")} />
@@ -83,7 +85,7 @@ export function BillEdit({ id }: { id?: string }) {
   const ls: Line[] = lines ?? data.lines.map((l) => ({ ...l, _key: l.id, qty: l.qty ?? "", rate: fromPaise(l.rate_p), amount: fromPaise(l.amount_p) }));
   const setH = (p: Row) => setHead({ ...h, ...p });
   const setL = (k: string, p: Row) => setLines(ls.map((l) => (l._key === k ? { ...l, ...p } : l)));
-  const locked = b.status === "void";
+  const locked = b.status === "void" || !!b.reconciled_at;
   const received = !!data.rec;
   const recBy = new Map((data.rec?.receipt_lines ?? []).map((r: Row) => [r.bill_line_id, r]));
   const lineSum = ls.reduce((s, l) => s + (Number(l.amount) || 0), 0);
@@ -123,10 +125,12 @@ export function BillEdit({ id }: { id?: string }) {
   const vendorName = m.byId.get(b.vendor_id)?.name ?? b.vendor_text ?? t("Unknown vendor");
   return (
     <Page title={`${vendorName} ${b.bill_no ?? ""}`} back="bills" right={<Chip tone={b.status === "confirmed" ? "ok" : b.status === "void" ? "bad" : "wait"}>{b.status}</Chip>}>
+      {b.status !== "history" && b.status !== "void" && <SettlePanel bill={b} lines={data.lines} onChange={() => { setHead(null); setLines(null); reload(); }} />}
+      {b.status !== "history" && b.status !== "void" && <h2 className="settle-head">{t("The bill")}</h2>}
       <div className="bill-grid">
         <div className="bill-photos"><Photos paths={b.photos ?? []} />{!b.photos?.length && <p className="muted">{t("No photo")}</p>}</div>
         <div>
-          {(b.flags ?? []).length > 0 && (
+          {(b.status === "history" || b.status === "void") && (b.flags ?? []).length > 0 && (
             <ul className="flags">
               {(b.flags as string[]).map((f) => <li key={f}><Chip tone="bad">!</Chip> {t(...(FLAG_TEXT[f] ?? [f]))}{detail(b.flag_detail, f, b.extract_raw)}</li>)}
             </ul>
@@ -190,8 +194,9 @@ export function BillEdit({ id }: { id?: string }) {
       <Field label={t("Note for review")} wide><TextIn value={h.review_note} onValue={(v) => setH({ review_note: v })} /></Field>
       {received && <p className="muted">{t("Received")} {day(data.rec.business_date)} — {t("quantities received stay as ticked; editing lines changes cost and checks only.")}</p>}
       <Err error={err} />
+      {b.reconciled_at && <p className="muted small">{t("Reconciled bills are locked. Open it again (above) to change it.")}</p>}
       {!locked && (
-        <div className="row-btns sticky">
+        <div className={`row-btns ${head || lines ? "sticky" : ""}`}>
           <Btn kind="primary" disabled={!!busy} onClick={() => save(false)}>{busy === "save" ? "…" : t("Save and check")}</Btn>
           {["owner", "admin", "finance", "data_entry"].includes(me.role) && b.status !== "history" && <Btn disabled={!!busy} onClick={() => save(true)}>{t("Save and confirm")}</Btn>}
           {(b.photos ?? []).length > 0 && <Btn disabled={!!busy} onClick={reread}>{busy === "read" ? t("Reading…") : t("Read photo again")}</Btn>}

@@ -1,7 +1,8 @@
-// M8: what we owe each vendor (less open claims), payments, and vendor statements checked against our books.
+// M8: what we owe each vendor (less open claims), each vendor's ledger, payments, and vendor statements checked against our books.
 import { useState } from "react";
 import { useMasters } from "../data";
 import { businessDate, csv, day, download, go, q, rpc, rs, rs0, sb, toPaise, useLoad, useT, type Row } from "../lib";
+import { STAGE } from "../recon";
 import { Btn, Chip, Err, Field, Loading, NumIn, Page, Select, Sheet, Stat, Table, Tabs, TextIn, toast } from "../ui";
 
 export default function Money({ tab = "dues" }: { tab?: string }) {
@@ -18,8 +19,7 @@ export default function Money({ tab = "dues" }: { tab?: string }) {
 
 function Dues() {
   const t = useT();
-  const [pay, setPay] = useState<Row | null>(null);
-  const { data, error, reload } = useLoad(() => q<Row[]>(sb.from("vendor_dues").select("*").order("overdue_p", { ascending: false })), []);
+  const { data, error } = useLoad(() => q<Row[]>(sb.from("vendor_dues").select("*").order("overdue_p", { ascending: false })), []);
   if (error) return <Err error={error} />;
   if (!data) return <Loading />;
   const sum = (k: string) => data.reduce((s, r) => s + Number(r[k] ?? 0), 0);
@@ -33,7 +33,7 @@ function Dues() {
       </div>
       <p className="row-btns"><Btn small onClick={() => download("vendor-dues.csv", csv(data, [["name", "Vendor"], ["cycle", "Cycle"], ["billed_p", "Billed ₹", (v) => Number(v) / 100], ["paid_p", "Paid ₹", (v) => Number(v) / 100],
         ["open_claims_p", "Open claims ₹", (v) => Number(v) / 100], ["net_due_p", "Net due ₹", (v) => Number(v) / 100], ["overdue_p", "Overdue ₹", (v) => Number(v) / 100], ["next_due", "Next due"]]))}>CSV</Btn></p>
-      <Table rows={data.filter((r) => Number(r.billed_p) > 0 || Number(r.paid_p) > 0)} onRow={setPay} cols={[
+      <Table rows={data.filter((r) => Number(r.billed_p) > 0 || Number(r.paid_p) > 0)} onRow={(r) => go(`ledger/${r.vendor_id}`)} cols={[
         { k: "name", h: t("Vendor") }, { k: "cycle", h: t("Cycle") },
         { k: "balance_p", h: t("Balance"), cls: "n", f: (v) => rs0(v) },
         { k: "open_claims_p", h: t("Claims"), cls: "n", f: (v) => (Number(v) ? <span className="bad">−{rs0(v)}</span> : "—") },
@@ -41,18 +41,18 @@ function Dues() {
         { k: "overdue_p", h: t("Overdue"), cls: "n", f: (v) => (Number(v) > 0 ? <Chip tone="bad">{rs0(v)}</Chip> : "—") },
         { k: "next_due", h: t("Next due"), f: (v) => day(v) },
       ]} />
-      <p className="muted small">{t("Balance counts confirmed, received and history bills from when the system started; set an opening balance per vendor with a statement.")}</p>
-      {pay && <PaySheet vendorId={pay.vendor_id} onClose={() => setPay(null)} onDone={() => { setPay(null); reload(); }} />}
+      <p className="muted small">{t("Tap a vendor for their ledger. A bill counts once the shop has ticked it; bills from before the app (Sep–Nov) do not, so give each vendor an opening balance in their ledger.")}</p>
     </>
   );
 }
 
-function PaySheet({ vendorId, onClose, onDone }: { vendorId: string; onClose: () => void; onDone: () => void }) {
+export function PaySheet({ vendorId, onClose, onDone }: { vendorId: string; onClose: () => void; onDone: () => void }) {
   const t = useT();
   const m = useMasters();
   const { data } = useLoad(async () => ({
     bills: await q<Row[]>(sb.from("bill_totals").select("*").eq("vendor_id", vendorId).in("status", ["received", "confirmed", "history"]).order("bill_date", { ascending: false }).limit(60)),
     claims: await q<Row[]>(sb.from("claims").select("id, value_p, reason, item_id, raised_at").eq("vendor_id", vendorId).in("status", ["open", "sent"])),
+    stage: new Map((await q<Row[]>(sb.from("bill_recon").select("bill_id, stage, paid").eq("vendor_id", vendorId))).map((r) => [r.bill_id, r])),
   }), [vendorId]);
   const [amount, setAmount] = useState("");
   const [on, setOn] = useState(businessDate());
@@ -76,7 +76,11 @@ function PaySheet({ vendorId, onClose, onDone }: { vendorId: string; onClose: ()
       {!data ? <Loading /> : (
         <>
           <h3>{t("Bills paid")}</h3>
-          <ul className="checks">{data.bills.map((b) => <li key={b.bill_id}><label><input type="checkbox" checked={bills.includes(b.bill_id)} onChange={() => toggle(bills, setBills, b.bill_id)} /> {day(b.bill_date)} · {b.bill_no ?? "—"} · {rs(b.total_p)} {b.due_date ? <span className="muted">· {t("due")} {day(b.due_date)}</span> : null}</label></li>)}</ul>
+          <p className="muted small">{t("Reconciled bills are checked and right to pay.")}</p>
+          <ul className="plain pay-bills">{data.bills.filter((b) => !data.stage.get(b.bill_id)?.paid).map((b) => { const st = data.stage.get(b.bill_id); return (
+            <li key={b.bill_id}><label className="check-row"><input type="checkbox" checked={bills.includes(b.bill_id)} onChange={() => toggle(bills, setBills, b.bill_id)} />
+              <span>{day(b.bill_date)} · {b.bill_no ?? "—"} · <strong>{rs(b.total_p)}</strong>{b.due_date ? <span className="muted"> · {t("due")} {day(b.due_date)}</span> : null}</span>
+              {st && <Chip tone={STAGE[st.stage]?.tone}>{t(STAGE[st.stage]?.label ?? st.stage)}</Chip>}</label></li>); })}</ul>
           {data.claims.length > 0 && <><h3>{t("Claims to net off")}</h3>
             <ul className="checks">{data.claims.map((c) => <li key={c.id}><label><input type="checkbox" checked={claims.includes(c.id)} onChange={() => toggle(claims, setClaims, c.id)} /> {m.byId.get(c.item_id)?.name} · {c.reason} · −{rs(c.value_p)}</label></li>)}</ul></>}
           <p>{t("Selected")}: {rs(billSum)} − {rs(claimSum)} = <strong>{rs(billSum - claimSum)}</strong> <button type="button" className="link" onClick={() => setAmount(String((billSum - claimSum) / 100))}>{t("use")}</button></p>

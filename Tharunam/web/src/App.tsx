@@ -16,6 +16,8 @@ import Outbox from "./screens/Outbox";
 import Board from "./screens/Board";
 import Bills, { BillEdit } from "./screens/Bills";
 import Money from "./screens/Money";
+import Ledger from "./screens/Ledger";
+import Reconcile from "./screens/Reconcile";
 import Prices from "./screens/Prices";
 import Menu from "./screens/Menu";
 import Sales from "./screens/Sales";
@@ -161,6 +163,8 @@ function Shell({ setLang }: { setLang: (l: Lang) => void }) {
     case "bills": screen = <Bills />; break;
     case "bill": screen = <BillEdit id={r1} />; break;
     case "money": screen = <Money tab={r1} />; break;
+    case "ledger": screen = <Ledger id={r1} />; break;
+    case "reconcile": screen = <Reconcile tab={r1} />; break;
     case "prices": screen = <Prices tab={r1} />; break;
     case "menu": screen = <Menu tab={r1} />; break;
     case "sales": screen = <Sales tab={r1} />; break;

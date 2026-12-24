@@ -7,7 +7,9 @@
 - Money is bigint paise in `_p` columns. Quantities are in the item's base unit; bill lines keep unit + factor (`unit_conversions`).
 - Business date = IST minus `day_start_hour` (5). Use `ist_business_date()` / `businessDate()`, never `current_date`.
 - All writes to documents go through Postgres functions in `supabase/migrations/0002_logic.sql` (role and place checked there,
-  audit log with reason). Masters are edited directly by owner/admin under RLS (`0005_access.sql`). Profiles only via `staff-admin`.
+  audit log with reason; settling, reconciling and the vendor ledger are in `0008_reconcile.sql`). Masters are edited directly by owner/admin under RLS (`0005_access.sql`). Profiles only via `staff-admin`.
+- Migrations already run on the live database are append-only: change behaviour in a new migration (0008 wraps `check_bill` and
+  `alerts` by renaming the old ones). New functions: revoke from public/anon, grant to authenticated explicitly.
 - After editing any migration: `./build_setup.sh` (regenerates `supabase/setup.sql`), then `tests/run_local.sh` must print
   ALL CHECKS PASSED. Add a check in `tests/checks.sql` for new rules.
 - Seed data is generated: edit `tools/build_seed.py`, run `python3 -I tools/build_seed.py`. Don't hand-edit `supabase/seed/*.sql`.

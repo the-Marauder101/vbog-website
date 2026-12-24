@@ -41,9 +41,9 @@ async function makeBill(browser) {
     td:nth-child(2),th:nth-child(2){text-align:left;width:430px} table{width:100%;border-collapse:collapse;margin-top:26px} th{border-bottom:2px solid}</style>
     <h1>VETHAA FOODS</h1><p>Bill To : MCH Kathipara</p><p>Invoice No : 90101</p><p>Date : ${new Date().toLocaleDateString("en-GB").replace(/\//g, "-")}</p>
     <table><tr><th>S.No</th><th>Item Name</th><th>Qty</th><th>Rate</th><th>Amount</th></tr>
-    <tr><td>1</td><td>FCM 3000 ML</td><td>22</td><td>210.00</td><td>4620.00</td></tr>
+    <tr><td>1</td><td>FCM 3000 ML</td><td>22</td><td>250.00</td><td>5500.00</td></tr>
     <tr><td>2</td><td>Coffee Powder</td><td>2</td><td>900.00</td><td>1800.00</td></tr>
-    <tr><td></td><td>Total</td><td></td><td></td><td>6420.00</td></tr></table>`);
+    <tr><td></td><td>Total</td><td></td><td></td><td>7300.00</td></tr></table>`);
   await page.screenshot({ path: BILL });
   await page.close();
 }
@@ -97,7 +97,7 @@ const visit = async (page, hash, name) => { await page.goto(`${APP}#/${hash}`); 
   const lineCount = await p.locator(".lines > li").count();
   lineCount === 2 ? ok("shop-receive: photo read into 2 bill lines") : bad(`shop-receive: expected 2 lines, got ${lineCount}`);
   const seen = await p.locator(".lines > li .line-main").allInnerTexts();
-  /22 3l pkt × ₹210\.00 = ₹4,620\.00/.test(seen[0]) && /2 \S* ?× ₹900\.00 = ₹1,800\.00/.test(seen[1]) ? ok("shop-receive: figures and units are right") : bad(`shop-receive: read ${JSON.stringify(seen)}`);
+  /22 3l pkt × ₹250\.00 = ₹5,500\.00/.test(seen[0]) && /2 \S* ?× ₹900\.00 = ₹1,800\.00/.test(seen[1]) ? ok("shop-receive: figures and units are right") : bad(`shop-receive: read ${JSON.stringify(seen)}`);
   /90101/.test(await p.locator("main, body").first().innerText()) ? ok("shop-receive: bill number read") : bad("shop-receive: bill number not read");
   await check(p, "shop-receive-tick");
   // fix a line at the door, then put it back
@@ -141,6 +141,65 @@ const visit = async (page, hash, name) => { await page.goto(`${APP}#/${hash}`); 
   if (await p.locator("tr.link, .cards a, .list a").count()) {
     await p.locator("tr.link, .cards a, .list a").first().click(); await check(p, "owner-bill");
   }
+  // ---------- reconcile: the delivery the shop just ticked ----------
+  for (const x of ["settle", "waiting", "ready", "shop", "done"]) await visit(p, `reconcile/${x}`, `owner-reconcile-${x}`);
+  await visit(p, "bills", "owner-bills-search");
+  await p.getByRole("searchbox", { name: "Bill no" }).fill("90101");
+  await p.locator("tr.link").first().click();
+  await p.locator(".settle .steps").waitFor({ timeout: 10000 }).then(() => ok("bill: shows where it stands (ticked, settled, reconciled)"), () => bad("bill: no progress steps"));
+  await check(p, "owner-bill-settle");
+  const steps = await p.locator(".settle .steps li.done").count();
+  steps >= 1 ? ok("bill: the shop's tick shows as done") : bad("bill: the shop tick is not shown as done");
+  const vendorIssue = p.locator(".issue.vendor").first();
+  if (await vendorIssue.count()) {
+    await vendorIssue.getByRole("button", { name: /Ask vendor/ }).click();
+    await p.getByRole("dialog").waitFor();
+    /Hello .*Tharunam.*90101/s.test(await p.getByRole("dialog").locator("textarea").inputValue()) ? ok("ask vendor: the message is written for you") : bad("ask vendor: message missing the bill");
+    await check(p, "owner-bill-ask-vendor");
+    await p.getByRole("button", { name: /Asked another way/ }).click();
+    await p.locator(".issue.vendor").first().getByText(/Asked the vendor/).waitFor({ timeout: 8000 })
+      .then(() => ok("ask vendor: the check waits on the vendor with a due date"), () => bad("ask vendor: status not shown"));
+    await p.locator(".issue.vendor").first().getByRole("button", { name: /Settle/ }).click();
+    await p.getByRole("dialog").waitFor();
+    await check(p, "owner-bill-settle-sheet");
+    await p.getByRole("dialog").getByRole("radio", { name: /Accept as billed/ }).click();
+    await p.getByRole("dialog").getByRole("button", { name: "Settle" }).click();
+    await p.getByText("Settled").first().waitFor({ timeout: 8000 }).then(() => ok("settle: a vendor check is accepted"), () => bad("settle: not settled"));
+  } else bad("bill: the milk price rise (₹210 → ₹250 a packet) did not raise a vendor check");
+  const ourIssues = p.locator(".issue:not(.vendor)");
+  for (let i = 0; i < 6 && await ourIssues.count(); i++) {
+    const btn = ourIssues.first().getByRole("button", { name: /It's right/ });
+    if (!await btn.count()) break;
+    await btn.click(); await p.waitForTimeout(900);
+  }
+  await p.locator(".history summary").click().catch(() => {});
+  await p.getByPlaceholder(/Add a note/).fill("Called Vethaa, they will send the CN").catch(() => {});
+  await p.getByRole("button", { name: "Add", exact: true }).click().catch(() => {});
+  await p.locator(".timeline").getByText(/Called Vethaa/).waitFor({ timeout: 5000 }).then(() => ok("notes: a note is added to the bill"), () => bad("notes: note not shown"));
+  await check(p, "owner-bill-after");
+  // the coffee short claim keeps the bill waiting on the vendor; the ledger takes the credit note
+  await visit(p, "money/dues", "owner-money-dues-ledger");
+  await p.locator("tr.link", { hasText: "Vethaa" }).first().click();
+  await p.waitForURL(/#\/ledger\//, { timeout: 8000 }).then(() => ok("dues: a vendor opens their ledger"), () => bad("dues: no ledger"));
+  await check(p, "owner-ledger");
+  /90101/.test(await p.locator(".ledger").innerText().catch(() => "")) ? ok("ledger: the ticked bill is on the vendor's ledger") : bad("ledger: bill 90101 missing");
+  await p.getByRole("button", { name: /Credit note/ }).click();
+  await p.getByRole("dialog").waitFor();
+  const claimBoxes = p.getByRole("dialog").locator('input[type="checkbox"]');
+  if (await claimBoxes.count()) {
+    await claimBoxes.first().check();
+    await p.getByRole("dialog").getByLabel(/Their reference/).fill("CN-E2E").catch(() => {});
+    await check(p, "owner-ledger-credit-note");
+    await p.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+    await p.locator(".ledger").getByText("CN-E2E").waitFor({ timeout: 8000 }).then(() => ok("ledger: credit note in, the claim is settled"), () => bad("ledger: credit note not shown"));
+  } else bad("ledger: the short-delivery claim is not offered for the credit note");
+  await check(p, "owner-ledger-after");
+  await p.getByRole("button", { name: "Pay" }).click();
+  await p.getByRole("dialog").waitFor();
+  await check(p, "owner-ledger-pay");
+  await p.keyboard.press("Escape");
+  await visit(p, "prices/rises", "owner-prices-rises");
+
   for (const [h, n] of [["money/dues", "owner-money-dues"], ["money/statements", "owner-money-statements"], ["prices/transfer", "owner-prices-transfer"],
     ["prices/purchase", "owner-prices-purchase"], ["prices/conflicts", "owner-prices-conflicts"], ["prices/drift", "owner-prices-drift"],
     ["menu/items", "owner-menu"], ["menu/unmapped", "owner-menu-unmapped"], ["sales/petpooja", "owner-sales-petpooja"], ["sales/orders", "owner-sales-orders"],

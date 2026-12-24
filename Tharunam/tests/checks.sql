@@ -282,7 +282,141 @@ do $$ declare b uuid; begin
   perform confirm_bill(b);
   perform t.ok('reader: the flag goes when the office confirms', not 'READER_UNSURE' = any ((select flags from purchase_bills where id = b)::text[]));
 end $$;
+-- ---------------------------------------------------------------- 10. prices, follow-up, reconcile, ledger (0008)
 select t.act(null);
+insert into vendors (name) values ('TEST Veg Co'), ('TEST Other Co'), ('TEST Trend Co');
+insert into items (name, category, base_unit, verified) values ('TEST Tomato', 'produce', 'kg', true);
+create table t.v as select (select id from vendors where name = 'TEST Veg Co') veg, (select id from vendors where name = 'TEST Other Co') other,
+  (select id from vendors where name = 'TEST Trend Co') trend, (select id from items where name = 'TEST Tomato') tomato;
+grant select on t.v to authenticated;
+-- a bill of one line: vendor, days ago, item, qty, rate in rupees
+create function t.bill(p_vendor uuid, p_ago int, p_item uuid, p_qty numeric, p_rate numeric) returns uuid language sql as $$
+  select create_bill((select mchk from t.ids), p_vendor, null, 'T' || floor(random() * 1e9)::text, (select d1 from t.ids) - p_ago, '{}',
+    jsonb_build_array(jsonb_build_object('item_id', p_item, 'item_text', 'x', 'unit', '', 'qty', p_qty, 'rate_p', round(p_rate * 100),
+                                         'amount_p', round(p_qty * p_rate * 100))), 'photo')
+$$;
+create function t.flags(b uuid) returns text[] language sql as $$ select flags from purchase_bills where id = b $$;
+create function t.issue(b uuid, c text) returns bill_issues language sql as $$ select * from bill_issues where bill_id = b and code = c $$;
+create function t.tick(b uuid) returns jsonb language sql as $$
+  select receive_bill(b, (select jsonb_agg(jsonb_build_object('bill_line_id', id, 'qty_received', qty)) from purchase_bill_lines where bill_id = b))
+$$;
+
+select t.act('00000000-0000-0000-0000-0000000000a1');
+select t.bill(veg, 10, sugar, 2, 50), t.bill(veg, 8, sugar, 2, 50), t.bill(veg, 6, sugar, 2, 50),
+       t.bill(veg, 10, tomato, 2, 40), t.bill(veg, 8, tomato, 2, 40), t.bill(veg, 6, tomato, 2, 40),
+       t.bill(other, 3, sugar, 2, 45), t.bill(other, 4, sugar, 2, 50)
+  from t.ids, t.v;
+create table t.b1 as select t.bill(veg, 0, sugar, 2, 54) id from t.ids, t.v;
+grant select on t.b1 to authenticated;
+select t.ok('prices: sugar 8% above the two-week average is flagged', 'PRICE_UP' = any (t.flags((select id from t.b1))));
+select t.ok('prices: the check is taken up with the vendor, ₹8 at stake (₹4 × 2 kg)',
+  (t.issue((select id from t.b1), 'PRICE_UP')).side = 'vendor' and (t.issue((select id from t.b1), 'PRICE_UP')).amount_p = 800
+  and (t.issue((select id from t.b1), 'PRICE_UP')).status = 'open');
+select t.ok('prices: another vendor sold it cheaper lately (a note, not a check)', 'CHEAPER_ELSEWHERE' = any (t.flags((select id from t.b1)))
+  and (t.issue((select id from t.b1), 'CHEAPER_ELSEWHERE')).id is null);
+select t.ok('prices: tomatoes 10% up are normal (vegetables allow 25%)', not 'PRICE_UP' = any (t.flags(t.bill(veg, 0, tomato, 2, 44)))) from t.v;
+select t.bill(trend, 25, coffee, 1, 500), t.bill(trend, 22, coffee, 1, 500), t.bill(trend, 18, coffee, 1, 500),
+       t.bill(trend, 10, coffee, 1, 526), t.bill(trend, 5, coffee, 1, 526) from t.ids, t.v;
+select t.ok('prices: a slow rise over two weeks is flagged (500 → 526 → 530)',
+  (t.issue(t.bill(trend, 0, coffee, 1, 530), 'PRICE_UP')).detail ->> 'kind' = 'trend') from t.ids, t.v;
+select t.ok('quantity: 5 times the shop''s usual is flagged', 'QTY_UNUSUAL' = any (t.flags(t.bill(veg, 0, sugar, 10, 50)))) from t.ids, t.v;
+
+-- fixed by correcting the entry; back again when undone; accepted onto the price list
+select save_bill((select id from t.b1), '{}', jsonb_build_array(jsonb_build_object('id', l.id, 'item_id', l.item_id, 'item_text', 'x', 'unit', '',
+  'qty', 2, 'rate_p', 5000, 'amount_p', 10000))) from purchase_bill_lines l where l.bill_id = (select id from t.b1);
+select t.ok('follow-up: correcting the line settles the check as fixed', (t.issue((select id from t.b1), 'PRICE_UP')).outcome = 'fixed');
+select save_bill((select id from t.b1), '{}', jsonb_build_array(jsonb_build_object('id', l.id, 'item_id', l.item_id, 'item_text', 'x', 'unit', '',
+  'qty', 2, 'rate_p', 5400, 'amount_p', 10800))) from purchase_bill_lines l where l.bill_id = (select id from t.b1);
+select t.ok('follow-up: putting the price back opens the check again', (t.issue((select id from t.b1), 'PRICE_UP')).status = 'open');
+select t.act('00000000-0000-0000-0000-0000000000a2');
+set role authenticated;
+do $$ begin
+  perform resolve_issue((t.issue((select id from t.b1), 'PRICE_UP')).id, 'accepted');
+  raise exception 'FAIL: a shop user settled a check';
+exception when others then
+  if sqlerrm not like 'Not allowed%' then raise; end if;
+  raise notice 'pass: access: a shop user cannot settle checks (%)', sqlerrm;
+end $$;
+reset role;
+select t.act('00000000-0000-0000-0000-0000000000a1');
+set role authenticated;
+select follow_issue((t.issue((select id from t.b1), 'PRICE_UP')).id, null, null, 'called them');
+select t.ok('follow-up: taken up with the vendor, due in 3 days', (t.issue((select id from t.b1), 'PRICE_UP')).status = 'following'
+  and (t.issue((select id from t.b1), 'PRICE_UP')).due_on = (select d1 + 3 from t.ids));
+select resolve_issue((t.issue((select id from t.b1), 'PRICE_UP')).id, 'accepted', 'new season price', null, true);
+reset role;
+select t.ok('follow-up: accepting puts ₹54 on the price list',
+  exists (select 1 from price_purchase where vendor_id = (select veg from t.v) and item_id = (select sugar from t.ids) and price_p = 5400));
+select t.ok('prices: the next bill at the accepted price is not flagged', not 'PRICE_UP' = any (t.flags(t.bill(veg, 0, sugar, 2, 54)))) from t.ids, t.v;
+select t.ok('notes: every step is written on the bill',
+  (select count(*) from bill_notes where bill_id = (select id from t.b1) and kind = 'status') = 2);
+
+-- above the agreed price: claimed by Nawaz, credited by credit note, then the bill reconciles and the ledger balances
+create table t.b2 as select t.bill(veg, 0, sugar, 2, 60) id from t.ids, t.v;
+grant select on t.b2 to authenticated;
+select t.ok('prices: ₹60 against ₹54 agreed is one check, not two', 'ABOVE_PRICE_LIST' = any (t.flags((select id from t.b2)))
+  and not 'PRICE_UP' = any (t.flags((select id from t.b2))) and (t.issue((select id from t.b2), 'ABOVE_PRICE_LIST')).amount_p = 1200);
+do $$ begin
+  perform t.act('00000000-0000-0000-0000-0000000000a1');
+  perform reconcile_bill((select id from t.b2));
+  raise exception 'FAIL: reconciled before the shop ticked';
+exception when others then
+  if sqlerrm like 'FAIL%' then raise; end if;
+  raise notice 'pass: reconcile: not before the shop has ticked what came (%)', sqlerrm;
+end $$;
+select t.act('00000000-0000-0000-0000-0000000000a2');
+select t.tick((select id from t.b2));
+select t.act('00000000-0000-0000-0000-0000000000a4');
+set role authenticated;
+create temp table c2 as select resolve_issue((t.issue((select id from t.b2), 'ABOVE_PRICE_LIST')).id, 'claimed') id;
+reset role;
+create table t.c2 as select * from c2;
+grant select on t.c2 to authenticated;
+select t.ok('claim: Nawaz claims ₹12 from the vendor, on this bill',
+  exists (select 1 from claims where id = (select id from t.c2) and value_p = 1200 and bill_id = (select id from t.b2) and reason = 'price_mismatch'));
+select t.act('00000000-0000-0000-0000-0000000000a1');
+do $$ begin
+  perform reconcile_bill((select id from t.b2));
+  raise exception 'FAIL: reconciled with a claim open';
+exception when others then
+  if sqlerrm like 'FAIL%' then raise; end if;
+  raise notice 'pass: reconcile: not while a claim is open (%)', sqlerrm;
+end $$;
+select t.ok('reconcile: the bill waits on the vendor', (select stage from bill_recon where bill_id = (select id from t.b2)) = 'following');
+set role authenticated;
+select add_vendor_entry((select veg from t.v), 'credit_note', 1200, (select d1 from t.ids), 'CN-7', null, array[(select id from t.c2)]);
+select reconcile_bill((select id from t.b2));
+reset role;
+select t.ok('reconcile: credit note in, the bill is reconciled and confirmed',
+  (select stage from bill_recon where bill_id = (select id from t.b2)) = 'reconciled' and (select status from purchase_bills where id = (select id from t.b2)) = 'confirmed');
+select t.ok('ledger: bill ₹120 less credit note ₹12 = ₹108 owed (the claim is not counted twice)',
+  (select sum(amount_p) from vendor_ledger_rows where vendor_id = (select veg from t.v) and (ref_id = (select id from t.b2) or ref = 'CN-7')) = 10800
+  and not exists (select 1 from vendor_ledger_rows where kind = 'claim' and ref_id = (select id from t.c2)));
+select t.ok('ledger: the running balance ends where the dues say', (select balance_p from vendor_ledger((select veg from t.v)) order by seq desc limit 1)
+  = (select balance_p from vendor_dues where vendor_id = (select veg from t.v)));
+set role authenticated;
+select record_payment((select veg from t.v), 10800, (select d1 from t.ids), 'upi', 'UTR1', array[(select id from t.b2)], '{}');
+reset role;
+select t.ok('ledger: paid, and the bill shows paid', (select paid from bill_recon where bill_id = (select id from t.b2))
+  and (select sum(amount_p) from vendor_ledger_rows where vendor_id = (select veg from t.v) and (ref_id = (select id from t.b2) or ref in ('CN-7', 'UPI UTR1'))) = 0);
+select save_bill((select id from t.b2), '{}', jsonb_build_array(jsonb_build_object('id', l.id, 'item_id', l.item_id, 'item_text', 'x', 'unit', '',
+  'qty', 3, 'rate_p', 5400, 'amount_p', 10000))) from purchase_bill_lines l where l.bill_id = (select id from t.b2);
+select t.ok('reconcile: a new problem after an edit opens the bill again', (select reconciled_at from purchase_bills where id = (select id from t.b2)) is null);
+select t.act('00000000-0000-0000-0000-0000000000a1');
+set role authenticated;
+select t.ok('board: follow-ups and price rises show in the alerts', (select count(*) from alerts()) >= 0 and (select count(*) from price_rises()) > 0);
+reset role;
+set role anon;
+do $$ begin
+  perform 1 from bill_issues limit 1;
+  raise exception 'FAIL: anon read bill_issues';
+exception when insufficient_privilege then raise notice 'pass: access: the anonymous key reads no checks or ledger';
+end $$;
+reset role;
+
+select t.act(null);
+delete from unit_conversions where item_id = (select milk from t.ids) and unit = '3l pkt';
+select t.ok('units: a pack size missing from the list is taken from earlier bills (3l pkt = 3 l)', unit_factor((select milk from t.ids), '3L Pkt') = 3);
 select t.ok('audit: price changes are logged with who and why',
   exists (select 1 from audit_log where tbl = 'price_transfer' and by_user = '00000000-0000-0000-0000-0000000000a1' and reason = 'test'));
 

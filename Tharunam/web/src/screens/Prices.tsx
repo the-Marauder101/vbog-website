@@ -10,11 +10,12 @@ export default function Prices({ tab = "transfer" }: { tab?: string }) {
     <Page title={t("Price lists")} back="">
       <Tabs value={tab} onChange={(x) => go(`prices/${x}`)} tabs={[
         { id: "transfer", label: t("Godown → shop") }, { id: "purchase", label: t("Vendor → us") },
-        { id: "conflicts", label: t("Two prices, one day") }, { id: "drift", label: t("Price drift") }]} />
+        { id: "rises", label: t("Going up") }, { id: "conflicts", label: t("Two prices, one day") }, { id: "drift", label: t("Price drift") }]} />
       {tab === "transfer" && <Transfer />}
       {tab === "purchase" && <Purchase />}
       {tab === "conflicts" && <Conflicts />}
       {tab === "drift" && <Drift />}
+      {tab === "rises" && <Rises />}
     </Page>
   );
 }
@@ -151,6 +152,31 @@ function Drift() {
         { k: "min_p", h: t("Low"), cls: "n", f: (v) => rs(v) }, { k: "max_p", h: t("High"), cls: "n", f: (v) => rs(v) },
         { k: "last_p", h: t("Last"), cls: "n", f: (v, r) => `${rs(v)} (${day(r.last_date)})` }, { k: "spread_pct", h: t("Spread"), cls: "n", f: (v) => pct(v) },
         { k: "bills", h: t("Bills"), cls: "n" },
+      ]} />
+    </>
+  );
+}
+
+/** Vendor prices this fortnight against the fortnight before, per base unit. */
+function Rises() {
+  const t = useT();
+  const lang = useLang();
+  const m = useMasters();
+  const [allRows, setAll] = useState(false);
+  const { data, error } = useLoad(() => q<Row[]>(sb.rpc("price_rises", {})), []);
+  if (error) return <Err error={error} />;
+  if (!data) return <Loading />;
+  const rows = data.filter((r) => Number(r.change_pct) > 0 && (allRows || r.over)).sort((a, b) => Number(b.change_pct) - Number(a.change_pct));
+  const unit = (r: Row) => m.byId.get(r.item_id)?.base_unit ?? "";
+  return (
+    <>
+      <p className="muted">{t("Average price in the last 14 days against the 14 days before, per vendor. Shown when it rose more than 5% (vegetables and fruit 20%). Bills with a rise get a check to settle.")}</p>
+      <label className="check-row"><input type="checkbox" checked={allRows} onChange={(e) => setAll(e.target.checked)} /> {t("Show every rise, small ones too")}</label>
+      <Table rows={rows} empty={t("No prices went up. 👍")} cols={[
+        { k: "item_id", h: t("Item"), f: (v) => nm(lang, m.byId.get(String(v))) }, { k: "vendor_id", h: t("Vendor"), f: (v) => m.byId.get(String(v))?.name },
+        { k: "was_p", h: t("Before"), cls: "n", f: (v, r) => `${rs(v)}/${unit(r)}` }, { k: "now_p", h: t("Now"), cls: "n", f: (v, r) => `${rs(v)}/${unit(r)}` },
+        { k: "change_pct", h: t("Up"), cls: "n", f: (v, r) => <Chip tone={r.over ? "bad" : "none"}>+{pct(v)}</Chip> },
+        { k: "last_p", h: t("Last bill"), cls: "n", f: (v, r) => `${rs(v)} (${day(r.last_date)})` },
       ]} />
     </>
   );

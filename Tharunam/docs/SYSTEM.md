@@ -30,6 +30,8 @@ Companion to [`PRD.md`](PRD.md). The PRD says what is needed; this says how the 
 | Close | Shop | *Night count*: the shop's short list | Asks for one recount if a number is far off; sets the night's stock |
 | Live, all day | Petpooja | nothing to do | Orders land in sales, item by item |
 | Next morning | Owner | *Today*: every shop, worst first; what needs a decision | Read-only |
+| Through the day | Office (data entry, Nawaz, finance) | *Reconcile bills*: settle each bill's checks, ask the vendor, reconcile | Checks settled, claims raised, bills confirmed |
+| Pay day | Finance / owner | *Vendor dues* → a vendor's ledger: pay what is reconciled, enter credit notes | Payments, credit notes; claims marked credited |
 
 **Slippage** between two counts = opening + in − out − closing, compared with what sales should have used (sales × recipe, through sub-recipes), less logged wastage. What is left is *unexplained*, shown in quantity and ₹ at cost.
 
@@ -49,7 +51,39 @@ Every bill is checked when it is saved, and again on every edit. The flags (with
 | LIKELY_KEYING_ERROR | Quantity far beyond this shop's usual (e.g. S.R. Traders 31030: parsley 100 kg) | 9 |
 | DATE_OUT_OF_SEQUENCE | Bill number goes backwards in date (Cakes n More's two bill books) | 4 |
 | READER_UNSURE | The on-phone reader could not read or confirm something; clears when the office confirms | new |
+| PRICE_UP | Price above this vendor's 14-day average for the item by more than 5% (vegetables and fruit 25%), or a slow rise: the last 14 days and this bill both above the 14 days before by more than 5% (produce 20%). Starts afresh after a price is accepted or the price list changes | new |
+| QTY_UNUSUAL | More than 3× what this shop usually takes of the item (needs 5 earlier bills) | new |
+| CHEAPER_ELSEWHERE | Another vendor sold the item ≥ 10% cheaper in the last 14 days. A note on the bill, not a check to settle | new |
 | UNKNOWN_BUYER, UNKNOWN_VENDOR, DUPLICATE, ABOVE_PRICE_LIST, OLD_BILL, FUTURE_DATE, NO_DATE, HAND_MARKED_SHORT | As named | |
+
+All limits are in *Set-up › Rules* (`price_window_days`, `price_up_pct`, `price_up_pct_produce`, `price_trend_pct`, `price_trend_pct_produce`,
+`cheaper_elsewhere_pct`, `qty_unusual_x`, `followup_days`); one item can have its own limit (`items.price_tolerance_pct`).
+There are no purchase orders to vendors, so quantity is checked against the shop's usual, not an order.
+
+## Settling and reconciling bills (migration 0008)
+
+Each flag on a current bill becomes a **check to settle** (`bill_issues`), on the side that has to act:
+*check our entry* (misreads, unknown items, line maths) or *take up with vendor* (price rises, above the price list, total mismatch,
+hand-marked short, duplicates, wrong buyer). Each carries the ₹ at stake.
+
+- **Fixing the bill** settles a check by itself (it is marked *fixed*); if the problem comes back after another edit, the check opens again.
+- **Ask vendor** writes the WhatsApp message for you (vendor's phone from *Set-up › Vendors*), sets who follows it up and by when
+  (3 days by default). Late answers show red in *Reconcile*, on the bill and on the owner's board.
+- **Settle**: *claim* the difference from the vendor (a claim for Nawaz, linked to the bill), *accept* it (optionally making the new
+  price the agreed price, owner/admin only), or *write off* with a reason. Every step is a note on the bill, with who and when.
+- **Reconcile** a bill once the shop has ticked what came, every check is settled and its claims are credited or written off.
+  Reconciling confirms the bill and locks it; owner/finance/admin can open it again with a reason. It does **not** need the bill to be paid:
+  reconciled means *checked and right to pay*, so the ledger shows what is safe to pay.
+
+*Reconcile bills* lists every current bill by stage: to settle, waiting on vendor, ready, not ticked yet, done.
+
+## Vendor ledger
+
+Each vendor's account (*Vendor dues* → tap a vendor): bills (once the shop has ticked them, at the printed total), payments,
+credit notes, extra charges, adjustments, an opening balance, and claims credited without a credit note, with a running balance.
+A credit note settles the claims ticked on it, so a claim is never taken off twice. *Ready to pay* = reconciled, unpaid bills;
+*still being checked* = the rest. Dues and the statement check use the same ledger. Bills before the app (Sep–Nov history) are not
+on it: enter each vendor's opening balance from their statement.
 
 ## Reading bill photos (on the phone, free)
 

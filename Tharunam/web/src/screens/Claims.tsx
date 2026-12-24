@@ -14,7 +14,7 @@ export default function Claims() {
   const [tab, setTab] = useState("open");
   const [pick, setPick] = useState<Row | null>(null);
   const { data, error, reload } = useLoad(() => q<Row[]>(sb.from("claims")
-    .select("*, purchase_bill_lines(bill_id, purchase_bills(bill_no, bill_date)), transfer_lines(transfer_id, transfers(transfer_no, transfer_date))")
+    .select("*, purchase_bills(bill_no, bill_date), purchase_bill_lines(bill_id, purchase_bills(bill_no, bill_date)), transfer_lines(transfer_id, transfers(transfer_no, transfer_date))")
     .in("status", tab === "open" ? ["open", "sent"] : ["credited", "written_off"]).order("raised_at", { ascending: false }).limit(300)), [tab]);
   useLive(["claims"], reload);
   const { data: sla } = useLoad(() => q<Row | null>(sb.from("settings").select("value").eq("key", "claim_sla_hours").maybeSingle()), []);
@@ -43,13 +43,13 @@ export default function Claims() {
           {rows.map((c) => {
             const it = m.byId.get(c.item_id);
             const ref = c.against === "vendor"
-              ? `${m.byId.get(c.vendor_id)?.name ?? "?"} · ${t("bill")} ${c.purchase_bill_lines?.purchase_bills?.bill_no ?? ""}`
+              ? `${m.byId.get(c.vendor_id)?.name ?? "?"} · ${t("bill")} ${c.purchase_bill_lines?.purchase_bills?.bill_no ?? c.purchase_bills?.bill_no ?? ""}`
               : `${t("Godown")} · #${c.transfer_lines?.transfers?.transfer_no ?? ""}`;
             const late = old.includes(c);
             return (
               <li key={c.id}>
                 <button type="button" className="card link" onClick={() => setPick(c)}>
-                  <strong>{nm(lang, it)} · {Number(c.qty_short)} {it?.base_unit} · {rs(c.value_p)}</strong>
+                  <strong>{it ? `${nm(lang, it)} · ` : `${t("Whole bill")} · `}{Number(c.qty_short) > 0 ? `${Number(c.qty_short)} ${it?.base_unit ?? ""} · ` : ""}{rs(c.value_p)}</strong>
                   <span>{ref}</span>
                   <span className="muted">{m.byId.get(c.location_id)?.name} · {when(c.raised_at)}{c.owner_id === me.id ? ` · ${t("yours")}` : ""}</span>
                   <span>
@@ -83,7 +83,7 @@ function Act({ claim, onClose, onDone }: { claim: Row; onClose: () => void; onDo
   return (
     <Sheet title={t("Claim")} onClose={onClose}>
       <p>{rs(claim.value_p)} · {t(REASON[claim.reason] ?? claim.reason)}</p>
-      {claim.purchase_bill_lines?.bill_id && <p><a href={`#/bill/${claim.purchase_bill_lines.bill_id}`}>{t("Open the bill")}</a></p>}
+      {(claim.bill_id ?? claim.purchase_bill_lines?.bill_id) && <p><a href={`#/bill/${claim.bill_id ?? claim.purchase_bill_lines.bill_id}`}>{t("Open the bill")}</a></p>}
       <Field label={t("Credit note / reference")}><TextIn value={ref} onValue={setRef} /></Field>
       <Field label={t("Note")}><TextIn value={note} onValue={setNote} /></Field>
       <Err error={error} />

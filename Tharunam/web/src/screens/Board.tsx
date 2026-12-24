@@ -97,7 +97,8 @@ export default function Board() {
 
 function alertLink(a: Row) {
   switch (a.kind) {
-    case "bill_flagged": return a.ref ? `#/bill/${a.ref}` : "#/bills";
+    case "bill_flagged": case "bill_problem": case "followup_overdue": return a.ref ? `#/bill/${a.ref}` : "#/reconcile";
+    case "price_up": return "#/prices/rises";
     case "claim_stale": return "#/claims";
     case "transfer_price_conflict": return "#/prices/conflicts";
     case "statement_mismatch": return "#/money/statements";
