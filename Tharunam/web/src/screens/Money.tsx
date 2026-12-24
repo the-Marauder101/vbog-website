@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useMasters } from "../data";
 import { businessDate, csv, day, download, go, q, rpc, rs, rs0, sb, toPaise, useLoad, useT, type Row } from "../lib";
 import { STAGE } from "../recon";
-import { Btn, Chip, Err, Field, Loading, NumIn, Page, Select, Sheet, Stat, Table, Tabs, TextIn, toast } from "../ui";
+import { Btn, Chip, Err, Field, Loading, NumIn, Page, Select, Sheet, Stat, Table, Tabs, TextIn, toast, Icon } from "../ui";
 
 export default function Money({ tab = "dues" }: { tab?: string }) {
   const t = useT();
@@ -118,7 +118,7 @@ function Statements() {
   return (
     <>
       <p className="muted">{t("A vendor's closing balance (from their statement or printed on a bill) next to what our books say on the same day.")}</p>
-      <Btn small onClick={() => setAdd(true)}>＋ {t("Add statement")}</Btn>
+      <Btn small onClick={() => setAdd(true)}><Icon name="add" size={20} /> {t("Add statement")}</Btn>
       <Table rows={data} empty={t("No statements yet.")} cols={[
         { k: "as_of", h: t("As of"), f: (v) => day(v) }, { k: "vendor", h: t("Vendor") }, { k: "account", h: t("Account") },
         { k: "stated_p", h: t("They say"), cls: "n", f: (v) => rs0(v) }, { k: "ours_p", h: t("We say"), cls: "n", f: (v) => rs0(v) },

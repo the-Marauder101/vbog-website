@@ -56,8 +56,20 @@ Every bill is checked when it is saved, and again on every edit. The flags (with
 | CHEAPER_ELSEWHERE | Another vendor sold the item ≥ 10% cheaper in the last 14 days. A note on the bill, not a check to settle | new |
 | UNKNOWN_BUYER, UNKNOWN_VENDOR, DUPLICATE, ABOVE_PRICE_LIST, OLD_BILL, FUTURE_DATE, NO_DATE, HAND_MARKED_SHORT | As named | |
 
-All limits are in *Set-up › Rules* (`price_window_days`, `price_up_pct`, `price_up_pct_produce`, `price_trend_pct`, `price_trend_pct_produce`,
-`cheaper_elsewhere_pct`, `qty_unusual_x`, `followup_days`); one item can have its own limit (`items.price_tolerance_pct`).
+**These are fixed rules, not AI.** Each flag is a SQL comparison against the bill history, so the same bill always gets the
+same flags and every flag can be explained with its numbers ("₹83.33/l, last bill ₹70/l, +19%"). The only AI-like part is
+the bill *reader*; what it reads is checked by these rules like any typed bill.
+
+All limits are in *Set-up › Rules › Price checks* (`price_window_days`, `price_up_pct`, `price_up_pct_produce`, `price_trend_pct`,
+`price_trend_pct_produce`, `rate_drift_pct`, `cheaper_elsewhere_pct`, `qty_unusual_x`, `followup_days`). Saving runs
+`recheck_bills()` over every open bill (not reconciled, not void, not history), so the new limits apply at once.
+
+Limits per vendor and per item (migration 0010): a vendor can have its own rise limit (`vendors.price_up_pct`) and slow-rise
+limit (`vendors.price_trend_pct`), set in *Price checks › Vendors with their own limit* or on the vendor; an item can have its
+own (`items.price_tolerance_pct`, used for both). `price_limit(kind, vendor, item)` picks the first that is set:
+**item, then vendor, then the vegetables-and-fruit limit (produce items), then the overall limit.** When that limit is wider
+than `rate_drift_pct`, it also governs the change-from-the-last-bill check (RATE_DRIFT), so a vendor allowed 30% is not flagged
+at 20% by the other check.
 There are no purchase orders to vendors, so quantity is checked against the shop's usual, not an order.
 
 ## Settling and reconciling bills (migration 0008)
@@ -117,6 +129,12 @@ So the system has a **receiver ready for each shop**:
 - Every payload is kept raw in an inbox first, so anything that arrives before set-up, or fails, can be replayed in one tap.
 
 **What has to happen outside the system (PRD §16 Q21 ★):** the Petpooja accounts belong to the brands (Mansukh, MCH, Milkyway, Juice World, Gun Momo …), not to Tharunam. For each outlet, the brand, or Petpooja support with the brand's written OK, has to add that shop's URL as the order push / third-party webhook and give its restaurant ID. Each brand decides separately. **Until a brand agrees, that shop uses the fallback:** upload the day's item-wise sales report from Petpooja (*Sales & Petpooja › Upload*, CSV). Everything downstream (slippage, food cost, P&L) works the same; it is a day late instead of live.
+
+## Look and feel
+
+Material Design 3 for phones first: light tonal surfaces from Tharunam green with the amber of the த mark, Roboto with
+Noto Tamil and Devanagari, outlined 52 dp fields, pill buttons, 48 dp targets, bottom sheets with a handle, Material Symbols
+icons inlined so they work offline. Tokens and rules: `DESIGN.md`.
 
 ## Offline
 

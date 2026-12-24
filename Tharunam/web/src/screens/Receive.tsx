@@ -6,7 +6,7 @@ import { fromPaise, go, FLAG_TEXT, nm, photoPath, q, rpc, rs, sb, shrinkImage, u
 import { send } from "../outbox";
 import { PlacePicker, usePlace } from "../common";
 import { readBill, warmUpReader } from "../reader";
-import { Btn, CameraBtn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Photos, Select, Sheet, TextIn, toast } from "../ui";
+import { Btn, CameraBtn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Photos, Select, Sheet, TextIn, toast, Icon } from "../ui";
 
 export default function Receive({ billId }: { billId?: string }) {
   return billId ? <Tick billId={billId} /> : <Capture />;
@@ -194,7 +194,7 @@ function Tick({ billId }: { billId: string }) {
             })}
           </ul>
           {!lines.length && bill.photos?.length > 0 && <Btn className="block" disabled={reading} onClick={read}>{reading ? t("Reading the bill…", "बिल पढ़ा जा रहा है…", "பில் படிக்கப்படுகிறது…") : t("Read the photo", "फोटो पढ़ें", "புகைப்படத்தைப் படி")}</Btn>}
-          <Btn className="block" onClick={() => setEdit({})}>＋ {lines.length ? t("Add a line the reader missed", "छूटी लाइन जोड़ें", "விடுபட்ட வரியைச் சேர்") : t("Add lines by hand", "लाइनें खुद जोड़ें", "வரிகளைக் கையால் சேர்")}</Btn>
+          <Btn className="block" onClick={() => setEdit({})}><Icon name="add" size={20} /> {lines.length ? t("Add a line the reader missed", "छूटी लाइन जोड़ें", "விடுபட்ட வரியைச் சேர்") : t("Add lines by hand", "लाइनें खुद जोड़ें", "வரிகளைக் கையால் சேர்")}</Btn>
           <Err error={err} />
           <Btn kind="primary" className="block" disabled={busy || !lines.length} onClick={confirm}>
             {busy ? "…" : t("Confirm received", "माल प्राप्त पक्का करें", "பெறப்பட்டதை உறுதிசெய்")}

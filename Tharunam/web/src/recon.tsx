@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMasters } from "./data";
 import { addDays, businessDate, day, FLAG_TEXT, isBoss, q, qty, rpc, rs, rs0, sb, useLoad, useMe, useT, when, type Row } from "./lib";
-import { Btn, Chip, Choice, Err, Field, Loading, NumIn, Select, Sheet, TextIn, toast, type Tone } from "./ui";
+import { Btn, Chip, Choice, Err, Field, Loading, NumIn, Select, Sheet, TextIn, toast, type Tone, Icon } from "./ui";
 
 export const STAGE: Record<string, { label: string; tone: Tone }> = {
   to_receive: { label: "Shop to tick what came", tone: "wait" },
@@ -191,7 +191,7 @@ export function SettlePanel({ bill, lines: raw, onChange }: { bill: Row; lines: 
           <ul className="timeline">
             {data.notes.map((n) => (
               <li key={n.id}><span className="muted small">{when(n.at)}{data.who.get(n.by_user) ? ` · ${data.who.get(n.by_user)}` : ""}</span> 
-                {n.kind === "message" ? "💬 " : ""}{n.note}</li>
+                {n.kind === "message" && <Icon name="chat" size={16} className="inline" />}{n.note}</li>
             ))}
           </ul>
         </details>
@@ -308,7 +308,7 @@ function AskVendor({ issue: i, bill, lines, onClose, onDone }: { issue: Row; bil
   };
   return (
     <Sheet title={t("Ask the vendor")} onClose={onClose} footer={<>
-      <Btn kind="primary" className="block" disabled={busy} onClick={() => save(true)}>💬 {t("Send on WhatsApp")}</Btn>
+      <Btn kind="primary" className="block" disabled={busy} onClick={() => save(true)}><Icon name="chat" size={20} /> {t("Send on WhatsApp")}</Btn>
       <Btn className="block" disabled={busy} onClick={() => save(false)}>{t("Asked another way (call, in person)")}</Btn>
     </>}>
       <Field label={t("Message")} hint={vendor?.phone ? `${t("To")} ${vendor.phone}` : t("No phone saved for this vendor: WhatsApp will ask whom to send it to. Add it in Set-up › Vendors.")}>

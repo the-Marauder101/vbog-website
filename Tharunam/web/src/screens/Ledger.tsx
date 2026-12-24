@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMasters } from "../data";
 import { businessDate, day, isBoss, q, rpc, rs, rs0, sb, toPaise, useLoad, useMe, useT, type Row } from "../lib";
 import { STAGE } from "../recon";
-import { Btn, Chip, Choice, Empty, Err, Field, Loading, NumIn, Page, Sheet, Stat, TextIn, toast } from "../ui";
+import { Btn, Chip, Choice, Empty, Err, Field, Loading, NumIn, Page, Sheet, Stat, TextIn, toast, Icon } from "../ui";
 import { PaySheet } from "./Money";
 
 const KIND: Record<string, string> = {
@@ -58,7 +58,7 @@ export default function Ledger({ id }: { id: string }) {
       {money && (
         <div className="row-btns">
           <Btn kind="primary" onClick={() => setSheet("pay")}>{t("Pay")}</Btn>
-          <Btn onClick={() => setSheet("entry")}>＋ {t("Credit note / other")}</Btn>
+          <Btn onClick={() => setSheet("entry")}><Icon name="add" size={20} /> {t("Credit note / other")}</Btn>
         </div>
       )}
       {data.claims.length > 0 && (

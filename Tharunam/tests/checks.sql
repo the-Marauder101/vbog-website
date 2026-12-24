@@ -415,6 +415,35 @@ end $$;
 reset role;
 
 select t.act(null);
+-- a vendor's own price limit (0010)
+insert into vendors (name, price_up_pct) values ('TEST Loose Co', 30);
+create table t.loose as select (select id from vendors where name = 'TEST Loose Co') id;
+grant select on t.loose to authenticated;
+select t.act('00000000-0000-0000-0000-0000000000a1');
+select t.bill((select id from t.loose), 10, sugar, 2, 50), t.bill((select id from t.loose), 8, sugar, 2, 50) from t.ids;
+create table t.b3 as select t.bill((select id from t.loose), 0, sugar, 2, 60) id from t.ids;
+grant select on t.b3 to authenticated;
+select t.ok('limits: 20% up is fine for a vendor allowed 30% (no price check, no bill-to-bill check)',
+  not t.flags((select id from t.b3)) && array['PRICE_UP', 'RATE_DRIFT']);
+update vendors set price_up_pct = null where name = 'TEST Loose Co';
+select t.act('00000000-0000-0000-0000-0000000000a2');
+set role authenticated;
+do $$ begin
+  perform recheck_bills();
+  raise exception 'FAIL: a shop user re-checked bills';
+exception when others then
+  if sqlerrm not like 'Not allowed%' then raise; end if;
+  raise notice 'pass: access: only owner or admin re-check bills';
+end $$;
+reset role;
+select t.act('00000000-0000-0000-0000-0000000000a1');
+set role authenticated;
+select recheck_bills();
+reset role;
+select t.ok('limits: back on the overall limit, re-checking open bills flags it', 'RATE_DRIFT' = any (t.flags((select id from t.b3))));
+select t.ok('limits: item limit, then vendor, then vegetables, then overall',
+  price_limit('jump', (select veg from t.v), (select tomato from t.v)) = 25 and price_limit('trend', (select veg from t.v), (select sugar from t.ids)) = 5);
+select t.act(null);
 delete from unit_conversions where item_id = (select milk from t.ids) and unit = '3l pkt';
 select t.ok('units: a pack size missing from the list is taken from earlier bills (3l pkt = 3 l)', unit_factor((select milk from t.ids), '3L Pkt') = 3);
 select t.ok('board: a bill is named even without vendor or number', bill_name(null, null, null, date '2026-12-21') = 'A bill of 21 Dec'

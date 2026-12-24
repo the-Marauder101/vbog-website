@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useMasters } from "../data";
 import { businessDate, go, nm, q, rpc, rs, sb, toPaise, useLang, useLoad, useT, type Row } from "../lib";
-import { Btn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Select, Sheet, Table, Tabs, TextIn, toast } from "../ui";
+import { Btn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Select, Sheet, Table, Tabs, TextIn, toast, Icon } from "../ui";
 
 export default function Menu({ tab = "items" }: { tab?: string }) {
   const t = useT();
@@ -34,7 +34,7 @@ function Items() {
       <div className="filters">
         <Select value={brand} onChange={setBrand} options={m.brands.map((b) => ({ value: b.id, label: b.name }))} label={t("Brand")} />
         <TextIn type="search" placeholder={t("Find")} value={s} onValue={setS} aria-label={t("Find")} />
-        <Btn small kind="primary" onClick={() => setAdd(true)}>＋ {t("Menu item")}</Btn>
+        <Btn small kind="primary" onClick={() => setAdd(true)}><Icon name="add" size={20} /> {t("Menu item")}</Btn>
       </div>
       <Err error={error} />
       {!data ? <Loading /> : (
@@ -115,7 +115,7 @@ function RecipeEditor({ menuItem, subRecipe, onClose, onDone }: { menuItem?: Row
             <li key={i} className="recipe-line">
               <span>{it ? nm(lang, it) : <>↳ {sub?.name}</>}</span>
               <NumIn value={l.qty_base} onChange={(v) => setLines(ls.map((x, j) => (j === i ? { ...x, qty_base: v } : x)))} suffix={it ? it.base_unit : sub?.yield_unit} label={it?.name ?? sub?.name} />
-              <button type="button" className="link bad" onClick={() => setLines(ls.filter((_, j) => j !== i))} aria-label={t("Remove")}>×</button>
+              <button type="button" className="link bad" onClick={() => setLines(ls.filter((_, j) => j !== i))} aria-label={t("Remove")}><Icon name="close" size={20} /></button>
             </li>
           );
         })}
@@ -149,7 +149,7 @@ function Subs() {
         <TextIn placeholder={t("New sub-recipe name")} value={name} onValue={setName} aria-label={t("Name")} />
         <NumIn value={yieldQ} onChange={setYield} label={t("Batch yields")} />
         <Select value={unit} onChange={setUnit} options={["l", "kg", "pcs"].map((u) => ({ value: u, label: u }))} label={t("Unit")} />
-        <Btn small kind="primary" disabled={!name.trim()} onClick={add}>＋</Btn>
+        <Btn small kind="primary" disabled={!name.trim()} onClick={add}><Icon name="add" size={20} /></Btn>
       </div>
       <Err error={error} />
       {!data ? <Loading /> : <Table rows={data} onRow={setEdit} empty={t("None yet.")} cols={[{ k: "name", h: t("Name") }, { k: "yield_qty", h: t("Batch"), cls: "n", f: (v, r) => `${Number(v)} ${r.yield_unit}` }]} />}
@@ -203,7 +203,7 @@ function MapName({ row, onClose, onDone }: { row: Row; onClose: () => void; onDo
   return (
     <Sheet title={`“${row.name}”`} onClose={onClose} footer={<Btn kind="primary" className="block" disabled={!target} onClick={() => map(target)}>{t("Match")}</Btn>}>
       <Field label={t("Is the same as")}><Select value={target} onChange={setTarget} placeholder="—" options={(data ?? []).map((x) => ({ value: x.id, label: x.name }))} /></Field>
-      <Btn className="block" onClick={() => setCreating(true)}>＋ {t("New menu item with this name")}</Btn>
+      <Btn className="block" onClick={() => setCreating(true)}><Icon name="add" size={20} /> {t("New menu item with this name")}</Btn>
       <Err error={error} />
     </Sheet>
   );

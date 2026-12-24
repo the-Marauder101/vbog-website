@@ -199,6 +199,18 @@ const visit = async (page, hash, name) => { await page.goto(`${APP}#/${hash}`); 
   await check(p, "owner-ledger-pay");
   await p.keyboard.press("Escape");
   await visit(p, "prices/rises", "owner-prices-rises");
+  // price limits: overall and per vendor, then open bills are checked again
+  await visit(p, "admin/settings", "owner-rules");
+  await p.getByLabel("price_up_pct", { exact: true }).fill("6");
+  await p.getByRole("button", { name: /Save and check open bills/ }).click();
+  await p.getByText(/open bills checked again/).first().waitFor({ timeout: 10000 }).then(() => ok("rules: overall limit saved, open bills checked again"), () => bad("rules: overall limit not saved"));
+  await p.locator(".rules").nth(1).getByRole("button", { name: /Add/ }).click();
+  await p.getByRole("dialog").locator("select").selectOption({ label: "Vethaa Foods" });
+  await p.getByRole("dialog").locator(".num input").first().fill("30");
+  await check(p, "owner-rules-vendor");
+  await p.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await p.locator(".rules").nth(1).getByText("Vethaa Foods").waitFor({ timeout: 10000 }).then(() => ok("rules: a vendor gets its own limit"), () => bad("rules: vendor limit not listed"));
+  await check(p, "owner-rules-after");
 
   for (const [h, n] of [["money/dues", "owner-money-dues"], ["money/statements", "owner-money-statements"], ["prices/transfer", "owner-prices-transfer"],
     ["prices/purchase", "owner-prices-purchase"], ["prices/conflicts", "owner-prices-conflicts"], ["prices/drift", "owner-prices-drift"],

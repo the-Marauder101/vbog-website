@@ -3,7 +3,7 @@ import { useState } from "react";
 import { roleName } from "../App";
 import { useMasters } from "../data";
 import { fn, LANGS, useLoad, useMe, useT, when, type Row } from "../lib";
-import { Btn, Chip, Choice, Err, Field, Loading, Page, Select, Sheet, Table, TextIn, toast } from "../ui";
+import { Btn, Chip, Choice, Err, Field, Loading, Page, Select, Sheet, Table, TextIn, toast, Icon } from "../ui";
 
 const ROLES = ["store", "godown", "discrepancy", "data_entry", "finance", "admin", "owner"];
 const ROLE_HELP: Record<string, string> = {
@@ -26,7 +26,7 @@ export default function Staff() {
   const places = (ids: string[]) => (ids ?? []).map((id) => m.byId.get(id)?.name ?? "?").join(", ");
   const rows = (data ?? []).filter((s) => showOff || s.active);
   return (
-    <Page title={t("Staff logins")} back="admin" right={<Btn small kind="primary" onClick={() => setEdit({})}>＋ {t("Add")}</Btn>}>
+    <Page title={t("Staff logins")} back="admin" right={<Btn small kind="primary" onClick={() => setEdit({})}><Icon name="add" size={20} /> {t("Add")}</Btn>}>
       <Err error={error} />
       <label className="check"><input type="checkbox" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} /> {t("Show switched-off logins")}</label>
       {!data ? <Loading /> : <Table rows={rows} onRow={setEdit} empty={t("No staff yet.")} cols={[

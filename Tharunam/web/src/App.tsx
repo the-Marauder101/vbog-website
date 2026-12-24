@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { configured, go, LangCtx, LANGS, MeCtx, q, sb, seesAll, toLogin, useLang, useRoute, useT, type Lang, type Me, type Row } from "./lib";
 import { index, loadMasters, MastersCtx, type Masters } from "./data";
-import { Btn, Err, Loading, Toaster } from "./ui";
+import { Btn, Err, Icon, Loading, Toaster } from "./ui";
 import { useOnline, useOutbox } from "./outbox";
 import { canPrompt, isInstalled, isIos, onInstallChange, promptInstall } from "./pwa";
 import Home from "./screens/Home";
@@ -179,7 +179,7 @@ function Shell({ setLang }: { setLang: (l: Lang) => void }) {
         <a href="#/" className="home-link" aria-label={t("Home", "होम", "முகப்பு")}><span className="brand-dot">த</span> Tharunam</a>
         {!online && <span className="chip wait">{t("Offline", "ऑफ़लाइन", "இணைப்பு இல்லை")}</span>}
         {out.length > 0 && <a href="#/outbox" className="chip wait">{t("Waiting to send", "भेजना बाकी", "அனுப்ப காத்திருக்கிறது")}: {out.length}</a>}
-        <button type="button" className="menu-btn" aria-expanded={menu} onClick={() => setMenu(!menu)} aria-label={t("Menu", "मेनू", "பட்டியல்")}>☰</button>
+        <button type="button" className="menu-btn" aria-expanded={menu} onClick={() => setMenu(!menu)} aria-label={t("Menu", "मेनू", "பட்டியல்")}><Icon name="menu" /></button>
       </header>
       {menu && <Menu_ close={() => setMenu(false)} setLang={setLang} />}
       {screen}

@@ -14,7 +14,8 @@
   ALL CHECKS PASSED. Add a check in `tests/checks.sql` for new rules.
 - Seed data is generated: edit `tools/build_seed.py`, run `python3 -I tools/build_seed.py`. Don't hand-edit `supabase/seed/*.sql`.
 - Web: `cd web && npm run build` (strict tsc + vite). UI pieces in `src/ui.tsx`, data helpers in `src/lib.ts`, offline queue in
-  `src/outbox.ts`. Every user-facing string goes through `t(en, hi?, ta?)`.
+  `src/outbox.ts`. Every user-facing string goes through `t(en, hi?, ta?)`. Styling follows `DESIGN.md` (Material 3 tokens at
+  the top of `src/styles.css`; icons via `<Icon name>` from `src/icons.ts`, no emoji in controls).
 - E2E: `tests/e2e/run.sh` after a build (PostgREST + stand-in server + Playwright at 360 px). It must end with E2E PASSED.
 - Refresh `deploy/` from `web/dist` (keep `deploy/config.js`). This repo is public: never commit keys; config.js holds only the anon key.
 - Client separation: Tharunam has its own Supabase project "Tharunam Foods" (ldzpvjrtepvwsidvouir) with its own keys and

@@ -1,8 +1,19 @@
 // Small set of building blocks. Big targets, few choices, words plus colour for every status.
 import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ICONS, type IconName } from "./icons";
 import { nm, signedUrl, useLang, useT, type Row } from "./lib";
 
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: "primary" | "danger" | "ghost" | ""; small?: boolean };
+/** A Material Symbols icon (see icons.ts). Decorative unless given a label. */
+export function Icon({ name, size = 24, className = "", label }: { name: IconName; size?: number; className?: string; label?: string }) {
+  return (
+    <svg className={`icon ${className}`} width={size} height={size} viewBox="0 -960 960 960" fill="currentColor"
+         aria-hidden={label ? undefined : true} role={label ? "img" : undefined} aria-label={label} focusable="false">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
 export function Btn({ kind = "", small, className = "", ...p }: BtnProps) {
   return <button type="button" className={`btn ${kind} ${small ? "small" : ""} ${className}`} {...p} />;
 }
@@ -78,7 +89,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
   return (
     <div className="sheet-wrap" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <header><h2>{title}</h2><button type="button" className="x" onClick={onClose} aria-label={t("Close", "बंद करें", "மூடு")}>×</button></header>
+        <header><h2>{title}</h2><button type="button" className="x" onClick={onClose} aria-label={t("Close", "बंद करें", "மூடு")}><Icon name="close" /></button></header>
         <div className="sheet-body">{children}</div>
         {footer && <footer>{footer}</footer>}
       </div>
@@ -105,7 +116,7 @@ export function Page({ title, back, right, children }: { title: string; back?: s
   return (
     <main className="page">
       <div className="page-head">
-        {back !== undefined && <a className="back" href={`#/${back}`} aria-label={t("Back", "वापस", "பின்")}>‹</a>}
+        {back !== undefined && <a className="back" href={`#/${back}`} aria-label={t("Back", "वापस", "பின்")}><Icon name="arrow_back" /></a>}
         <h1>{title}</h1>
         {right}
       </div>
@@ -204,7 +215,7 @@ export function CameraBtn({ onFiles, label, multiple = true }: { onFiles: (f: Fi
     <>
       <input ref={ref} type="file" accept="image/*,application/pdf" capture="environment" multiple={multiple} hidden
              onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) onFiles(f); }} />
-      <Btn kind="primary" className="block camera" onClick={() => ref.current?.click()}>📷 {label}</Btn>
+      <Btn kind="primary" className="block camera" onClick={() => ref.current?.click()}><Icon name="photo_camera" /> {label}</Btn>
     </>
   );
 }
@@ -216,7 +227,7 @@ export function Toaster() {
   const [m, setM] = useState<ToastMsg | null>(null);
   useEffect(() => { toastSink = setM; return () => { toastSink = null; }; }, []);
   useEffect(() => { if (!m) return; const h = setTimeout(() => setM(null), 3000); return () => clearTimeout(h); }, [m]);
-  return <div className="toast-wrap" aria-live="polite">{m && <div key={m.id} className={`toast ${m.tone}`} role="status">{m.tone === "ok" ? "✓ " : ""}{m.text}</div>}</div>;
+  return <div className="toast-wrap" aria-live="polite">{m && <div key={m.id} className={`toast ${m.tone}`} role="status">{m.tone === "ok" && <Icon name="check_circle" size={20} />}<span>{m.text}</span></div>}</div>;
 }
 
 /** A simple table with a header row; numbers right-aligned by giving the column cls "n". */

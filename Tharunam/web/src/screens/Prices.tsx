@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useMasters } from "../data";
 import { businessDate, day, go, nm, pct, q, rpc, rs, sb, toPaise, useLang, useLoad, useT, type Row } from "../lib";
-import { Btn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Select, Sheet, Table, Tabs, TextIn, toast } from "../ui";
+import { Btn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Select, Sheet, Table, Tabs, TextIn, toast, Icon } from "../ui";
 
 export default function Prices({ tab = "transfer" }: { tab?: string }) {
   const t = useT();
@@ -41,7 +41,7 @@ function Transfer() {
   if (!data) return <Loading />;
   return (
     <>
-      <div className="filters"><TextIn type="search" placeholder={t("Find item")} value={s} onValue={setS} aria-label={t("Find item")} /><Btn small kind="primary" onClick={() => setEdit({})}>＋ {t("Set a price")}</Btn></div>
+      <div className="filters"><TextIn type="search" placeholder={t("Find item")} value={s} onValue={setS} aria-label={t("Find item")} /><Btn small kind="primary" onClick={() => setEdit({})}><Icon name="add" size={20} /> {t("Set a price")}</Btn></div>
       <p className="muted small">{t("Prices seeded from the October godown report are marked “confirm”. A transfer cannot go out for an item with no price.")}</p>
       <Table rows={rows} onRow={setEdit} cols={[
         { k: "item_id", h: t("Item"), f: (v) => nm(lang, m.byId.get(String(v))) },
@@ -68,7 +68,7 @@ function Purchase() {
   if (!data) return <Loading />;
   return (
     <>
-      <div className="filters"><TextIn type="search" placeholder={t("Find item")} value={s} onValue={setS} aria-label={t("Find item")} /><Btn small kind="primary" onClick={() => setEdit({})}>＋ {t("Set a price")}</Btn></div>
+      <div className="filters"><TextIn type="search" placeholder={t("Find item")} value={s} onValue={setS} aria-label={t("Find item")} /><Btn small kind="primary" onClick={() => setEdit({})}><Icon name="add" size={20} /> {t("Set a price")}</Btn></div>
       <p className="muted small">{t("Agreed purchase prices. A bill line above its vendor's price by more than the set margin is flagged. “Any vendor” is the godown's price sheet.")}</p>
       <Table rows={rows} onRow={setEdit} cols={[
         { k: "item_id", h: t("Item"), f: (v) => nm(lang, m.byId.get(String(v))) },

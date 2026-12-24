@@ -4,7 +4,7 @@ import { useMasters } from "../data";
 import { csv, day, download, FLAG_TEXT, fromPaise, go, isBoss, nm, q, rpc, rs, sb, toPaise, useLang, useLoad, useMe, useT, type Row } from "../lib";
 import { readBill } from "../reader";
 import { SettlePanel } from "../recon";
-import { Btn, Chip, Err, Field, ItemPicker, KV, Loading, NumIn, Page, Photos, Select, Sheet, Table, Tabs, TextIn, toast } from "../ui";
+import { Btn, Chip, Err, Field, ItemPicker, KV, Loading, NumIn, Page, Photos, Select, Sheet, Table, Tabs, TextIn, toast, Icon } from "../ui";
 
 export default function Bills() {
   const t = useT();
@@ -29,7 +29,7 @@ export default function Bills() {
     ["bill_no", "Bill no"], ["location_id", "Shop", (v) => m.byId.get(String(v))?.name ?? ""], ["printed_total_p", "Total ₹", (v) => (v == null ? "" : Number(v) / 100)],
     ["status", "Status"], ["flags", "Flags", (v) => ((v as string[]) ?? []).join(" ")]]));
   return (
-    <Page title={t("Bills")} back="" right={<span className="row-btns"><Btn small onClick={exportCsv}>CSV</Btn><Btn small kind="primary" onClick={() => go("receive")}>＋ {t("New")}</Btn></span>}>
+    <Page title={t("Bills")} back="" right={<span className="row-btns"><Btn small onClick={exportCsv}>CSV</Btn><Btn small kind="primary" onClick={() => go("receive")}><Icon name="add" size={20} /> {t("New")}</Btn></span>}>
       <p className="hint-box small">{t("To settle checks and follow up with vendors, use")} <a href="#/reconcile">{t("Reconcile bills")}</a>.</p>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "check", label: t("Not confirmed") }, { id: "confirmed", label: t("Confirmed") }, { id: "history", label: t("History") }, { id: "all", label: t("All") }]} />
       <div className="filters">
@@ -180,7 +180,7 @@ export function BillEdit({ id }: { id?: string }) {
                   <td>
                     {claim ? <Chip tone="wait">{t("claim")} {rs(claim.value_p)}</Chip>
                       : l.id && <button type="button" className="link" onClick={() => setClaimFor(l)}>{t("claim")}</button>}
-                    {!received && <button type="button" className="link bad" onClick={() => setLines(ls.filter((x) => x._key !== l._key))} aria-label={t("Delete line")}>×</button>}
+                    {!received && <button type="button" className="link bad" onClick={() => setLines(ls.filter((x) => x._key !== l._key))} aria-label={t("Delete line")}><Icon name="close" size={20} /></button>}
                   </td>
                 </tr>
               );
@@ -188,7 +188,7 @@ export function BillEdit({ id }: { id?: string }) {
           </tbody>
         </table>
       </div>
-      {!locked && <Btn small onClick={() => setLines([...ls, { _key: crypto.randomUUID(), item_text: "", unit: "", qty: "", rate: "", amount: "", gst_pct: 0 }])}>＋ {t("Line")}</Btn>}
+      {!locked && <Btn small onClick={() => setLines([...ls, { _key: crypto.randomUUID(), item_text: "", unit: "", qty: "", rate: "", amount: "", gst_pct: 0 }])}><Icon name="add" size={20} /> {t("Line")}</Btn>}
       <KV rows={[[t("Lines"), rs(Math.round(lineSum * 100))], [t("With GST, delivery, round off"), rs(Math.round(total * 100))], [t("Printed total"), rs(toPaise(String(h.printed_total)))],
         [t("Difference"), <span className={Math.abs(total - Number(h.printed_total || 0)) > 1.5 && h.printed_total !== "" ? "bad" : ""}>{rs(Math.round((Number(h.printed_total || 0) - total) * 100))}</span>]]} />
       <Field label={t("Note for review")} wide><TextIn value={h.review_note} onValue={(v) => setH({ review_note: v })} /></Field>
