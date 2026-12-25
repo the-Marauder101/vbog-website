@@ -32,11 +32,11 @@ export default function Root() {
 }
 
 function SignIn({ onIn }: { onIn: () => void }) {
-  const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const [user, setUser] = useState(""), [pw, setPw] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   return (
-    <main className="signin"><form onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(""); try { await backend.signIn(email, pw); onIn(); } catch (x) { setError((x as Error).message); } finally { setBusy(false); } }}>
+    <main className="signin"><form onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(""); try { await backend.signIn(user, pw); onIn(); } catch (x) { setError((x as Error).message); } finally { setBusy(false); } }}>
       <h1>Archezign bills</h1>
-      <Field label="Email"><input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
+      <Field label="Username"><input id="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={user} onChange={(e) => setUser(e.target.value)} required /></Field>
       <Field label="Password"><input id="password" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></Field>
       <Err>{error}</Err><Btn kind="main" type="submit" className="wide" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Btn>
     </form></main>

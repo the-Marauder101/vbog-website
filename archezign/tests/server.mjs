@@ -10,7 +10,7 @@ const PORT = 54321, REST = "http://127.0.0.1:3001";
 const SECRET = process.env.JWT_SECRET ?? "e2e-local-secret-not-for-production-0123456789";
 const DIST = fileURLToPath(new URL("../web/dist/", import.meta.url));
 export const USERS = {
-  "owner@test": { id: "00000000-0000-0000-0000-000000000001", pin: "owner-pass" },
+  "owner_admin@archezign.v-bog.com": { id: "00000000-0000-0000-0000-000000000001", pin: "owner-pass" },
   "staff@test": { id: "00000000-0000-0000-0000-000000000002", pin: "staff-pass" },
   "stranger@test": { id: "00000000-0000-0000-0000-000000000003", pin: "stranger-pass" },
 };

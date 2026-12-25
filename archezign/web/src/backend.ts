@@ -17,7 +17,7 @@ export type Saved = { queued: boolean };
 export interface Backend {
   sample: boolean;
   me(): Promise<Me | null>;                 // null: nobody signed in
-  signIn(email: string, password: string): Promise<void>;
+  signIn(user: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   load(): Promise<Data>;
   saveBill(b: BillIn, photos: NewPhotos): Promise<Saved>;
@@ -34,6 +34,8 @@ export interface Backend {
 }
 
 const cfg = (window as unknown as { AZ_CONFIG?: { supabaseUrl: string; supabaseKey: string } }).AZ_CONFIG;
+// Supabase needs an email, so a username is stored as <username>@archezign.v-bog.com. No mail is sent to it.
+const toEmail = (user: string) => { const u = user.trim().toLowerCase(); return u.includes("@") ? u : `${u}@archezign.v-bog.com`; };
 const CACHE = "az-data", ME = "az-me";
 
 function supabaseBackend(url: string, key: string): Backend {
@@ -80,9 +82,9 @@ function supabaseBackend(url: string, key: string): Backend {
         throw e;
       }
     },
-    async signIn(email, password) {
-      const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) throw new Error(/invalid/i.test(error.message) ? "Email or password is not right" : error.message);
+    async signIn(user, password) {
+      const { error } = await sb.auth.signInWithPassword({ email: toEmail(user), password });
+      if (error) throw new Error(/invalid/i.test(error.message) ? "Username or password is not right" : error.message);
     },
     async signOut() { localStorage.removeItem(CACHE); localStorage.removeItem(ME); await sb.auth.signOut(); },
     async load() {

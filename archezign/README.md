@@ -12,7 +12,7 @@ This repository is public: no site or vendor names, amounts, bills, logins or se
 - With an empty `config.js` the app runs on made-up entries (`sample.ts`), which is the preview.
 
 ## Go live
-1. New Supabase project (Mumbai). SQL editor: run `supabase/setup.sql`, then add people: Authentication > Users > Add user (Auto Confirm), and
+1. New Supabase project (Mumbai). SQL editor: run `supabase/setup.sql`, then add people: Authentication > Users > Add user (Auto Confirm; for a username login use `<username>@archezign.v-bog.com`), and
    `insert into members (id, name, role) select id, 'Name', 'owner' from auth.users where email = '...';` (role `owner` or `staff`).
 2. Authentication > Sign In / Up: turn off "Allow new users to sign up".
 3. Put the project URL and the publishable (anon) key in `config.js`. Never the secret or service_role key.

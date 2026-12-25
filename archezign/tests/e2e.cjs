@@ -10,7 +10,7 @@ const APP = "http://127.0.0.1:54321/", OUT = process.env.OUT, PHOTO = process.ar
     p.on("pageerror", (e) => problems.push(`${who}: ${e.message}`));
     p.on("response", (r) => { if (r.status() >= 400 && r.status() !== 404) problems.push(`${who}: ${r.status()} ${r.url()}`); });
     await p.goto(APP);
-    await p.fill("#email", `${who}@test`); await p.fill("#password", `${who}-pass`); await p.click("text=Sign in >> nth=-1");
+    await p.fill("#username", who === "owner" ? " Owner_Admin" : `${who}@test`); await p.fill("#password", `${who}-pass`); await p.click("text=Sign in >> nth=-1");
     return p;
   };
   const shot = async (p, name) => {
