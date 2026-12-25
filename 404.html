@@ -17,6 +17,7 @@
       // Dotted names (/book/x.png) are genuinely missing files — let them 404.
       // /tharunam in any letter case opens the Tharunam Ops app.
       if (parts.length === 1 && parts[0].toLowerCase() === 'tharunam') { location.replace('/Tharunam/deploy/'); return; }
+      if (parts.length === 1 && parts[0].toLowerCase() === 'archezign') { location.replace('/archezign/deploy/'); return; }
       if (parts.length === 2 && parts[0] === 'book' && /^[A-Za-z0-9-]+$/.test(parts[1])) {
         var qs = location.search ? '&' + location.search.slice(1) : '';
         location.replace('/book/?c=' + encodeURIComponent(parts[1].toLowerCase()) + qs);
