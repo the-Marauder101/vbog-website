@@ -1,7 +1,8 @@
 // Small set of building blocks. Big targets, few choices, words plus colour for every status.
 import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ICONS, type IconName } from "./icons";
-import { nm, signedUrl, useLang, useT, type Row } from "./lib";
+import { FLAG_HELP, FLAG_TEXT, nm, signedUrl, useLang, useT, type Row } from "./lib";
 
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: "primary" | "danger" | "ghost" | ""; small?: boolean };
 /** A Material Symbols icon (see icons.ts). Decorative unless given a label. */
@@ -193,17 +194,194 @@ export function ItemPicker({ items, onPick, placeholder, autoFocus }: { items: R
 /** Photos from the private bucket, opened full-size on tap. */
 export function Photos({ paths }: { paths: string[] }) {
   const [urls, setUrls] = useState<string[]>([]);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
   useEffect(() => { let live = true; Promise.all(paths.map(signedUrl)).then((u) => { if (live) setUrls(u); }); return () => { live = false; }; }, [paths.join("|")]);
   if (!paths.length) return null;
+  const isPdf = (i: number) => (urls[i] ?? "").includes(".pdf") || paths[i].endsWith(".pdf");
+  const images = urls.map((u, i) => ({ u, i })).filter((x) => !isPdf(x.i));
   return (
     <>
       <div className="photos">
-        {urls.map((u, i) => u.includes(".pdf") || paths[i].endsWith(".pdf")
+        {urls.map((u, i) => isPdf(i)
           ? <a key={i} href={u} target="_blank" rel="noreferrer" className="pdf">PDF {i + 1}</a>
-          : <button type="button" key={i} onClick={() => setOpen(u)}><img src={u} alt={`Bill photo ${i + 1}`} /></button>)}
+          : <button type="button" key={i} onClick={() => setOpen(images.findIndex((x) => x.i === i))}><img src={u} alt={`Bill photo ${i + 1}`} /></button>)}
       </div>
-      {open && <div className="lightbox" onClick={() => setOpen(null)} role="dialog" aria-label="Photo"><img src={open} alt="Bill photo" /></div>}
+      {open != null && open >= 0 && <PhotoViewer urls={images.map((x) => x.u)} start={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+type View = { s: number; x: number; y: number; r: number };
+const FIT: View = { s: 1, x: 0, y: 0, r: 0 };
+
+/** Full-screen photo viewer above the whole app: pinch, double-tap or the buttons to zoom, drag to move, rotate,
+ *  swipe or arrows between photos. Its own gestures, so the browser never zooms the page behind it. */
+export function PhotoViewer({ urls, start, onClose }: { urls: string[]; start: number; onClose: () => void }) {
+  const t = useT();
+  const [i, setI] = useState(Math.min(start, urls.length - 1));
+  const [v, setV] = useState<View>(FIT);
+  const stage = useRef<HTMLDivElement>(null);
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const prev = useRef<{ d: number; mx: number; my: number } | null>(null);
+  const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
+  const lastTap = useRef(0);
+  const many = urls.length > 1;
+  const go = (d: number) => { setI((n) => (n + d + urls.length) % urls.length); setV(FIT); };
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowRight" && many) go(1);
+      else if (e.key === "ArrowLeft" && many) go(-1);
+      else if (e.key === "+" || e.key === "=") zoomBy(1.5);
+      else if (e.key === "-") zoomBy(1 / 1.5);
+    };
+    document.addEventListener("keydown", key);
+    document.body.classList.add("locked", "viewing");
+    return () => { document.removeEventListener("keydown", key); document.body.classList.remove("locked", "viewing"); };
+  }, [onClose, many]);
+
+  // point relative to the stage centre
+  const rel = (cx: number, cy: number) => {
+    const r = stage.current!.getBoundingClientRect();
+    return { x: cx - (r.left + r.width / 2), y: cy - (r.top + r.height / 2) };
+  };
+  // zoom keeping the point under (cx, cy) still
+  const zoomAt = (k: number, cx = 0, cy = 0) => setV((o) => {
+    const s = Math.min(6, Math.max(1, o.s * k));
+    if (s === 1) return { ...o, s: 1, x: 0, y: 0 };
+    const f = s / o.s;
+    return { ...o, s, x: cx - (cx - o.x) * f, y: cy - (cy - o.y) * f };
+  });
+  const zoomBy = (k: number) => zoomAt(k);
+
+  const down = (e: React.PointerEvent) => {
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.current.size === 2) {
+      const [a, b] = [...pts.current.values()];
+      prev.current = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+      swipe.current = null;
+    } else if (pts.current.size === 1) {
+      const now = Date.now();
+      if (now - lastTap.current < 300) {
+        const c = rel(e.clientX, e.clientY);
+        if (v.s > 1) setV((o) => ({ ...o, s: 1, x: 0, y: 0 })); else zoomAt(2.5, c.x, c.y);
+        lastTap.current = 0;
+      } else lastTap.current = now;
+      swipe.current = { x: e.clientX, y: e.clientY, t: now };
+    }
+  };
+  const move = (e: React.PointerEvent) => {
+    const p = pts.current.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.current.size === 2 && prev.current) {
+      const [a, b] = [...pts.current.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const c = rel(mx, my);
+      const k = d / (prev.current.d || d);
+      const px = mx - prev.current.mx, py = my - prev.current.my;
+      prev.current = { d, mx, my };
+      setV((o) => {
+        const s = Math.min(6, Math.max(1, o.s * k));
+        if (s === 1) return { ...o, s: 1, x: 0, y: 0 };
+        const f = s / o.s;
+        return { ...o, s, x: c.x - (c.x - o.x) * f + px, y: c.y - (c.y - o.y) * f + py };
+      });
+    } else if (pts.current.size === 1 && v.s > 1) {
+      setV((o) => ({ ...o, x: o.x + dx, y: o.y + dy }));
+    }
+  };
+  const up = (e: React.PointerEvent) => {
+    pts.current.delete(e.pointerId);
+    if (pts.current.size < 2) prev.current = null;
+    const sw = swipe.current;
+    if (sw && pts.current.size === 0 && v.s === 1 && many) {
+      const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - sw.t < 600) go(dx < 0 ? 1 : -1);
+    }
+    if (pts.current.size === 0) swipe.current = null;
+  };
+  const wheel = (e: React.WheelEvent) => { const c = rel(e.clientX, e.clientY); zoomAt(e.deltaY < 0 ? 1.25 : 1 / 1.25, c.x, c.y); };
+
+  const side = v.r % 180 !== 0;
+  return createPortal(
+    <div className="viewer" role="dialog" aria-modal="true" aria-label={t("Bill photo", "बिल की फोटो", "பில் படம்")}>
+      <div className="viewer-bar">
+        <button type="button" className="viewer-btn" onClick={onClose} aria-label={t("Close", "बंद करें", "மூடு")}><Icon name="close" /></button>
+        <span className="viewer-count">{many ? `${i + 1} / ${urls.length}` : ""}</span>
+        <button type="button" className="viewer-btn" onClick={() => setV((o) => ({ ...o, r: (o.r + 90) % 360 }))} aria-label={t("Turn", "घुमाएँ", "திருப்பு")}><Icon name="rotate_right" /></button>
+      </div>
+      <div ref={stage} className="viewer-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
+        <img src={urls[i]} alt={`${t("Bill photo", "बिल की फोटो", "பில் படம்")} ${i + 1}`} draggable={false} className={side ? "side" : ""}
+             style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.s}) rotate(${v.r}deg)` }} />
+        {many && <button type="button" className="viewer-btn viewer-prev" onClick={() => go(-1)} aria-label={t("Previous photo")}><Icon name="chevron_left" /></button>}
+        {many && <button type="button" className="viewer-btn viewer-next" onClick={() => go(1)} aria-label={t("Next photo")}><Icon name="chevron_right" /></button>}
+      </div>
+      <div className="viewer-bar viewer-tools">
+        <button type="button" className="viewer-btn" disabled={v.s <= 1} onClick={() => zoomBy(1 / 1.5)} aria-label={t("Zoom out", "छोटा करें", "சிறிதாக்கு")}><Icon name="zoom_out" /></button>
+        <button type="button" className="viewer-btn wide" disabled={v.s === 1 && v.r === 0} onClick={() => setV(FIT)}><Icon name="fit_screen" />{t("Fit", "पूरा", "முழுதும்")}</button>
+        <button type="button" className="viewer-btn" disabled={v.s >= 6} onClick={() => zoomBy(1.5)} aria-label={t("Zoom in", "बड़ा करें", "பெரிதாக்கு")}><Icon name="zoom_in" /></button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** "What to check" under a check: tap to show the steps in place. */
+export function CheckHelp({ code }: { code: string }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  if (!FLAG_HELP[code]) return null;
+  return (
+    <div className="check-help">
+      <button type="button" className="help-toggle" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
+        <Icon name="help" size={18} />{t("What to check", "क्या जाँचें", "எதைச் சரிபார்க்க")}
+      </button>
+      {open && <p className="help-text">{t(...FLAG_HELP[code])}</p>}
+    </div>
+  );
+}
+
+/** A check chip that explains itself: tap (or click) for what the check means and what to look at. */
+export function CheckTip({ code, label }: { code: string; label?: ReactNode }) {
+  const t = useT();
+  const [at, setAt] = useState<DOMRect | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const bub = useRef<HTMLDivElement>(null);
+  const id = useMemo(() => `tip-${Math.random().toString(36).slice(2, 9)}`, []);
+  useEffect(() => {
+    if (!at) return;
+    const out = (e: Event) => { const n = e.target as Node; if (!bub.current?.contains(n) && !btn.current?.contains(n)) setAt(null); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setAt(null); };
+    const gone = () => { const r = btn.current?.getBoundingClientRect(); if (!r || r.bottom < 0 || r.top > window.innerHeight) setAt(null); else setAt(r); };
+    document.addEventListener("pointerdown", out, true); document.addEventListener("keydown", key);
+    window.addEventListener("scroll", gone, true); window.addEventListener("resize", gone);
+    return () => {
+      document.removeEventListener("pointerdown", out, true); document.removeEventListener("keydown", key);
+      window.removeEventListener("scroll", gone, true); window.removeEventListener("resize", gone);
+    };
+  }, [!!at]);
+  const title = FLAG_TEXT[code] ? t(...FLAG_TEXT[code]) : code.replace(/_/g, " ").toLowerCase();
+  const help = FLAG_HELP[code];
+  const w = Math.min(300, window.innerWidth - 16);
+  const pos = at && {
+    left: Math.max(8, Math.min(at.left, window.innerWidth - w - 8)), width: w,
+    ...(at.bottom + 200 < window.innerHeight ? { top: at.bottom + 6 } : { bottom: window.innerHeight - at.top + 6 }),
+  };
+  return (
+    <>
+      <button ref={btn} type="button" className="chip bad tip-btn" aria-expanded={!!at} aria-describedby={at ? id : undefined}
+              onClick={(e) => { e.stopPropagation(); setAt(at ? null : e.currentTarget.getBoundingClientRect()); }}>
+        {label ?? code.replace(/_/g, " ").toLowerCase()}<Icon name="help" size={16} />
+      </button>
+      {at && pos && createPortal(
+        <div ref={bub} id={id} role="tooltip" className="tip" style={pos} onClick={(e) => e.stopPropagation()}>
+          <strong>{title}</strong>
+          {help ? <span>{t(...help)}</span> : null}
+        </div>, document.body)}
     </>
   );
 }

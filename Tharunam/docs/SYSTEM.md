@@ -72,6 +72,10 @@ than `rate_drift_pct`, it also governs the change-from-the-last-bill check (RATE
 at 20% by the other check.
 There are no purchase orders to vendors, so quantity is checked against the shop's usual, not an order.
 
+**What to check.** Every flag has plain-language steps (`FLAG_HELP` in `web/src/lib.ts`; en/hi/ta for the checks shop staff see):
+*What to check* under each check on a bill and on the delivery screen, and a tap-tooltip on the check chips in the bill list and
+on bill lines. A unit test fails if the database can raise a flag that has no words or help.
+
 ## Settling and reconciling bills (migration 0008)
 
 Each flag on a current bill becomes a **check to settle** (`bill_issues`), on the side that has to act:
@@ -127,6 +131,9 @@ So the system has a **receiver ready for each shop**:
 - It is safe to resend: an order is stored once per shop and order ID; a later push for the same order (an edit or a cancellation) updates it.
 - Tax is kept apart from sales. Item names are matched to the menu by Petpooja item ID, then by name; unmatched names wait in *Menu & recipes › Unmatched sales* and are mapped once.
 - Every payload is kept raw in an inbox first, so anything that arrives before set-up, or fails, can be replayed in one tap.
+- **It is real time once a shop's push is on.** Petpooja sends each bill when it is printed; the receiver stores it in about a
+  second, and the database pushes it to open screens (Supabase Realtime on `sales_orders`, `petpooja_inbox` and the board's
+  tables), so Sales, the inbox and the owner board update without a refresh. The CSV upload below is only a stopgap, a day late.
 
 **What has to happen outside the system (PRD §16 Q21 ★):** the Petpooja accounts belong to the brands (Mansukh, MCH, Milkyway, Juice World, Gun Momo …), not to Tharunam. For each outlet, the brand, or Petpooja support with the brand's written OK, has to add that shop's URL as the order push / third-party webhook and give its restaurant ID. Each brand decides separately. **Until a brand agrees, that shop uses the fallback:** upload the day's item-wise sales report from Petpooja (*Sales & Petpooja › Upload*, CSV). Everything downstream (slippage, food cost, P&L) works the same; it is a day late instead of live.
 

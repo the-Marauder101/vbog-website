@@ -6,7 +6,7 @@ import { fromPaise, go, FLAG_TEXT, nm, photoPath, q, rpc, rs, sb, shrinkImage, u
 import { send } from "../outbox";
 import { PlacePicker, usePlace } from "../common";
 import { readBill, warmUpReader } from "../reader";
-import { Btn, CameraBtn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Photos, Select, Sheet, TextIn, toast, Icon } from "../ui";
+import { Btn, CameraBtn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Photos, Select, Sheet, TextIn, toast, Icon, CheckHelp } from "../ui";
 
 export default function Receive({ billId }: { billId?: string }) {
   return billId ? <Tick billId={billId} /> : <Capture />;
@@ -153,7 +153,7 @@ function Tick({ billId }: { billId: string }) {
       <p className="muted">{bill.locations?.name} · {t("Bill", "बिल", "பில்")} {bill.bill_no ?? "—"} · {bill.bill_date ?? ""} · {t("Total", "कुल", "மொத்தம்")} {rs(bill.printed_total_p)}</p>
       <Photos paths={bill.photos ?? []} />
       {flags.length > 0 && (
-        <ul className="flags">{flags.map((f) => <li key={f}><Chip tone="bad">!</Chip> {t(...(FLAG_TEXT[f] ?? [f]))}</li>)}</ul>
+        <ul className="flags">{flags.map((f) => <li key={f}><Chip tone="bad">!</Chip><div>{t(...(FLAG_TEXT[f] ?? [f]))}<CheckHelp code={f} /></div></li>)}</ul>
       )}
       {received ? (
         <div className="done">

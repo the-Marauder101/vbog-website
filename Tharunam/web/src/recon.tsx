@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMasters } from "./data";
 import { addDays, businessDate, day, FLAG_TEXT, isBoss, q, qty, rpc, rs, rs0, sb, useLoad, useMe, useT, when, type Row } from "./lib";
-import { Btn, Chip, Choice, Err, Field, Loading, NumIn, Select, Sheet, TextIn, toast, type Tone, Icon } from "./ui";
+import { Btn, Chip, Choice, Err, Field, Loading, NumIn, Select, Sheet, TextIn, toast, type Tone, Icon, CheckHelp } from "./ui";
 
 export const STAGE: Record<string, { label: string; tone: Tone }> = {
   to_receive: { label: "Shop to tick what came", tone: "wait" },
@@ -220,6 +220,7 @@ function IssueCard({ issue: i, bill, lines, canAct, onDone }: { issue: Row; bill
         {i.amount_p > 0 && <strong>{rs(i.amount_p)} {t("at stake")}</strong>}
       </p>
       <p className="muted small">{nextStep(i)}</p>
+      <CheckHelp code={i.code} />
       {canAct && (
         <div className="issue-btns">
           {i.side === "vendor" ? (

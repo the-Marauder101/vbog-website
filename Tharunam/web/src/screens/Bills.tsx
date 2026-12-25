@@ -4,7 +4,7 @@ import { useMasters } from "../data";
 import { csv, day, download, FLAG_TEXT, fromPaise, go, isBoss, nm, q, rpc, rs, sb, toPaise, useLang, useLoad, useMe, useT, type Row } from "../lib";
 import { readBill } from "../reader";
 import { SettlePanel } from "../recon";
-import { Btn, Chip, Err, Field, ItemPicker, KV, Loading, NumIn, Page, Photos, Select, Sheet, Table, Tabs, TextIn, toast, Icon } from "../ui";
+import { Btn, Chip, Err, Field, ItemPicker, KV, Loading, NumIn, Page, Photos, Select, Sheet, Table, Tabs, TextIn, toast, Icon, CheckHelp, CheckTip } from "../ui";
 
 export default function Bills() {
   const t = useT();
@@ -45,7 +45,7 @@ export default function Bills() {
           { k: "bill_no", h: t("No") },
           { k: "location_id", h: t("Shop"), f: (v) => m.byId.get(String(v))?.name ?? <Chip tone="bad">?</Chip> },
           { k: "printed_total_p", h: t("Total"), cls: "n", f: (v) => rs(v) },
-          { k: "flags", h: t("Checks"), f: (v) => ((v as string[]) ?? []).length ? <span className="flagchips">{(v as string[]).map((f) => <Chip key={f} tone="bad">{f.replace(/_/g, " ").toLowerCase()}</Chip>)}</span> : <Chip tone="ok">ok</Chip> },
+          { k: "flags", h: t("Checks"), f: (v) => ((v as string[]) ?? []).length ? <span className="flagchips">{(v as string[]).map((f) => <CheckTip key={f} code={f} />)}</span> : <Chip tone="ok">ok</Chip> },
           { k: "status", h: t("Status") },
         ]} />
       )}
@@ -132,7 +132,7 @@ export function BillEdit({ id }: { id?: string }) {
         <div>
           {(b.status === "history" || b.status === "void") && (b.flags ?? []).length > 0 && (
             <ul className="flags">
-              {(b.flags as string[]).map((f) => <li key={f}><Chip tone="bad">!</Chip> {t(...(FLAG_TEXT[f] ?? [f]))}{detail(b.flag_detail, f, b.extract_raw)}</li>)}
+              {(b.flags as string[]).map((f) => <li key={f}><Chip tone="bad">!</Chip><div>{t(...(FLAG_TEXT[f] ?? [f]))}{detail(b.flag_detail, f, b.extract_raw)}<CheckHelp code={f} /></div></li>)}
             </ul>
           )}
           <div className="form-grid">
@@ -168,7 +168,7 @@ export function BillEdit({ id }: { id?: string }) {
                   <td>
                     <button type="button" className="link" onClick={() => setPickFor(l._key)}>{it ? nm(lang, it) : <span className="bad">{l.item_text || t("choose")} ?</span>}</button>
                     {it && l.item_text && it.name !== l.item_text && <small className="muted"> “{l.item_text}”</small>}
-                    {(l.flags ?? []).map((f: string) => <Chip key={f} tone="bad">{f.replace(/_/g, " ").toLowerCase()}</Chip>)}
+                    {(l.flags ?? []).map((f: string) => <CheckTip key={f} code={f} />)}
                   </td>
                   <td><input className="w5" value={l.unit ?? ""} onChange={(e) => setL(l._key, { unit: e.target.value })} aria-label={t("Unit")} /></td>
                   <td className="n"><input className="w6" inputMode="decimal" value={l.qty ?? ""} onChange={(e) => setL(l._key, { qty: e.target.value })} aria-label={t("Qty")} /></td>

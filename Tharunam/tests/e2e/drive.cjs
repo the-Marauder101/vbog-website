@@ -144,12 +144,61 @@ const visit = async (page, hash, name) => { await page.goto(`${APP}#/${hash}`); 
   // ---------- reconcile: the delivery the shop just ticked ----------
   for (const x of ["settle", "waiting", "ready", "shop", "done"]) await visit(p, `reconcile/${x}`, `owner-reconcile-${x}`);
   await visit(p, "bills", "owner-bills-search");
+  {
+    const chip = p.locator(".tip-btn").first();
+    if (await chip.count()) {
+      const before = p.url();
+      await chip.click();
+      const tip = p.locator(".tip");
+      (await tip.isVisible()) && /\w{20,}|\s\w+\s\w+\s\w+/.test(await tip.innerText()) && p.url() === before
+        ? ok("bills: tapping a check chip explains it, without opening the bill") : bad("bills: check chip shows no explanation");
+      await p.waitForTimeout(400);
+      (await tip.isVisible()) ? ok("bills: the explanation stays open after the table settles") : bad("bills: the explanation closed by itself");
+      await p.screenshot({ path: path.join(OUT, "owner-bills-tip.png") });
+      await p.keyboard.press("Escape");
+      (await tip.count()) === 0 ? ok("bills: the explanation closes") : bad("bills: explanation stays open");
+    }
+  }
   await p.getByRole("searchbox", { name: "Bill no" }).fill("90101");
   await p.locator("tr.link").first().click();
   await p.locator(".settle .steps").waitFor({ timeout: 10000 }).then(() => ok("bill: shows where it stands (ticked, settled, reconciled)"), () => bad("bill: no progress steps"));
   await check(p, "owner-bill-settle");
   const steps = await p.locator(".settle .steps li.done").count();
   steps >= 1 ? ok("bill: the shop's tick shows as done") : bad("bill: the shop tick is not shown as done");
+  // ---------- what to check, and the photo viewer ----------
+  {
+    const help = p.locator(".issue .help-toggle").first();
+    if (await help.count()) {
+      await help.click();
+      (await p.locator(".issue .help-text").first().isVisible()) && (await p.locator(".issue .help-text").first().innerText()).length > 40
+        ? ok("checks: 'What to check' opens the steps") : bad("checks: 'What to check' shows nothing");
+      await p.locator(".issue").first().screenshot({ path: path.join(OUT, "owner-check-help.png") });
+      await help.click();
+    } else bad("checks: no 'What to check' on the issue cards");
+    const photo = p.locator(".photos button").first();
+    await photo.scrollIntoViewIfNeeded(); await photo.click();
+    const viewer = p.locator(".viewer");
+    await viewer.waitFor({ timeout: 5000 });
+    const v = await p.evaluate(() => {
+      const r = document.querySelector(".viewer").getBoundingClientRect();
+      const bg = getComputedStyle(document.querySelector(".viewer")).backgroundColor;
+      const hit = document.elementFromPoint(innerWidth / 2, innerHeight - 30)?.closest(".viewer") != null
+        && document.elementFromPoint(20, 20)?.closest(".viewer") != null;
+      return { full: r.width >= innerWidth && r.height >= innerHeight, solid: !/rgba\(.*, 0\.\d+\)/.test(bg), parent: document.querySelector(".viewer").parentElement.tagName,
+        top: getComputedStyle(document.querySelector(".top")).visibility, hit };
+    });
+    v.full && v.solid && v.parent === "BODY" && v.hit && v.top === "hidden"
+      ? ok("photo: opens full screen on a solid background, nothing from the page shows through") : bad(`photo viewer: ${JSON.stringify(v)}`);
+    await p.screenshot({ path: path.join(OUT, "owner-photo-viewer.png") });
+    await viewer.getByRole("button", { name: "Zoom in" }).click(); await p.waitForTimeout(250);
+    const scale = await p.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".viewer-stage img")).transform).a);
+    scale > 1.2 ? ok("photo: zooms in with the button") : bad(`photo: zoom button did nothing (scale ${scale})`);
+    await viewer.getByRole("button", { name: "Turn" }).click(); await p.waitForTimeout(250);
+    await p.screenshot({ path: path.join(OUT, "owner-photo-zoomed.png") });
+    await viewer.getByRole("button", { name: "Close" }).click();
+    (await viewer.count()) === 0 && (await p.evaluate(() => !document.body.classList.contains("viewing") && getComputedStyle(document.querySelector(".top")).visibility === "visible"))
+      ? ok("photo: closes and the page comes back") : bad("photo: viewer did not close cleanly");
+  }
   const vendorIssue = p.locator(".issue.vendor").first();
   if (await vendorIssue.count()) {
     await vendorIssue.getByRole("button", { name: /Ask vendor/ }).click();
