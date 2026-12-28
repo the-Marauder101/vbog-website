@@ -27,11 +27,35 @@ test("running balance ends at the balance owed, and skips cancelled rows", () =>
   assert.equal(led[0].balance, 600000);
   assert.equal(led.find((r) => r.id === "104")!.balance, led.find((r) => r.id === "102")!.balance);
 });
+const line = (amount: number) => ({ name: "x", qty: 1, unit: "", rate: amount, amount });
+const fresh = { id: "new", vendor: " TILES", bill_no: "No. 101", bill_date: "2026-01-01", total_p: 1, lines: [], marks: [] as string[] };
+const twins = (more: object, data = d, waiting = [] as Parameters<typeof duplicatesOf>[3]) => duplicatesOf(data, { ...fresh, ...more }, (a, b) => a === b, waiting).map((x) => x.id);
 test("spots the same bill entered twice", () => {
-  const b = { id: "new", vendorName: " TILES", bill_no: "No. 101", bill_date: "2026-01-01", total_p: 1 };
-  assert.equal(duplicatesOf(d, { ...b, bill_no: "0101" }).length, 1);
-  assert.equal(duplicatesOf(d, { ...b, bill_no: "", bill_date: "2026-12-02", total_p: 300000 }).length, 1);
-  assert.equal(duplicatesOf(d, { ...b, bill_no: "104" }).length, 0);
+  assert.deepEqual(twins({ bill_no: "0101" }), ["101"]);
+  assert.deepEqual(twins({ bill_no: "", bill_date: "2026-12-02", total_p: 300000 }), ["102"]);
+  assert.deepEqual(twins({ bill_no: "104" }), [], "a cancelled bill can be entered again");
+  assert.deepEqual(twins({ id: "101", bill_no: "101" }), [], "a bill is not its own twin");
+});
+test("spots it when the vendor's name was read differently", () => {
+  assert.deepEqual(twins({ vendor: "Tlles", bill_no: "101", total_p: 500000 }), ["101"]);
+  assert.deepEqual(twins({ vendor: "Other shop", bill_no: "101", total_p: 1200 }), [], "two shops may both have a bill 101");
+  const e = { ...d, bills: [bill("9", "A", "T", "2026-12-05", 900, { lines: [line(400), line(500)] })] };
+  const same = { vendor: "Tlles", bill_no: "", bill_date: "2026-12-05", total_p: 90000 };
+  assert.deepEqual(twins({ ...same, lines: [line(500), line(400)] }, e), ["9"]);
+  assert.deepEqual(twins({ ...same, lines: [line(300), line(600)] }, e), []);
+  assert.deepEqual(twins({ ...same, lines: [line(900)] }, e), [], "a round amount on one day is not enough");
+});
+test("spots the same picture", () => {
+  const e = { ...d, bills: [bill("7", "A", "T", "2026-12-05", 900, { marks: ["m"] })] };
+  const other = { vendor: "Someone", bill_no: "", total_p: 0, marks: ["m"] };
+  assert.deepEqual(twins(other, e), ["7"]);
+  assert.deepEqual(twins({ ...other, marks: ["n"] }, e), []);
+  assert.deepEqual(twins({ ...other, bill_no: "8", total_p: 5000 }, e), [], "alike as pictures, but number and amount both differ");
+});
+test("spots a bill still waiting for signal, once", () => {
+  const w = { ...fresh, id: "w", vendor_name: "New shop", bill_no: "55", site_id: "A" };
+  assert.deepEqual(twins({ vendor: "new shop", bill_no: "55" }, d, [w]), ["w"]);
+  assert.deepEqual(twins({ bill_no: "101" }, d, [{ ...w, id: "101", vendor_name: "Tiles", bill_no: "101" }]), ["101"]);
 });
 test("amounts in words", () => {
   assert.equal(inWords(12345050), "One Lakh Twenty Three Thousand Four Hundred Fifty Rupees and Fifty Paise Only");

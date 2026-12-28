@@ -26,6 +26,9 @@ select save_bill('{"id":"20000000-0000-0000-0000-000000000002","site_id":"100000
 select pg_temp.eq('two bills, one vendor', (select count(*) || '/' || count(distinct vendor_id) from bills), '2/1');
 select pg_temp.eq('paid bill made a voucher', (select fy || '/' || no || ' ' || amount_p || ' ' || purpose from vouchers), '2026-27/1 300000 Bill 12');
 select save_bill('{"id":"20000000-0000-0000-0000-000000000002","site_id":"10000000-0000-0000-0000-000000000001","vendor_name":"Tile House","bill_no":"12","bill_date":"2026-12-21","total_p":310000,"paid_mode":"upi"}');
+select save_bill('{"id":"20000000-0000-0000-0000-000000000001","site_id":"10000000-0000-0000-0000-000000000001","vendor_name":"Tile House","bill_no":"11","bill_date":"2026-12-20","total_p":500000,"marks":["m1","m2"]}');
+select save_bill('{"id":"20000000-0000-0000-0000-000000000001","site_id":"10000000-0000-0000-0000-000000000001","vendor_name":"Tile House","bill_no":"11","bill_date":"2026-12-20","total_p":500000}');
+select pg_temp.eq('photo marks are kept by a save that does not send them', (select marks::text from bills where bill_no = '11'), '{m1,m2}');
 select pg_temp.eq('voucher follows its bill', (select no || ' ' || amount_p || ' ' || mode || ' ' || right(site_id::text, 1) from vouchers), '1 310000 upi 1');
 select save_bill('{"id":"20000000-0000-0000-0000-000000000002","site_id":"10000000-0000-0000-0000-000000000001","vendor_name":"Tile House","bill_no":"12","bill_date":"2026-12-21","total_p":310000}');
 select pg_temp.eq('not paid after all', (select cancel_reason from vouchers), 'Bill changed to not paid');

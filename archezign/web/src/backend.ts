@@ -6,7 +6,7 @@ import { sampleBackend } from "./sample";
 
 export type BillIn = {
   id: string; site_id: string; vendor_name: string; gstin: string; bill_no: string; bill_date: string; total_p: number;
-  lines: Line[]; note: string; photos: string[]; reading?: unknown; paid_mode: Mode | "";
+  lines: Line[]; note: string; photos: string[]; marks: string[]; reading?: unknown; paid_mode: Mode | "";
 };
 export type VoucherIn = { id: string; voucher_date: string; site_id: string | null; is_vendor: boolean; paid_to: string; purpose: string; mode: Mode; amount_p: number; photos: string[] };
 export type NewPhotos = { path: string; blob: Blob }[];

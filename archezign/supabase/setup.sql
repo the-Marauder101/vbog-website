@@ -34,6 +34,7 @@ create table bills (
   lines jsonb not null default '[]',           -- [{name, qty, unit, rate, amount}] in rupees, as on the paper
   note text not null default '',
   photos text[] not null default '{}',
+  marks text[] not null default '{}',          -- fingerprints of the photos, to notice the same one again (web/src/marks.ts)
   reading jsonb,                               -- what the reader saw before anyone corrected it
   created_by uuid not null references members (id), created_at timestamptz not null default now(),
   updated_by uuid references members (id), updated_at timestamptz,
@@ -131,11 +132,13 @@ begin
   v_vendor := find_vendor(p ->> 'vendor_name', p ->> 'gstin');
   select * into o from bills where id = b_id for update;
   if o.cancelled_at is not null then raise exception 'This bill was cancelled'; end if;
-  insert into bills (id, site_id, vendor_id, bill_no, bill_date, total_p, lines, note, photos, reading, created_by)
+  insert into bills (id, site_id, vendor_id, bill_no, bill_date, total_p, lines, note, photos, marks, reading, created_by)
   values (b_id, (p ->> 'site_id')::uuid, v_vendor, coalesce(trim(p ->> 'bill_no'), ''), d, (p ->> 'total_p')::bigint, coalesce(p -> 'lines', '[]'),
-    coalesce(p ->> 'note', ''), array(select jsonb_array_elements_text(coalesce(p -> 'photos', '[]'))), p -> 'reading', auth.uid())
+    coalesce(p ->> 'note', ''), array(select jsonb_array_elements_text(coalesce(p -> 'photos', '[]'))),
+    array(select jsonb_array_elements_text(coalesce(p -> 'marks', '[]'))), p -> 'reading', auth.uid())
   on conflict (id) do update set site_id = excluded.site_id, vendor_id = excluded.vendor_id, bill_no = excluded.bill_no, bill_date = excluded.bill_date,
-    total_p = excluded.total_p, lines = excluded.lines, note = excluded.note, photos = excluded.photos, updated_by = auth.uid(), updated_at = now();
+    total_p = excluded.total_p, lines = excluded.lines, note = excluded.note, photos = excluded.photos,
+    marks = case when p ? 'marks' then excluded.marks else bills.marks end, updated_by = auth.uid(), updated_at = now();
 
   select * into v from vouchers where bill_id = b_id;
   if m is not null and v.id is null then

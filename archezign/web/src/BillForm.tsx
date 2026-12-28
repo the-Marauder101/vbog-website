@@ -1,9 +1,10 @@
 // A new bill: which site, then check what was read, then save. Also edits a saved bill.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { backend, type BillIn } from "./backend";
 import { useApp } from "./App";
 import { duplicatesOf, type Bill, type Line, type Mode } from "./ledger";
 import { day, digits, go, rs, shrink, today, toPaise } from "./lib";
+import { markOf, samePicture } from "./marks";
 import { readBill, type Reading } from "./reader";
 import { Btn, Err, Field, Icon, NameIn, Page, PhotoButtons, Photos, Seg } from "./ui";
 
@@ -35,7 +36,7 @@ export function SitePicker({ value, onPick }: { value: string; onPick: (id: stri
 }
 
 export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: File[]; onDone?: () => void }) {
-  const { data, reload, say, startBill } = useApp();
+  const { data, waiting, reload, say, startBill } = useApp();
   const paidNow = bill && data.vouchers.find((v) => v.bill_id === bill.id && !v.cancelled_at);
   const id = useRef(bill?.id ?? crypto.randomUUID());
   const [step, setStep] = useState<"site" | "check" | "done">(bill ? "check" : "site");
@@ -45,11 +46,11 @@ export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: Fi
   });
   const touched = useRef(new Set<keyof Form>());
   const set = (p: Partial<Form>) => { (Object.keys(p) as (keyof Form)[]).forEach((k) => touched.current.add(k)); setF((x) => ({ ...x, ...p })); };
-  const [blobs, setBlobs] = useState<Blob[]>([]);
+  const [blobs, setBlobs] = useState<Blob[]>([]), [marks, setMarks] = useState<string[]>([]);
   const [read, setRead] = useState<Reading | null>(null);
   const [reading, setReading] = useState<"" | "busy" | "failed" | "pdf">("");
   const [showItems, setShowItems] = useState(false);
-  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const [sure, setSure] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [queued, setQueued] = useState(false);
   const turn = useRef(0);
 
@@ -58,11 +59,14 @@ export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: Fi
     const all = [...have, ...await Promise.all(more.map((x) => shrink(x)))];
     setBlobs(all);
     const images = all.filter((b) => b.type.startsWith("image/"));
-    if (!images.length) return setReading(all.length ? "pdf" : "");
-    setReading("busy");
+    setReading(images.length ? "busy" : all.length ? "pdf" : "");
+    const now = await Promise.all(all.map(markOf));
+    if (mine !== turn.current) return;             // another page was added meanwhile
+    setMarks(now);
+    if (!images.length) return;
     try {
       const r = await readBill(images, data.vendors, data.sites.map((s) => s.name), today());
-      if (mine !== turn.current) return;           // another page was added meanwhile
+      if (mine !== turn.current) return;
       setRead(r); setReading("");
       const got: Partial<Form> = { vendor: r.vendor, gstin: r.gstin, bill_no: r.billNo, date: r.date, total: r.total ? String(r.total) : "", lines: r.lines.map(toText) };
       for (const k of touched.current) delete got[k];
@@ -72,7 +76,9 @@ export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: Fi
   useEffect(() => { if (files.length) add(files, []); }, []);
 
   const total_p = toPaise(f.total);
-  const twins = f.vendor && total_p ? duplicatesOf(data, { id: id.current, vendorName: f.vendor, bill_no: f.bill_no, bill_date: f.date, total_p }) : [];
+  const lines = f.lines.filter((l) => l.name.trim() || l.amount).map((l) => ({ name: l.name.trim(), qty: num(l.qty), unit: l.unit, rate: num(l.rate), amount: num(l.amount) }));
+  const queuedBills = useMemo(() => waiting.filter((j) => j.fn === "save_bill").map((j) => j.args.p as BillIn), [waiting]);
+  const twin = duplicatesOf(data, { id: id.current, vendor: f.vendor, bill_no: f.bill_no, bill_date: f.date, total_p, lines, marks }, samePicture, queuedBills)[0];
   const site = data.sites.find((s) => s.id === f.site_id)?.name ?? "";
   const missing = !f.vendor.trim() ? "the vendor" : !total_p ? "the total" : !f.date ? "the bill date" : !f.site_id ? "the site" : "";
   const items = f.lines.reduce((s, l) => s + (num(l.amount) ?? 0), 0);
@@ -83,8 +89,7 @@ export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: Fi
       const names = blobs.map((b, i) => `${id.current}/${Date.now()}-${i}.${b.type === "application/pdf" ? "pdf" : (b.type.split("/")[1] || "jpeg").replace("jpeg", "jpg")}`);
       const p: BillIn = {
         id: id.current, site_id: f.site_id, vendor_name: f.vendor.trim(), gstin: f.gstin, bill_no: f.bill_no.trim(), bill_date: f.date, total_p, paid_mode: f.paid, note: f.note.trim(),
-        lines: f.lines.filter((l) => l.name.trim() || l.amount).map((l) => ({ name: l.name.trim(), qty: num(l.qty), unit: l.unit, rate: num(l.rate), amount: num(l.amount) })),
-        photos: [...(bill?.photos ?? []), ...names], ...(read ? { reading: read } : {}),
+        lines, photos: [...(bill?.photos ?? []), ...names], marks: [...(bill?.marks ?? []), ...(await Promise.all(blobs.map(markOf))).filter(Boolean)], ...(read ? { reading: read } : {}),
       };
       const r = await backend.saveBill(p, blobs.map((blob, i) => ({ path: names[i], blob })));
       try { localStorage.setItem(LAST, f.site_id); } catch { /* only a convenience */ }
@@ -123,7 +128,7 @@ export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: Fi
     <Page title={bill ? "Edit bill" : "Check the bill"} back={bill ? undefined : ""}>
       <div className="two">
         <div>
-          <Photos blobs={blobs} paths={bill?.photos} onRemove={(i) => { const left = blobs.filter((_, j) => j !== i); setBlobs(left); }} />
+          <Photos blobs={blobs} paths={bill?.photos} onRemove={(i) => { const left = blobs.filter((_, j) => j !== i); setBlobs(left); setMarks(marks.filter((_, j) => j !== i)); }} />
           {reading === "busy" && <p className="reading"><i />Reading the bill. The first time on a phone takes a minute or two.</p>}
           {reading === "failed" && <p className="hint">The photo could not be read. Fill in the four boxes from the bill; the photo is still saved.</p>}
           {reading === "pdf" && <p className="hint">PDF bills are saved but not read yet. Fill in the four boxes.</p>}
@@ -133,10 +138,10 @@ export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: Fi
           <Field label="Vendor" warn={check("vendor", !!f.vendor)} hint={read && !touched.current.has("vendor") && f.vendor ? (read.knownVendor ? "Already in your vendor list" : "New vendor. Check the spelling, it becomes the ledger name.") : ""}>
             <NameIn id="vendor" value={f.vendor} onChange={(vendor) => set({ vendor })} names={data.vendors.map((v) => v.name)} /></Field>
           <Field label="Total to pay (₹)" warn={check("total", !!f.total) || (read && !read.addsUp && !touched.current.has("total") && "Not sure of this one. Compare it with the photo.")} hint={read?.addsUp && !touched.current.has("total") && "Matches the items on the bill"}>
-            <input id="total" className="money" inputMode="decimal" value={f.total} onChange={(e) => { set({ total: digits(e.target.value) }); setSure(false); }} /></Field>
+            <input id="total" className="money" inputMode="decimal" value={f.total} onChange={(e) => { set({ total: digits(e.target.value) }); setSure(""); }} /></Field>
           <div className="cols">
-            <Field label="Bill number" warn={check("bill_no", !!f.bill_no) && "Not read. Leave empty if there is none."}><input id="bill-no" value={f.bill_no} onChange={(e) => { set({ bill_no: e.target.value }); setSure(false); }} /></Field>
-            <Field label="Bill date" warn={check("date", !!f.date)}><input id="bill-date" type="date" max={today()} value={f.date} onChange={(e) => { set({ date: e.target.value }); setSure(false); }} /></Field>
+            <Field label="Bill number" warn={check("bill_no", !!f.bill_no) && "Not read. Leave empty if there is none."}><input id="bill-no" value={f.bill_no} onChange={(e) => { set({ bill_no: e.target.value }); setSure(""); }} /></Field>
+            <Field label="Bill date" warn={check("date", !!f.date)}><input id="bill-date" type="date" max={today()} value={f.date} onChange={(e) => { set({ date: e.target.value }); setSure(""); }} /></Field>
           </div>
           <Field label="Site"><select id="site" value={f.site_id} onChange={(e) => set({ site_id: e.target.value })}>{data.sites.filter((s) => s.active || s.id === f.site_id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
           <Seg label="Paid already?" value={f.paid} options={[["", "Not yet"], ["cash", "Cash"], ["upi", "UPI"], ["bank", "Bank"]]} onChange={(paid) => set({ paid })} />
@@ -159,11 +164,13 @@ export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: Fi
           </div>}
           <Field label="Note (optional)"><input id="note" value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field>
 
-          {twins.length > 0 && <div className="twin"><p><Icon name="warning" /><span>This looks like a bill you already saved: {twins[0].bill_no ? `number ${twins[0].bill_no}, ` : ""}{day(twins[0].bill_date)}, {rs(twins[0].total_p)}, {data.sites.find((s) => s.id === twins[0].site_id)?.name}.</span></p>
-            <label><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} /> It is a different bill</label></div>}
+          {twin && reading !== "busy" && <div className="twin" role="alert"><p><Icon name="warning" /><span>{twin.samePhoto ? "This photo looks the same as one already saved" : "This looks like a bill you already saved"}: {twin.vendor}, {twin.bill_no ? `number ${twin.bill_no}, ` : ""}{day(twin.bill_date)}, {rs(twin.total_p)}, {data.sites.find((s) => s.id === twin.site_id)?.name}.</span></p>
+            {twin.photos.length > 0 && <><small>The saved bill. Tap to compare.</small><Photos paths={twin.photos} /></>}
+            <label><input type="checkbox" checked={sure === twin.id} onChange={(e) => setSure(e.target.checked ? twin.id : "")} /> It is a different bill, save it too</label>
+            {!bill && <Btn onClick={() => go("home")}>Same bill, don't save</Btn>}</div>}
           <Err>{error}</Err>
           <div className="save">
-            <Btn kind="main" className="wide" disabled={busy || !!missing || (twins.length > 0 && !sure) || reading === "busy"} onClick={save}>{busy ? "Saving…" : reading === "busy" ? "Reading the bill…" : missing ? `Fill in ${missing}` : bill ? "Save changes" : `Save to ${site}`}</Btn>
+            <Btn kind="main" className="wide" disabled={busy || !!missing || (!!twin && sure !== twin.id) || reading === "busy"} onClick={save}>{busy ? "Saving…" : reading === "busy" ? "Reading the bill…" : missing ? `Fill in ${missing}` : bill ? "Save changes" : `Save to ${site}`}</Btn>
             {reading === "busy" && <Btn kind="quiet" className="wide" onClick={() => { turn.current++; setReading(""); }}>Don't wait, I'll type it</Btn>}
             {bill && <Btn kind="quiet" className="wide" onClick={onDone}>Leave as it was</Btn>}
           </div>

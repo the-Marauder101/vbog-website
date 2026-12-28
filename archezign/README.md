@@ -8,6 +8,8 @@ This repository is public: no site or vendor names, amounts, bills, logins or se
 - `supabase/setup.sql`: the whole database. One bill or voucher is one row; `web/src/ledger.ts` holds the ledger rules and reads both ledgers from those rows.
 - `web/src/reader/`: reads photos on the phone itself (PP-OCRv6 via PaddleOCR.js; free, no photo is sent to a reading service; about 65 MB downloaded once per phone).
   `parse.js` reads tables, `shop.js` finds the shop's name, GST number and total with no vendor list.
+- Same bill twice: `ledger.ts` (`duplicatesOf`) compares vendor, number, date, amount and items with every saved bill, and `web/src/marks.ts` compares a small
+  fingerprint of the photo (plain arithmetic, no AI). It warns and shows the saved photo; the person decides.
 - `web/src/outbox.ts`: saves made without signal wait on the phone and go by themselves.
 - With an empty `config.js` the app runs on made-up entries (`sample.ts`), which is the preview.
 

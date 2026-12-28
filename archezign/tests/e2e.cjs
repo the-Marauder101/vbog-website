@@ -32,9 +32,9 @@ const APP = "http://127.0.0.1:54321/", OUT = process.env.OUT, PHOTO = process.ar
   await p.click(".rows a >> nth=0"); await p.waitForSelector(".photos img"); await shot(p, "6-bill"); step("photo read, saved, on the site ledger, photo kept");
 
   await p.goto(`${APP}#home`); await p.setInputFiles("[data-testid=files]", PHOTO); await p.click(".pick >> text=Site Two");
-  await p.waitForSelector(".twin", { timeout: 60000 }); assert.ok(await p.isDisabled(".save .main")); await shot(p, "7-duplicate"); step("the same bill again is stopped");
+  await p.waitForSelector(".twin", { timeout: 60000 }); assert.match(await p.innerText(".twin"), /photo looks the same.*0912.*Site One/s); await p.waitForSelector(".twin .photos img"); assert.ok(await p.isDisabled(".save .main")); await shot(p, "7-duplicate"); step("the same bill again is stopped");
   await p.fill("#bill-no", "OTHER-9"); await p.fill("#total", "10000"); await p.click("text=UPI"); await p.waitForTimeout(100);
-  if (await p.isVisible(".twin")) await p.check(".twin input");
+  assert.ok(!(await p.isVisible(".twin")), "another number and another amount make it another bill");
   await p.click(".save .main"); await p.waitForSelector("text=Added to both ledgers");
   await p.click(".rows a >> nth=1"); assert.equal(await due(p), "₹41,890"); assert.equal(await p.locator(".split li").count(), 2); await shot(p, "8-vendor-ledger"); step("vendor ledger covers both sites; the paid one leaves nothing owing");
 

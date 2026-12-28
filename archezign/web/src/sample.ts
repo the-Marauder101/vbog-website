@@ -66,7 +66,7 @@ export function sampleBackend(): Backend {
   const site = (name: string) => { const id = crypto.randomUUID(); d.sites.push({ id, name, active: true }); return id; };
   const [a, c, e, g] = ["Sample site: Gangapur Road flat", "Sample site: College Road villa", "Sample site: Indira Nagar home", "Office and general"].map(site);
   const bill = (n: number, site_id: string, vendor_name: string, bill_no: string, rupees: number, paid_mode: "" | "cash" | "upi" | "bank", lines: [string, number, string, number][]) =>
-    b.saveBill({ id: crypto.randomUUID(), site_id, vendor_name, gstin: "", bill_no, bill_date: ago(n), total_p: rupees * 100, note: "", photos: [], paid_mode,
+    b.saveBill({ id: crypto.randomUUID(), site_id, vendor_name, gstin: "", bill_no, bill_date: ago(n), total_p: rupees * 100, note: "", photos: [], marks: [], paid_mode,
       lines: lines.map(([name, qty, unit, rate]) => ({ name, qty, unit, rate, amount: qty * rate })) }, []);
   const voucher = (n: number, site_id: string | null, paid_to: string, is_vendor: boolean, purpose: string, mode: "cash" | "upi" | "bank", rupees: number) =>
     b.saveVoucher({ id: crypto.randomUUID(), voucher_date: ago(n), site_id, paid_to, is_vendor, purpose, mode, amount_p: rupees * 100, photos: [] }, []);

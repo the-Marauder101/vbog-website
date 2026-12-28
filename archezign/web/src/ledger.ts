@@ -6,7 +6,7 @@ export type Vendor = { id: string; name: string; phone: string; gstin: string; o
 export type Line = { name: string; qty: number | null; unit: string; rate: number | null; amount: number | null };
 export type Mode = "cash" | "upi" | "bank";
 type Made = { created_by: string; created_at: string; cancelled_at: string | null; cancel_reason: string | null };
-export type Bill = Made & { id: string; site_id: string; vendor_id: string; bill_no: string; bill_date: string; total_p: number; lines: Line[]; note: string; photos: string[] };
+export type Bill = Made & { id: string; site_id: string; vendor_id: string; bill_no: string; bill_date: string; total_p: number; lines: Line[]; note: string; photos: string[]; marks?: string[] };
 export type Voucher = Made & {
   id: string; fy: string; no: number; voucher_date: string; site_id: string | null; vendor_id: string | null; bill_id: string | null;
   paid_to: string; purpose: string; mode: Mode; amount_p: number; photos: string[];
@@ -50,13 +50,30 @@ export function withBalance(rows: Entry[], opening = 0): (Entry & { balance: num
   return [...rows].reverse().map((r) => { if (!r.cancelled) balance += r.cost - r.paid; return { ...r, balance }; }).reverse();
 }
 
-/** Bills that look like this one: same vendor and number, or same vendor, day and amount. */
-export function duplicatesOf(d: Data, b: { id: string; vendorName: string; bill_no: string; bill_date: string; total_p: number }): Bill[] {
-  const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^0+/, "");
-  const vendor = d.vendors.find((v) => v.name.trim().toLowerCase() === b.vendorName.trim().toLowerCase());
-  if (!vendor) return [];
-  return d.bills.filter((x) => x.id !== b.id && !x.cancelled_at && x.vendor_id === vendor.id &&
-    ((key(b.bill_no) !== "" && key(x.bill_no) === key(b.bill_no)) || (x.bill_date === b.bill_date && x.total_p === b.total_p)));
+type Details = { id: string; vendor: string; bill_no: string; bill_date: string; total_p: number; lines: Line[]; marks: string[] };
+export type Twin = Details & { site_id: string; photos: string[]; samePhoto: boolean };
+type WaitingBill = Omit<Details, "vendor"> & { vendor_name: string; site_id: string };
+
+/** Bills already saved, or waiting on this phone, that look like this one:
+ *  the same picture; or the same vendor with the same number, or the same day and amount;
+ *  or, when the vendor's name was read or typed differently, the same amount with the same number, or the same day and items.
+ *  The same vendor's computer-made bills look alike as pictures, so a picture does not count when both the number and the amount differ. */
+export function duplicatesOf(d: Data, b: Details, samePicture: (a: string, b: string) => boolean, waiting: WaitingBill[] = []): Twin[] {
+  const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/^0+/, "");
+  const items = (l: Line[]) => l.map((x) => x.amount ?? 0).filter((n) => n > 0).sort((x, y) => x - y).join();
+  const names = new Map(d.vendors.map((v) => [v.id, v.name]));
+  const saved = d.bills.filter((x) => !x.cancelled_at).map((x) => ({ ...x, vendor: names.get(x.vendor_id) ?? "", marks: x.marks ?? [] }));
+  const queued = waiting.filter((w) => !d.bills.some((x) => x.id === w.id)).map((w) => ({ ...w, vendor: w.vendor_name, marks: w.marks ?? [], photos: [] }));
+  const no = key(b.bill_no), vendor = key(b.vendor), own = items(b.lines);
+  const found = [...saved, ...queued].filter((x) => x.id !== b.id).flatMap((x): (Twin & { sameDetails: boolean })[] => {
+    const sameNo = no !== "" && key(x.bill_no) === no, sameTotal = b.total_p > 0 && x.total_p === b.total_p, sameDay = x.bill_date === b.bill_date;
+    const sameDetails = vendor !== "" && key(x.vendor) === vendor ? sameNo || (sameDay && sameTotal)
+      : sameTotal && (sameNo || (sameDay && own.includes(",") && items(x.lines) === own));
+    const other = no !== "" && key(x.bill_no) !== "" && !sameNo && b.total_p > 0 && !sameTotal;
+    const samePhoto = !other && b.marks.some((m) => x.marks.some((n) => samePicture(m, n)));
+    return sameDetails || samePhoto ? [{ ...x, samePhoto, sameDetails }] : [];
+  });
+  return found.sort((x, y) => Number(y.sameDetails) + Number(y.samePhoto) - Number(x.sameDetails) - Number(x.samePhoto));
 }
 
 const ONES = "Zero One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen".split(" ");
