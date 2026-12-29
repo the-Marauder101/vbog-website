@@ -365,6 +365,40 @@ async function expectToast(substr) {
     await page.locator(".task-card", { hasText: "Overdue e2e task (edited)" }).waitFor({ timeout: 5000 });
   });
 
+  await step("Notes: unsaved text survives Escape, an outside click and a refresh", async () => {
+    const card = page.locator(".task-card", { hasText: "Overdue e2e task (edited)" });
+    await card.click();
+    await page.locator("#task-modal.open").waitFor({ timeout: 8000 });
+    const before = await page.inputValue("#t-notes");
+    await page.fill("#t-notes", before + "\nunsaved line");
+    await page.keyboard.press("Escape");
+    await page.mouse.click(5, 400);
+    if (!(await page.locator("#task-modal.open").count())) throw new Error("edited card was closed");
+    await page.reload();
+    await card.click();
+    await page.locator("#t-draft").waitFor({ timeout: 8000 });
+    if (!(await page.inputValue("#t-notes")).endsWith("unsaved line")) throw new Error("draft not restored");
+    await page.click("#task-cancel");
+  });
+
+  await step("Notes: saving from an out-of-date tab keeps the newer notes", async () => {
+    const card = page.locator(".task-card", { hasText: "Overdue e2e task (edited)" });
+    const id = await card.getAttribute("data-id");
+    const notesNow = async () => (await rest(`tasks?id=eq.${id}&select=notes`))[0].notes;
+    const orig = await notesNow();
+    await card.click();
+    await page.locator("#task-modal.open").waitFor({ timeout: 8000 });
+    await rest(`tasks?id=eq.${id}`, { method: "PATCH", body: { notes: orig + "\ncolleague" } });
+    await page.fill("#t-notes", orig + "\nmine");
+    await page.click("#task-save");
+    await expectToast("Someone else changed these notes");
+    if ((await notesNow()) !== orig + "\ncolleague") throw new Error("newer notes were overwritten");
+    await page.click("#task-save");
+    await page.locator("#task-modal.open").waitFor({ state: "hidden", timeout: 8000 });
+    const both = await notesNow();
+    if (!both.includes("colleague") || !both.includes("mine")) throw new Error(`lost a version: ${both}`);
+  });
+
   // ---------- AC-08 (simulated Zapier POST) ----------
   let projectId, depeshId, zapTaskId;
   await step("AC-08: Zapier-style REST POST creates task; teal dot + task_details view", async () => {

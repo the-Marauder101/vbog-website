@@ -189,6 +189,13 @@ an unknown status to its first column, inserts the task with `source: "api"`.
    be an inheriting sub-client — resolve through `UI.effectiveStatuses(project,
    parent)` (board.js does this once at load, so everything downstream —
    automations editor included — sees the resolved list).
+10. **Typed text on a card is never thrown away silently** (`js/board.js`, "Unsaved
+   work on a card"). Escape or an outside click used to close an edited card and drop
+   the notes, with no warning and nothing in History. Now `UI.closeGuards["task-modal"]`
+   refuses while there are unsaved changes, and title/notes/email are kept as a draft in
+   localStorage until Save or Cancel. A save sends **only the fields changed** and
+   re-reads the card first; if the notes moved on meanwhile it shows both versions
+   instead of overwriting. Don't go back to PATCHing the whole form.
 
 ## 6. The inbox — how to extend it
 
@@ -289,7 +296,7 @@ adding tests.** Highlights:
   earlier step in the same block already raised a similar toast: toast matching is
   case-insensitive substring, so a stale toast can satisfy the wait immediately.
 - Keep the suite green: every new feature ships with tests (see `test/README.md`
-  for the current expected pass count — **105** as of v23).
+  for the current expected pass count — **107** as of v27).
 
 ## 10. Hideable status columns (v18)
 

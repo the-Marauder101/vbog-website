@@ -55,6 +55,11 @@ const API = {
         "&order=due_date.asc.nullslast,created_at.asc,id.asc"
     );
   },
+  // One card as it is right now (undefined if it was deleted) — read before a
+  // save so an out-of-date tab can't write over someone else's newer notes.
+  getTask(id) {
+    return sbFetch(`tasks?id=eq.${id}&select=*`).then((r) => r[0]);
+  },
   createTask(fields) {
     return sbFetch("tasks", { method: "POST", body: { ...fields, last_actor_id: API._actorId() } })
       .then((r) => r[0]);

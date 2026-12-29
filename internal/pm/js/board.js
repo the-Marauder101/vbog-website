@@ -843,6 +843,61 @@
     UI.enhanceSelect(assigneeSel);
   }
 
+  // ---- Unsaved work on a card (handbook §5.10) ----
+  // Typed text is kept in this browser until it is saved or cancelled, so a
+  // refresh, crash or sign-out can't lose it. `base` is the notes the person
+  // started from, which is how a save notices somebody else changed them.
+  const DRAFT_IDS = ["t-title", "t-notes", "t-email"];
+  const SNAP_IDS = [...DRAFT_IDS, "t-client", "t-status", "t-assignee", "t-due"];
+  let opened = {}; // form values as the card opened, before any draft
+  let baseNotes = "";
+
+  const draftKey = () => `vyom_draft_${Auth.user()?.id}_${projectId}_${editingTask?.id || "new"}`;
+  const changed = (id) => document.getElementById(id).value !== opened[id];
+
+  function saveDraft() {
+    try {
+      if (!DRAFT_IDS.some(changed)) return localStorage.removeItem(draftKey());
+      const text = Object.fromEntries(DRAFT_IDS.map((id) => [id, document.getElementById(id).value]));
+      localStorage.setItem(draftKey(), JSON.stringify({ text, base: baseNotes }));
+    } catch (_) { /* storage blocked or full — the open form still has it */ }
+  }
+
+  function clearDraft() {
+    try { localStorage.removeItem(draftKey()); } catch (_) { /* nothing to clear */ }
+    document.getElementById("t-draft").hidden = true;
+  }
+
+  function restoreDraft() {
+    opened = Object.fromEntries(SNAP_IDS.map((id) => [id, document.getElementById(id).value]));
+    baseNotes = editingTask?.notes || "";
+    let draft = null;
+    try { draft = JSON.parse(localStorage.getItem(draftKey())); } catch (_) { /* no draft */ }
+    document.getElementById("t-draft").hidden = !draft?.text;
+    if (!draft?.text) return;
+    for (const id of DRAFT_IDS) document.getElementById(id).value = draft.text[id] ?? opened[id];
+    baseNotes = draft.base || "";
+  }
+
+  DRAFT_IDS.forEach((id) => document.getElementById(id).addEventListener("input", saveDraft));
+  document.getElementById("t-draft-discard").addEventListener("click", () => {
+    for (const id of DRAFT_IDS) document.getElementById(id).value = opened[id];
+    baseNotes = editingTask?.notes || "";
+    clearDraft();
+  });
+  UI.closeGuards["task-modal"] = () => {
+    if (!SNAP_IDS.some(changed)) return true;
+    UI.toast("This card has unsaved changes — press Save, or Cancel to discard them.");
+    return false;
+  };
+
+  // Both people's words, never one instead of the other.
+  function mergeNotes(theirs, mine) {
+    return baseNotes && mine.startsWith(baseNotes)
+      ? theirs + mine.slice(baseNotes.length)
+      : [theirs, mine].filter(Boolean).join("\n\n--- your version ---\n");
+  }
+
   function openTaskModal(task, presetStatus) {
     editingTask = task || null;
     deleteArmed = false;
@@ -908,6 +963,7 @@
     delBtn.textContent = "Delete task";
     delBtn.classList.remove("confirming");
 
+    restoreDraft();
     UI.openModal("task-modal");
   }
 
@@ -958,8 +1014,34 @@
 
     try {
       if (editingTask) {
-        const prevNotes = editingTask.notes;
-        const prevAssignee = editingTask.assignee_id;
+        // Send only what was changed here, checked against the card as it is
+        // NOW. Sending the whole form let a tab opened this morning put this
+        // morning's notes back over everything written since.
+        const now = await API.getTask(editingTask.id);
+        if (!now) throw new Error("This card was deleted by someone else. Copy your notes before closing it.");
+        const notesBox = document.getElementById("t-notes");
+        if (!changed("t-notes")) delete fields.notes;
+        else if ((now.notes || "") !== baseNotes) {
+          notesBox.value = mergeNotes(now.notes || "", notesBox.value);
+          baseNotes = now.notes || "";
+          saveDraft();
+          UI.toast("Someone else changed these notes. Both versions are in the box — check them, then save again.");
+          return;
+        }
+        for (const k of ["title", "status", "assignee_id", "due_date"])
+          if (fields[k] === (editingTask[k] ?? null)) delete fields[k];
+        if (!changed("t-email") && !changed("t-client")) delete fields.fields;
+        else {
+          fields.fields = { ...(now.fields || {}) };
+          for (const [id, k] of [["t-email", "email"], ["t-client", "client"]]) {
+            if (!changed(id)) continue;
+            if (customFields[k]) fields.fields[k] = customFields[k];
+            else delete fields.fields[k];
+          }
+        }
+
+        const prevNotes = now.notes;
+        const prevAssignee = now.assignee_id;
         const updated = await API.updateTask(editingTask.id, fields);
         tasks = tasks.map((t) => (t.id === updated.id ? updated : t));
         UI.toast("Task updated.", "success");
@@ -970,12 +1052,13 @@
         UI.toast("Task created.", "success");
         notifyForTask(created, null, null);
       }
+      clearDraft();
       UI.closeModal("task-modal");
       refreshClientFilter(); // a save can add/retire a client name
       renderBoard();
       // Filing a card in a hidden column would otherwise look like the save
       // silently failed.
-      if (isHidden(fields.status)) {
+      if (fields.status && isHidden(fields.status)) {
         UI.toast(`Saved in “${fields.status}” — that column is hidden on this board.`);
       }
     } catch (err) {
@@ -1007,6 +1090,7 @@
     try {
       await API.deleteTask(editingTask.id);
       tasks = tasks.filter((t) => t.id !== editingTask.id);
+      clearDraft();
       UI.closeModal("task-modal");
       UI.toast("Task deleted.", "success");
       refreshClientFilter();
@@ -1016,7 +1100,10 @@
     }
   });
 
-  document.getElementById("task-cancel").addEventListener("click", () => UI.closeModal("task-modal"));
+  document.getElementById("task-cancel").addEventListener("click", () => {
+    clearDraft();
+    UI.closeModal("task-modal");
+  });
 
   initMentionPicker();
   load();

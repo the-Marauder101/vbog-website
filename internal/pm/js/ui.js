@@ -365,15 +365,23 @@ document.addEventListener("click", () => {
   document.querySelectorAll(".dd.open").forEach((d) => d.classList.remove("open"));
 });
 
-// Close any open modal on overlay click or Escape
+// Close any open modal on overlay click or Escape — unless its guard objects.
+// UI.closeGuards[modalId] = () => false keeps a modal with unsaved input open.
+UI.closeGuards = {};
+function dismissModal(m) {
+  const guard = UI.closeGuards[m.id];
+  if (!guard || guard()) m.classList.remove("open");
+}
+// The press must START on the overlay too: selecting text and releasing past
+// the modal's edge fires a click on the overlay, which used to close it.
+let overlayPress = null;
+document.addEventListener("mousedown", (e) => (overlayPress = e.target));
 document.addEventListener("click", (e) => {
-  if (e.target.classList && e.target.classList.contains("modal-overlay")) {
-    e.target.classList.remove("open");
-  }
+  if (e.target.classList?.contains("modal-overlay") && overlayPress === e.target) dismissModal(e.target);
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    document.querySelectorAll(".modal-overlay.open").forEach((m) => m.classList.remove("open"));
+    document.querySelectorAll(".modal-overlay.open").forEach(dismissModal);
     document.querySelectorAll(".dd.open").forEach((d) => d.classList.remove("open"));
   }
 });
