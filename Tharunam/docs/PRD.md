@@ -210,7 +210,7 @@ Data-quality issues found (from `claude/document-index.md`):
 ### 4.2 Non-goals (this phase)
 - Replacing billing/POS (Petpooja stays).
 - Accounting and GST filing (we export for the accountant).
-- Payroll, attendance, HR (separate workstream, §15).
+- Attendance and HR (separate workstream, §15). Monthly salaries per person and shop are in (30 Dec 2026), kept apart, so the P&L has them.
 - Food mall operations (housekeeping, valet, security, leasing, rent flows), scoped separately.
 - Central kitchen production planning: design for it, build later.
 - Ordering portals of the franchise brands.

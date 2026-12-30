@@ -254,6 +254,8 @@ button.card:hover { background: var(--surface-c-low); }
 .line-main { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 .line-main strong { font-size: 16px; font-weight: 500; }
 .recipe-line { display: grid; grid-template-columns: 1fr 7rem auto; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--surface-c-highest); }
+.note-check { display: flex; gap: 8px; align-items: flex-start; padding: 12px; border-radius: var(--shape-s); background: var(--warning-container); color: var(--on-warning-container); }
+.note-check .icon { flex: none; }
 
 /* night count */
 .count { list-style: none; padding: 0; margin: 8px 0; }

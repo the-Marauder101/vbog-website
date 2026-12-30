@@ -109,7 +109,7 @@ function Pnl() {
   return (
     <>
       <div className="filters"><input type="month" value={month.slice(0, 7)} onChange={(e) => setMonth(`${e.target.value}-01`)} aria-label={t("Month")} /></div>
-      <p className="muted small">{t("Basis “counted” when full counts exist at both ends of the month, else “receipts”. Shared Avenue Centre Shop costs are split as set in Set-up › Expenses. Built from primary data, not the P&L sheets.")}</p>
+      <p className="muted small">{t("Basis “counted” when full counts exist at both ends of the month, else “receipts”. Shared Avenue Centre Shop costs are split as set in Set-up › Expenses. Salaries come from the Salaries section. Built from primary data, not the P&L sheets.")}</p>
       <Err error={error} />
       {!data ? <Loading /> : (
         <>

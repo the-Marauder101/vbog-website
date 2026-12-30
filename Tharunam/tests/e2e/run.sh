@@ -28,10 +28,10 @@ node "$ROOT/tests/e2e/server.mjs" > "$OUT/server.log" 2>&1 & SRV=$!
 trap 'kill $PGR $SRV 2>/dev/null || true' EXIT
 for i in $(seq 1 50); do curl -sf http://127.0.0.1:54321/health >/dev/null && curl -sf http://127.0.0.1:3001/ >/dev/null && break; sleep 0.2; done
 export PP_TOKEN=$(psql -qtAX -d $DB -c "select petpooja_token from locations where name = 'MCH Kathipara'")
-# four journeys side by side: each uses its own documents, so none can disturb another
+# five journeys side by side: each uses its own documents, so none can disturb another
 export OUT
 pids=()
-for j in drive buying shopday sweep; do node "$ROOT/tests/e2e/$j.cjs" > "$OUT/$j.log" 2>&1 & pids+=($!); done
+for j in drive buying shopday office sweep; do node "$ROOT/tests/e2e/$j.cjs" > "$OUT/$j.log" 2>&1 & pids+=($!); done
 fail=0; for x in "${pids[@]}"; do wait "$x" || fail=1; done
-cat "$OUT"/{drive,buying,shopday,sweep}.log
+cat "$OUT"/{drive,buying,shopday,office,sweep}.log
 [ $fail = 0 ] && echo "E2E PASSED" || { echo "E2E FAILED"; exit 1; }

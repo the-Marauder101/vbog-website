@@ -63,11 +63,12 @@ export default function Home() {
     menu: { href: "menu", icon: "restaurant", label: t("Menu & recipes") } as Tile,
     sales: { href: "sales", icon: "point_of_sale", label: t("Sales & Petpooja") } as Tile,
     reports: { href: "reports", icon: "bar_chart", label: t("Reports"), sub: t("Food cost, P&L, vendors") } as Tile,
+    pay: { href: "salaries", icon: "group", label: t("Salaries"), sub: t("Each shop, month by month") } as Tile,
     admin: { href: "admin", icon: "settings", label: t("Set-up"), sub: t("Shops, vendors, items, staff, rules") } as Tile,
   };
-  const groups: [string, Tile[]][] = fin ? [["", [L.paper, L.bills, L.money, L.ledger, L.ask, L.state, L.files]]]
+  const groups: [string, Tile[]][] = fin ? [["", [L.paper, L.bills, L.money, L.ledger, L.ask, L.state, L.pay, L.files]]]
     : entry ? [["", [L.recon, L.bills, L.goods, L.sales]]]
-    : boss ? [["", [L.board, L.goods, L.money, L.cash]], [t("Buying and stock"), [L.recon, L.bills, L.po, L.send, L.order, L.waste, L.count]], [t("Set-up and reports"), [L.reports, L.prices, L.menu, L.sales, L.admin]]]
+    : boss ? [["", [L.board, L.goods, L.money, L.cash]], [t("Buying and stock"), [L.recon, L.bills, L.po, L.send, L.order, L.waste, L.count]], [t("Set-up and reports"), [L.reports, ...(me.role === "owner" ? [L.pay] : []), L.prices, L.menu, L.sales, L.admin]]]
     : [["", [L.goods, ...(shops ? [L.order] : []), ...(store ? [L.send] : []), L.po, L.waste, L.count, ...(shops ? [L.cash] : [])]]];
   return (
     <main className="page">

@@ -211,6 +211,48 @@ reset role;
 select t.act((select shop from t.o)); set role authenticated;
 select t.ok('access: a shop sees only its own row and its own cash', (select count(*) from t.ids, money_board(d0, d0)) = 1 and (select count(distinct location_id) from cash_day) = 1);
 reset role;
+-- ---------------------------------------------------------------- salaries: their own section, feeding the P&L
+select t.act((select acc from t.o)); set role authenticated;
+create table t.sal as select save_salary(jsonb_build_object('month', '2026-11-01', 'location_id', mchk, 'name', 'Test One', 'monthly_p', 1500000, 'duty_hours', 10, 'days', 28.5,
+  'week_offs', 1, 'ot_hours', 4, 'advance_p', 200000)) id from t.ids;
+select t.ok('salary: days, week off worked, overtime and advance', (select earned_p = 1425000 and week_off_p = 50000 and ot_p = 20000 and net_p = 1495000 and payable_p = 1295000 and status = 'due' from salaries));
+select t.fails('salary: an extra amount needs a reason', format('select save_salary(%L)', jsonb_build_object('month', '2026-11-01', 'location_id', mchk, 'name', 'X', 'monthly_p', 100, 'extra_p', 5)), 'Say what%') from t.ids;
+select t.fails('salary: no more days than the month has', format('select save_salary(%L)', jsonb_build_object('month', '2026-11-01', 'location_id', mchk, 'name', 'X', 'monthly_p', 100, 'days', 31)), '%only 30%') from t.ids;
+select t.fails('salary: the same person once a month', format('select save_salary(%L)', jsonb_build_object('month', '2026-11-01', 'location_id', mchk, 'name', 'test one ', 'monthly_p', 100)), '%already%') from t.ids;
+select save_salary(jsonb_build_object('month', '2026-11-01', 'location_id', mchk, 'name', 'Left', 'monthly_p', 900000, 'days', 10, 'status', 'not_paid')) from t.ids;
+insert into expenses (location_id, type, month, amount_p, allocation) select mchk, 'salary', '2026-11-01', 5000, 'direct' from t.ids;
+select t.ok('salary: the P&L takes what was earned, not the advance, and not who will not be paid', (select salary_p = 1500000 from pnl('2026-11-01'), t.ids where location_id = mchk));
+create table t.cp as select copy_salaries('2026-11-01', '2026-12-01') n;
+select t.ok('salary: next month starts with the same people and no days', (select n = 1 from t.cp) and (select days = 0 and month_days = 31 and monthly_p = 1500000 and advance_p = 0 from salaries where month = '2026-12-01'));
+select t.ok('salary: copying twice adds nobody twice', copy_salaries('2026-11-01', '2026-12-01') = 0);
+create table t.pd as select pay_salaries('2026-11-01', (select mchk from t.ids), ist_business_date(now())) n;
+select t.ok('salary: marking a shop paid', (select n = 1 from t.pd) and (select status = 'paid' and paid_on is not null from salaries where id = (select id from t.sal)));
+select save_salary(jsonb_build_object('month', '2026-11-01', 'location_id', gm, 'name', 'Extra Only', 'monthly_p', 900000, 'extra_p', 50000, 'note', 'one night')) from (select id gm from locations where name = 'Gun Momo Avenue') g;
+select save_salary(jsonb_build_object('month', '2026-11-01', 'location_id', gm, 'name', 'Not Filled', 'monthly_p', 900000)) from (select id gm from locations where name = 'Gun Momo Avenue') g;
+create table t.pe as select pay_salaries('2026-11-01', (select id from locations where name = 'Gun Momo Avenue'), ist_business_date(now())) n;
+select t.ok('salary: an extra amount alone is paid too, an empty row is not', (select n = 1 from t.pe) and (select status = 'due' from salaries where name = 'Not Filled'));
+select t.fails('salary: a paid one is not deleted', format('select delete_salary(%L)', (select id from t.sal)), 'Already paid%');
+select t.fails('salary: only through the functions', 'update salaries set monthly_p = 1', 'permission denied%');
+reset role;
+select t.act((select naw from t.o)); set role authenticated;
+select t.ok('salary: an admin sees the total in the P&L but no names, not even in the log', (select count(*) from salaries) = 0 and (select count(*) from audit_log where tbl = 'salaries') = 0
+  and (select count(*) from audit_log) > 0 and (select salary_p = 1500000 from pnl('2026-11-01'), t.ids where location_id = mchk));
+select t.fails('salary: an admin cannot change pay', format('select delete_salary(%L)', (select id from t.sal)), 'Not allowed%');
+reset role;
+select t.act((select shop from t.o)); set role authenticated;
+select t.ok('salary: a shop sees nothing', (select count(*) from salaries) = 0 and (select count(*) from salary_cost('2026-11-01')) = 0);
+reset role;
+
+-- ---------------------------------------------------------------- what a recipe costs
+insert into recipes (sub_recipe_id, valid_from) select dec, d0 - 30 from t.ids;
+insert into recipe_lines (recipe_id, item_id, qty_base) select r.id, coffee, 0.2 from recipes r, t.ids where r.sub_recipe_id = dec;
+insert into recipe_lines (recipe_id, item_id, sub_recipe_id, qty_base) select r.id, x.i, x.s, x.n from recipes r, t.ids, lateral (values (noprice, null::uuid, 1), (null, dec, 0.05)) x(i, s, n) where r.menu_item_id = fc;
+insert into price_purchase (item_id, price_p, valid_from) select coffee, 50000, d0 from t.ids;
+select t.act((select own from t.o)); set role authenticated;
+select t.ok('recipe cost: through the sub-recipe, and says what has no price', (select r.lines = 3 and r.unpriced = array['TEST No Price'] and r.cost_p = round(0.1 * cost_p(milk) + 0.01 * 50000)
+  from t.ids, menu_items mi, lateral recipe_costs(mi.brand_id) r where mi.id = fc and r.menu_item_id = fc));
+reset role;
+
 grant usage on schema t to anon; grant select on t.ids to anon;
 set role anon;
 select t.fails('access: signed out, nothing', 'select * from cash_closings', 'permission denied%');

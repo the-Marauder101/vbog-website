@@ -175,10 +175,10 @@ function Expenses() {
   return (
     <>
       <div className="filters"><input type="month" value={month.slice(0, 7)} onChange={(e) => setMonth(`${e.target.value}-01`)} aria-label={t("Month")} /></div>
-      <p className="muted small">{t("Rent, EB, water, CAM, salaries and petty cash per shop, or per shared site split equally or by sales. These feed the P&L.")}</p>
+      <p className="muted small">{t("Rent, EB, water, CAM and petty cash per shop, or per shared site split equally or by sales. These feed the P&L. Each person’s salary goes in Salaries, not here.")}</p>
       <div className="form-grid">
         <Field label={t("For")}><Select value={f.where} onChange={(x) => setF({ ...f, where: x })} placeholder="—" options={[...sites.map((s) => ({ value: `site:${s}`, label: `${s} (shared)` })), ...m.locations.map((l) => ({ value: l.id, label: l.name }))]} /></Field>
-        <Field label={t("Type")}><Select value={f.type} onChange={(x) => setF({ ...f, type: x })} options={["rent", "eb", "water", "cam", "salary", "petty_cash", "gas", "maintenance", "other"].map((x) => ({ value: x, label: x }))} /></Field>
+        <Field label={t("Type")}><Select value={f.type} onChange={(x) => setF({ ...f, type: x })} options={["rent", "eb", "water", "cam", "salary", "petty_cash", "gas", "maintenance", "other"].map((x) => ({ value: x, label: x === "salary" ? t("shared staff salary") : x }))} /></Field>
         <Field label="₹"><NumIn value={f.amount} onChange={(x) => setF({ ...f, amount: x })} /></Field>
         {f.where.startsWith("site:") && <Field label={t("Split")}><Select value={f.allocation} onChange={(x) => setF({ ...f, allocation: x })} options={[{ value: "equal_split", label: t("Equally") }, { value: "sales_share", label: t("By sales") }]} /></Field>}
         <Field label={t("Note")}><TextIn value={f.note} onValue={(x) => setF({ ...f, note: x })} /></Field>

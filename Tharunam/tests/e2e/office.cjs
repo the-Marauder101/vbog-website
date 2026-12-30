@@ -1,0 +1,68 @@
+// The accountant's salaries through to the P&L, who may see them, and recipes in grams with an open question. Invented people only.
+const { chromium, session, visit, check, says, ok, bad, finish } = require("./kit.cjs");
+const PIN = { accounts: "530971", owner: "482915", nawaz: "284617" };
+(async () => {
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+  const [{ page: a }, { page: o }, { page: n }] = await Promise.all([session(browser, "accounts", PIN.accounts), session(browser, "owner", PIN.owner), session(browser, "nawaz", PIN.nawaz)]);
+
+  await visit(a, "salaries", "salaries-empty");
+  const add = async (name, monthly, days, more = {}) => {
+    await a.getByRole("button", { name: "Person" }).click();
+    const d = a.getByRole("dialog");
+    await d.getByLabel("Name", { exact: true }).fill(name);
+    await d.getByLabel("Shop").selectOption({ label: "Gun Momo Avenue" });
+    await d.getByLabel("Monthly salary ₹").fill(monthly);
+    await d.getByLabel(/Days present/).fill(days);
+    for (const [k, v] of Object.entries(more)) await d.getByLabel(k === "Extra ₹" ? /^Extra ₹/ : k, { exact: true }).fill(v);
+    if (name === "Test Cook") await check(a, "salaries-person");
+    await d.getByRole("button", { name: "Save" }).click();
+    await d.waitFor({ state: "detached", timeout: 10000 }).catch(() => bad(`salaries: ${name} was not saved`));
+  };
+  await add("Test Cook", "15000", "15", { "Advance taken ₹": "1000" });
+  await add("Test Helper", "9000", "0", { "Extra ₹": "3000", Note: "covered two nights" });
+  await says(a.locator("tr", { hasText: "Test Cook" }).getByText("−₹1,000"), "salaries: the advance is taken off what is left to pay");
+  await check(a, "salaries-list");
+  const total = (await a.locator(".stat", { hasText: "Salary cost" }).locator("strong").innerText()).replace(/[^\d]/g, "");
+  await says(a.getByRole("button", { name: /Mark paid: 2/ }), "salaries: a person with only an extra amount is paid too");
+  await a.getByRole("button", { name: /Mark paid/ }).click();
+  await a.getByRole("dialog").getByRole("button", { name: "Mark paid" }).click();
+  await says(a.locator("tr", { hasText: "Test Cook" }).getByText("paid", { exact: true }), "salaries: marked paid");
+  await says(a.locator("tr", { hasText: "Test Helper" }).getByText("paid", { exact: true }), "salaries: both are marked paid");
+  await a.getByLabel("Month").fill(await a.evaluate(() => { const d = new Date(Date.now() - 5 * 3600e3); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; }));
+  await a.getByRole("button", { name: /Copy the people/ }).click();
+  await says(a.locator("tr", { hasText: "Test Helper" }), "salaries: the next month starts from the last one");
+
+  const month = await a.evaluate(() => { const d = new Date(Date.now() - 5 * 3600e3); d.setDate(1); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; });
+  await visit(o, "reports/pnl", "pnl-before");
+  await o.getByLabel("Month").fill(month);
+  await check(o, "pnl-with-salaries");
+  const row = (await o.locator("table.pnl tr", { hasText: /^Salary/ }).innerText()).replace(/[^\d\s]/g, "");
+  row.split(/\s+/).includes(total) && Number(total) > 0 ? ok(`pnl: the salary line is the same ₹${total}, before the advance`) : bad(`pnl: salary line ${row} is not ${total}`);
+
+  await visit(n, "salaries", "nawaz-salaries");
+  await says(n.getByText("Only the owner and the accountant"), "salaries: an admin is kept out");
+  (await n.getByText("Test Cook").count()) ? bad("salaries: an admin saw a name") : ok("salaries: an admin sees no names");
+
+  await visit(o, "menu/items", "menu-items");
+  await o.getByLabel("Brand").selectOption({ label: "Juice World" });
+  const shake = o.locator("tr", { hasText: "E2E Shake" });
+  await says(shake.getByText("check"), "recipes: an open question is marked in the list");
+  await says(shake.getByText(/₹\d.*%/), "recipes: the list shows what one sale costs and its share of the price");
+  await shake.click();
+  const d = o.getByRole("dialog");
+  await says(d.getByText("is it 25 g of crush?"), "recipes: the question is shown in the recipe");
+  const crush = d.getByLabel(/MALAS Strawberry Crush/);
+  (await crush.inputValue()) === "25" ? ok("recipes: a bottle is shown as 25 g") : bad(`recipes: crush shows ${await crush.inputValue()}`);
+  (await d.getByLabel("Sugar", { exact: true }).inputValue()) === "20" ? ok("recipes: 0.02 kg is shown as 20 g") : bad("recipes: sugar is not in grams");
+  await check(o, "recipe-editor");
+  await crush.fill("30");
+  await d.getByRole("button", { name: "Save as new version" }).click();
+  await d.waitFor({ state: "detached", timeout: 10000 }).catch(() => bad("recipes: not saved"));
+  await says(shake.getByText("✓"), "recipes: a corrected recipe is no longer a question");
+  await shake.click();
+  await crush.waitFor();
+  (await crush.inputValue()) === "30" ? ok("recipes: the new amount is kept, in grams") : bad(`recipes: crush came back as ${await crush.inputValue()}`);
+
+  await browser.close();
+  finish("office");
+})().catch((e) => { console.error(e); process.exit(1); });

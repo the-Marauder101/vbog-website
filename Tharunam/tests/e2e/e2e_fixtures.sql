@@ -38,3 +38,11 @@ insert into stock_counts (location_id, kind, business_date) select id, 'nightly'
 insert into stock_count_lines (count_id, item_id, qty)
   select c.id, i.id, case when c.business_date = ist_business_date(now()) - 1 then 15 else 40 end from stock_counts c join locations l on l.id = c.location_id and l.name = 'MCH Avenue', items i where i.name = 'FCM 3000 ML';
 insert into cash_closings (location_id, business_date, cash_p, kept_p) select id, ist_business_date(now()) - 1, 280000, 50000 from locations where name = 'MCH Avenue';
+
+-- A recipe with an open question, and an ingredient bought in bottles but weighed in grams
+insert into unit_conversions (item_id, unit, factor) select id, 'g', 1.0 / 750 from items where name = 'MALAS Strawberry Crush 750ml x12' on conflict do nothing;
+insert into menu_items (brand_id, name, selling_price_p) select id, 'E2E Shake', 14900 from brands where name = 'Juice World';
+insert into recipes (menu_item_id, valid_from, note) select id, ist_business_date(now()) - 30, 'Check: is it 25 g of crush?' from menu_items where name = 'E2E Shake';
+insert into recipe_lines (recipe_id, item_id, qty_base)
+  select r.id, i.id, x.n from recipes r join menu_items m on m.id = r.menu_item_id and m.name = 'E2E Shake',
+    (values ('MALAS Strawberry Crush 750ml x12', 25.0 / 750), ('Sugar', 0.02)) x(name, n) join items i on i.name = x.name;

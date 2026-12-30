@@ -125,11 +125,28 @@ Prices are never overwritten: *Price lists* → an item shows every bill price, 
 ## Money in and the dashboard (0015, 0016)
 
 - **Money in** = Petpooja sales by payment type (cash, card, UPI, online). The drawer should hold last night's float + cash sales − paid out; the count says what it did hold.
-- **Food the sales should have used** = sales × recipe at cost. Empty until recipes are in.
+- **Food the sales should have used** = sales × recipe at cost. Empty until Petpooja sales come in.
 - **Slippage** = used by the counts − should have been used − logged wastage. It needs two counts of the same item; until then the app shows “—”, never ₹0.
 - Dashboard → shop → item → every count, delivery, wastage and sale behind the number, each with its document.
 
 0016 reads each access rule once per query instead of once per row; who sees what is unchanged.
+
+## Salaries (0017, 0018)
+
+One row per person, month and shop (*Salaries*: a tile for the accountant, under Set-up and reports for the owner).
+- **Earned** = monthly ÷ days in the month × days present, plus week offs worked, overtime hours (monthly ÷ days ÷ hours a day) and any extra, which needs a note.
+- **The P&L takes what was earned**, not what was handed over: an advance lowers the payment, never the cost. On hold is a cost; *not paid* is not.
+- Shared staff (office, godown) stay under *Expenses*, type "shared staff salary", and are split as before. The P&L adds the two.
+- **Names and pay are read by the owner and the accountant only**, in the table and in the change history. Admins (Nawaz too) see each shop's total in the P&L.
+
+## Recipes
+
+- Amounts are typed and shown in grams and ml. An item bought in packs needs its pack size (`unit_conversions`, unit `g` or `ml`); then 25 g of a 750 ml bottle works out by itself.
+- The list shows what one sale costs, its share of the price, and which ingredients have no price yet, so a low cost is never mistaken for a true one.
+- A recipe note that starts with "Check:" shows a *check* chip: something in the source was unclear. Saving the recipe clears it.
+- Water and ice are left out of the ingredients but counted in what a batch makes.
+- Loaded on 30 Dec 2026 from the shops' own sheets: Gun Momo, Juice World and Jalapeño Bros. None yet for Madras Coffee House, Mansukh and Milkyway.
+  The recipes themselves are in the database only, not in this repository, which is public.
 
 ## Vendor ledger
 
@@ -193,7 +210,7 @@ The app shell is cached, so it opens with no signal. Deliveries, transfers, wast
 | godown | Own godown | Goods in, send to shops, orders to vendors, stock count |
 | discrepancy (Nawaz) | All | Everything an admin does, for now (`my_role()` answers admin); new claims are in their name |
 | data_entry | All | Fix and enter bills, add unverified items and vendors |
-| finance (accountant) | Bills and money | Home shows only bills, paper bills, to pay, payment ledger, approvals, statements, downloads |
+| finance (accountant) | Bills, money and salaries | Home shows only salaries, bills, paper bills, to pay, payment ledger, approvals, statements, downloads |
 | admin | All | Set-up, staff logins, approve notes, orders and held payments |
 | owner | All | Everything, including payments and orders above the limit |
 
@@ -213,7 +230,7 @@ Prices and recipes change only through functions that ask for a reason. Staff lo
 ## Open questions that block go-live (★ in PRD §16)
 
 1. Q21: Petpooja access per brand (above). Without it, daily CSV upload.
-2. Q22: recipes. Slippage needs at least the top sellers' recipes (*Menu & recipes*). Start with coffee, tea and juices.
+2. Q22: recipes for Madras Coffee House, Mansukh and Milkyway. Slippage needs at least the top sellers (*Menu & recipes*). Start with coffee and tea.
 3. Q6: godown markup, flat 5% or per item.
 4. Q15: Gun Momo kitchen and Nithya milk rate cards (their bills carry no prices).
 5. Q24: named people per role, so logins can be made.

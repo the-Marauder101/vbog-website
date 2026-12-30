@@ -27,6 +27,7 @@ import Sales from "./screens/Sales";
 import Reports from "./screens/Reports";
 import Admin from "./screens/Admin";
 import Staff from "./screens/Staff";
+import Salaries from "./screens/Salaries";
 
 const RECENT = "th-recent-logins";
 
@@ -181,6 +182,7 @@ function Shell({ setLang }: { setLang: (l: Lang) => void }) {
     case "reports": screen = <Reports tab={r1} />; break;
     case "admin": screen = <Admin tab={r1} />; break;
     case "staff": screen = <Staff />; break;
+    case "salaries": screen = <Salaries />; break;
     default: screen = <Home />;
   }
   return (

@@ -25,9 +25,10 @@ function Items() {
   const [add, setAdd] = useState(false);
   const { data, error, reload } = useLoad(async () => ({
     items: await q<Row[]>(sb.from("menu_items").select("*").eq("brand_id", brand).order("name")),
-    recipes: await q<Row[]>(sb.from("recipes").select("menu_item_id, version, valid_from").not("menu_item_id", "is", null)),
+    costs: await rpc<Row[]>("recipe_costs", { p_brand: brand }),
   }), [brand]);
-  const withRecipe = new Set((data?.recipes ?? []).map((r) => r.menu_item_id));
+  const cost = new Map((data?.costs ?? []).map((r) => [r.menu_item_id, r]));
+  const pctOf = (r: Row) => { const c = cost.get(r.id); return c?.cost_p && Number(r.selling_price_p) ? ` · ${Math.round((Number(c.cost_p) / Number(r.selling_price_p)) * 100)}%` : ""; };
   const rows = (data?.items ?? []).filter((x) => !s || x.name.toLowerCase().includes(s.toLowerCase()));
   return (
     <>
@@ -39,12 +40,15 @@ function Items() {
       <Err error={error} />
       {!data ? <Loading /> : (
         <>
-          <p className="muted">{withRecipe.size} / {data.items.length} {t("items have a recipe. Slippage is measured only for ingredients of items with a recipe.")}</p>
+          <p className="muted">{cost.size} / {data.items.length} {t("items have a recipe. Slippage is measured only for ingredients of items with a recipe.")}</p>
           <Table rows={rows} onRow={setRecipeFor} empty={t("No menu items yet. Add them, or map names from Unmatched sales once Petpooja is sending.")} cols={[
-            { k: "name", h: t("Item") }, { k: "petpooja_item_id", h: "Petpooja id" },
-            { k: "selling_price_p", h: t("Price"), cls: "n", f: (v) => rs(v) },
-            { k: "id", h: t("Recipe"), f: (v) => (withRecipe.has(v) ? <Chip tone="ok">✓</Chip> : <Chip tone="wait">{t("none")}</Chip>) },
+            { k: "name", h: t("Item") },
+            { k: "id", h: t("Recipe"), f: (v) => { const c = cost.get(v); return !c ? <Chip tone="wait">{t("none")}</Chip> : isCheck(c.note) ? <Chip tone="wait">{t("check")}</Chip> : <Chip tone="ok">✓</Chip>; } },
+            { k: "selling_price_p", h: t("Price"), cls: "n", f: (v) => (v == null ? "—" : rs(v)) },
+            { k: "cost", h: t("Costs"), cls: "n", f: (_v, r) => { const c = cost.get(r.id); return !c ? "—" : <>{rs(c.cost_p)}{pctOf(r)}{c.unpriced.length > 0 && <><br /><small className="bad">{c.unpriced.length} {t("without a price")}</small></>}</>; } },
+            { k: "petpooja_item_id", h: "Petpooja id" },
           ]} />
+          <p className="muted small">{t("Costs: today’s purchase prices for the raw material in one sale, and its share of the menu price. “Check” means the recipe has a question to answer: open it.")}</p>
         </>
       )}
       {add && <AddMenuItem brand={brand} onClose={() => setAdd(false)} onDone={() => { setAdd(false); reload(); }} />}
@@ -75,7 +79,18 @@ function AddMenuItem({ brand, name: n0 = "", ppId = "", onClose, onDone }: { bra
   );
 }
 
-type RL = { item_id?: string; sub_recipe_id?: string; qty_base: string };
+const isCheck = (note: unknown) => String(note ?? "").startsWith("Check");
+
+type RL = { item_id?: string; sub_recipe_id?: string; qty: string };
+/** Kitchens weigh in grams: show kg and l as g and ml, and a packet or bottle by its weight when that is known. */
+type Per = { unit: string; base: number };      // base units in one shown unit
+const perOf = (baseUnit: string, conv?: Row[]): Per => {
+  if (baseUnit === "kg") return { unit: "g", base: 0.001 };
+  if (baseUnit === "l") return { unit: "ml", base: 0.001 };
+  const c = conv?.find((x) => x.unit === "g") ?? conv?.find((x) => x.unit === "ml");
+  return c ? { unit: c.unit, base: Number(c.factor) } : { unit: baseUnit, base: 1 };
+};
+const tidy = (n: number) => Number(n.toPrecision(6));
 
 function RecipeEditor({ menuItem, subRecipe, onClose, onDone }: { menuItem?: Row; subRecipe?: Row; onClose: () => void; onDone: () => void }) {
   const t = useT();
@@ -84,29 +99,35 @@ function RecipeEditor({ menuItem, subRecipe, onClose, onDone }: { menuItem?: Row
   const { data } = useLoad(async () => {
     const col = menuItem ? "menu_item_id" : "sub_recipe_id";
     const id = (menuItem ?? subRecipe)!.id;
-    const r = await q<Row[]>(sb.from("recipes").select("id, version, valid_from, recipe_lines(item_id, sub_recipe_id, qty_base)").eq(col, id).order("valid_from", { ascending: false }).order("version", { ascending: false }).limit(1));
+    const r = await q<Row[]>(sb.from("recipes").select("id, version, valid_from, note, recipe_lines(item_id, sub_recipe_id, qty_base)").eq(col, id).order("valid_from", { ascending: false }).order("version", { ascending: false }).limit(1));
     const subs = await q<Row[]>(sb.from("sub_recipes").select("*").order("name"));
-    return { current: r[0] ?? null, subs };
+    const conv = await q<Row[]>(sb.from("unit_conversions").select("item_id, unit, factor").in("unit", ["g", "ml"]));
+    const byItem = new Map<string, Row[]>();
+    for (const c of conv) byItem.set(c.item_id, [...(byItem.get(c.item_id) ?? []), c]);
+    return { current: r[0] ?? null, subs, byItem };
   }, [menuItem?.id, subRecipe?.id]);
   const [lines, setLines] = useState<RL[] | null>(null);
   const [from, setFrom] = useState(businessDate());
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   if (!data) return <Sheet title={t("Recipe")} onClose={onClose}><Loading /></Sheet>;
-  const ls: RL[] = lines ?? (data.current?.recipe_lines ?? []).map((l: Row) => ({ item_id: l.item_id ?? undefined, sub_recipe_id: l.sub_recipe_id ?? undefined, qty_base: String(Number(l.qty_base)) }));
   const subById = new Map(data.subs.map((s) => [s.id, s]));
+  const per = (l: { item_id?: string | null; sub_recipe_id?: string | null }) =>
+    l.item_id ? perOf(m.byId.get(l.item_id)?.base_unit ?? "", data.byItem.get(l.item_id)) : perOf(subById.get(l.sub_recipe_id!)?.yield_unit ?? "");
+  const ls: RL[] = lines ?? (data.current?.recipe_lines ?? []).map((l: Row) => ({ item_id: l.item_id ?? undefined, sub_recipe_id: l.sub_recipe_id ?? undefined, qty: String(tidy(Number(l.qty_base) / per(l as RL).base)) }));
   const save = async () => {
     try {
       await rpc("save_recipe", { p_menu_item: menuItem?.id ?? null, p_sub_recipe: subRecipe?.id ?? null, p_from: from, p_note: note || null,
-        p_lines: ls.filter((l) => Number(l.qty_base) > 0).map((l) => ({ item_id: l.item_id ?? null, sub_recipe_id: l.sub_recipe_id ?? null, qty_base: Number(l.qty_base) })) });
+        p_lines: ls.filter((l) => Number(l.qty) > 0).map((l) => ({ item_id: l.item_id ?? null, sub_recipe_id: l.sub_recipe_id ?? null, qty_base: Number((Number(l.qty) * per(l).base).toPrecision(12)) })) });
       toast(t("Recipe saved")); onDone();
     } catch (e) { setError((e as Error).message); }
   };
   return (
     <Sheet title={`${t("Recipe")}: ${(menuItem ?? subRecipe)!.name}`} onClose={onClose}
            footer={<Btn kind="primary" className="block" disabled={!ls.length} onClick={save}>{t("Save as new version")}</Btn>}>
-      <p className="muted">{menuItem ? t("Raw material for ONE sale, in each item's base unit.") : `${t("For one batch of")} ${Number(subRecipe!.yield_qty)} ${subRecipe!.yield_unit}.`}
+      <p className="muted">{menuItem ? t("Raw material for ONE sale.") : `${t("For one batch of")} ${Number(subRecipe!.yield_qty)} ${subRecipe!.yield_unit}.`}
         {data.current && ` ${t("Current: version")} ${data.current.version} ${t("from")} ${data.current.valid_from}.`}</p>
+      {data.current?.note && (isCheck(data.current.note) ? <p className="note-check"><Icon name="help" size={20} /> <span>{data.current.note}</span></p> : <p className="muted small">{data.current.note}</p>)}
       <ul className="lines">
         {ls.map((l, i) => {
           const it = l.item_id ? m.byId.get(l.item_id) : null;
@@ -114,18 +135,18 @@ function RecipeEditor({ menuItem, subRecipe, onClose, onDone }: { menuItem?: Row
           return (
             <li key={i} className="recipe-line">
               <span>{it ? nm(lang, it) : <>↳ {sub?.name}</>}</span>
-              <NumIn value={l.qty_base} onChange={(v) => setLines(ls.map((x, j) => (j === i ? { ...x, qty_base: v } : x)))} suffix={it ? it.base_unit : sub?.yield_unit} label={it?.name ?? sub?.name} />
+              <NumIn value={l.qty} onChange={(v) => setLines(ls.map((x, j) => (j === i ? { ...x, qty: v } : x)))} suffix={per(l).unit} label={it?.name ?? sub?.name} />
               <button type="button" className="link bad" onClick={() => setLines(ls.filter((_, j) => j !== i))} aria-label={t("Remove")}><Icon name="close" size={20} /></button>
             </li>
           );
         })}
       </ul>
-      <ItemPicker items={m.items} placeholder={t("Add an ingredient…")} onPick={(it) => setLines([...ls, { item_id: it.id, qty_base: "" }])} />
-      {data.subs.length > 0 && menuItem && (
-        <Field label={t("Or a sub-recipe")}><Select value="" onChange={(v) => v && setLines([...ls, { sub_recipe_id: v, qty_base: "" }])} placeholder="—" options={data.subs.map((s) => ({ value: s.id, label: s.name }))} /></Field>
+      <ItemPicker items={m.items} placeholder={t("Add an ingredient…")} onPick={(it) => setLines([...ls, { item_id: it.id, qty: "" }])} />
+      {data.subs.length > 0 && (
+        <Field label={t("Or a sub-recipe")}><Select value="" onChange={(v) => v && setLines([...ls, { sub_recipe_id: v, qty: "" }])} placeholder="—" options={data.subs.filter((s) => s.id !== subRecipe?.id).map((s) => ({ value: s.id, label: s.name }))} /></Field>
       )}
       <Field label={t("Valid from")}><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-      <Field label={t("Note")}><TextIn value={note} onValue={setNote} /></Field>
+      <Field label={t("Note")} hint={isCheck(data.current?.note) ? t("Saving a new version clears the question above.") : undefined}><TextIn value={note} onValue={setNote} /></Field>
       <Err error={error} />
     </Sheet>
   );
