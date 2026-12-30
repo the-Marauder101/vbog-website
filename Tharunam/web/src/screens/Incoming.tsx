@@ -1,13 +1,15 @@
 // M3, shop side: goods from the godown. Confirm each line; anything short becomes a claim against the godown.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMasters } from "../data";
 import { day, go, nm, q, qty, rs, sb, useLang, useLoad, useT, type Row } from "../lib";
 import { send } from "../outbox";
 import { useMyPlaces } from "../common";
-import { Btn, Chip, Empty, Err, Field, Loading, NumIn, Page, TextIn, toast } from "../ui";
+import { signArgs, SignOff, useBlankSign } from "../sign";
+import { Confirm } from "./Receive";
+import { Chip, Empty, Err, Field, Loading, NumIn, Page, TextIn, toast } from "../ui";
 
-export default function Incoming({ id }: { id?: string }) {
-  return id ? <One id={id} /> : <List />;
+export default function Incoming({ id, more }: { id?: string; more?: string }) {
+  return id ? <One key={id} id={id} redo={more === "redo"} /> : <List />;
 }
 
 function List() {
@@ -46,22 +48,29 @@ function List() {
   );
 }
 
-function One({ id }: { id: string }) {
+function One({ id, redo }: { id: string; redo: boolean }) {
   const t = useT();
   const lang = useLang();
   const m = useMasters();
   const { data, error } = useLoad(async () => ({
     tr: await q<Row>(sb.from("transfers").select("*").eq("id", id).single()),
     lines: await q<Row[]>(sb.from("transfer_lines").select("*").eq("transfer_id", id)),
+    rec: (await q<Row[]>(sb.from("receipts").select("id, review_note, photos").eq("transfer_id", id).limit(1)))[0] ?? null,
   }), [id]);
   const [got, setGot] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const blank = useBlankSign();
+  const [sign, setSign] = useState(blank);
+  const again = redo && !!data?.rec;
+  useEffect(() => { if (again) setGot(Object.fromEntries(data!.lines.filter((l) => l.qty_received != null && Number(l.qty_received) !== Number(l.qty)).map((l) => [l.id, String(Number(l.qty_received))]))); }, [again]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   if (error) return <Page title={t("Transfer")} back="incoming"><Err error={error} /></Page>;
   if (!data) return <Loading />;
   const { tr, lines } = data;
-  const isOpen = tr.status === "dispatched";
+  const isOpen = tr.status === "dispatched" || again;
+  const place = m.byId.get(tr.party_id)?.location_id ?? tr.from_location_id;
+  const came = lines.some((l) => { const v = got[l.id]; return v === undefined || v === "" || Number(v) > 0; });
 
   const confirm = async () => {
     setBusy(true); setErr("");
@@ -71,16 +80,18 @@ function One({ id }: { id: string }) {
         const n = v === undefined || v === "" ? Number(l.qty) : Number(v);
         return { transfer_line_id: l.id, qty_received: n, condition: n === 0 ? "not_received" : n < Number(l.qty) ? "short" : "ok", note: notes[l.id] || null };
       });
-      const r = await send(`${t("Godown transfer")} #${tr.transfer_no}`, "confirm_transfer", { p_transfer: id, p_lines: p });
+      const s = await signArgs(place, sign);
+      const r = await send(`${t("Godown transfer")} #${tr.transfer_no}`, again ? "correct_delivery" : "receive_transfer", { ...(again ? { p_receipt: data.rec!.id } : { p_transfer: id }), p_lines: p, ...s.args }, s.files);
       toast(r.queued ? t("Saved on this phone; will send when online.", "फोन में सेव; नेटवर्क आने पर भेजा जाएगा।", "சேமிக்கப்பட்டது; இணைப்பு வந்ததும் அனுப்பப்படும்.")
                      : t("Confirmed", "पक्का हुआ", "உறுதிசெய்யப்பட்டது"), r.queued ? "wait" : "ok");
-      go("incoming");
+      go(r.queued ? "goods" : `note/${(r.data as Row).receipt_id}`);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
 
   return (
-    <Page title={`#${tr.transfer_no} · ${m.byId.get(tr.party_id)?.name ?? ""}`} back="incoming">
+    <Page title={`#${tr.transfer_no} · ${m.byId.get(tr.party_id)?.name ?? ""}`} back="goods">
       <p className="muted">{day(tr.transfer_date)} · {m.byId.get(tr.from_location_id)?.name}</p>
+      {again && data.rec!.review_note && <p className="hint-box bad">{t("Sent back", "वापस भेजा", "திருப்பி அனுப்பப்பட்டது")}: “{data.rec!.review_note}”</p>}
       {isOpen && <p className="hint-box">{t("Count each item. Change the number only if less came.", "हर सामान गिनें। कम आया हो तो ही संख्या बदलें।", "ஒவ்வொரு பொருளையும் எண்ணவும். குறைவாக வந்தால் மட்டும் மாற்றவும்.")}</p>}
       <ul className="lines">
         {lines.map((l) => {
@@ -100,8 +111,9 @@ function One({ id }: { id: string }) {
           );
         })}
       </ul>
+      {isOpen && <SignOff value={sign} onChange={setSign} keepPhotos={again && data.rec!.photos?.length > 0} />}
       <Err error={err} />
-      {isOpen && <Btn kind="primary" className="block" disabled={busy} onClick={confirm}>{busy ? "…" : t("Confirm what came", "जो आया उसे पक्का करें", "வந்ததை உறுதிசெய்")}</Btn>}
+      {isOpen && <Confirm busy={busy} sign={sign} came={came} keep={again && data.rec!.photos?.length > 0} onClick={confirm} />}
     </Page>
   );
 }

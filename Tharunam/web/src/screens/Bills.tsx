@@ -4,6 +4,7 @@ import { useMasters } from "../data";
 import { csv, day, download, FLAG_TEXT, fromPaise, go, isBoss, nm, q, rpc, rs, sb, toPaise, useLang, useLoad, useMe, useT, type Row } from "../lib";
 import { readBill } from "../reader";
 import { SettlePanel } from "../recon";
+import { REVIEW } from "./Goods";
 import { Btn, Chip, Err, Field, ItemPicker, KV, Loading, NumIn, Page, Photos, Select, Sheet, Table, Tabs, TextIn, toast, Icon, CheckHelp, CheckTip } from "../ui";
 
 export default function Bills() {
@@ -63,9 +64,10 @@ export function BillEdit({ id }: { id?: string }) {
   const { data, error, reload } = useLoad(async () => {
     const bill = await q<Row>(sb.from("purchase_bills").select("*").eq("id", id!).single());
     const lines = await q<Row[]>(sb.from("purchase_bill_lines").select("*").eq("bill_id", id!).order("line_no"));
-    const rec = await q<Row[]>(sb.from("receipts").select("id, received_at, business_date, receipt_lines(bill_line_id, qty_received, condition, note)").eq("bill_id", id!));
+    const rec = await q<Row[]>(sb.from("receipts").select("id, note_no, review, received_at, business_date, receipt_lines(bill_line_id, qty_received, condition, note)").eq("bill_id", id!));
     const claims = await q<Row[]>(sb.from("claims").select("id, bill_line_id, value_p, reason, status").in("bill_line_id", lines.map((l) => l.id).concat(["00000000-0000-0000-0000-000000000000"])));
-    return { bill, lines, rec: rec[0] ?? null, claims };
+    const pos = bill.vendor_id ? await q<Row[]>(sb.from("purchase_orders").select("id, po_no, created_at, status").eq("vendor_id", bill.vendor_id).not("status", "in", "(waiting,refused,cancelled)").order("created_at", { ascending: false }).limit(20)) : [];
+    return { bill, lines, rec: rec[0] ?? null, claims, pos };
   }, [id]);
   const [head, setHead] = useState<Row | null>(null);
   const [lines, setLines] = useState<Line[] | null>(null);
@@ -126,6 +128,14 @@ export function BillEdit({ id }: { id?: string }) {
   return (
     <Page title={`${vendorName} ${b.bill_no ?? ""}`} back="bills" right={<Chip tone={b.status === "confirmed" ? "ok" : b.status === "void" ? "bad" : "wait"}>{b.status}</Chip>}>
       {b.status !== "history" && b.status !== "void" && <SettlePanel bill={b} lines={data.lines} onChange={() => { setHead(null); setLines(null); reload(); }} />}
+      {b.status !== "history" && b.status !== "void" && (
+        <KV rows={[
+          [t("Delivery note"), data.rec ? <a href={`#/note/${data.rec.id}`}>{t("Note")} {data.rec.note_no} · {t(...REVIEW[data.rec.review].label)}</a> : <Chip tone="wait">{t("not signed yet")}</Chip>],
+          [t("Paper bill"), b.paper_at ? `${t("with the accountant")} · ${day(b.paper_at)}${b.paper_note ? ` · ${b.paper_note}` : ""}` : <Chip tone="wait">{t("not received")}</Chip>],
+          ...(data.pos.length ? [[t("Our order"), <span key="po">{b.po_id && <><a href={`#/po/${b.po_id}`}>{t("Open")}</a> </>}<Select value={b.po_id ?? ""} label={t("Our order")} placeholder={t("No order")} options={data.pos.map((x) => ({ value: x.id, label: `${x.po_no} · ${day(x.created_at)}` }))}
+            onChange={async (v) => { try { await rpc("link_bill_po", { p_bill: b.id, p_po: v || null }); toast(t("Saved")); reload(); } catch (e) { setErr((e as Error).message); } }} /></span>] as [string, React.ReactNode]] : []),
+        ]} />
+      )}
       {b.status !== "history" && b.status !== "void" && <h2 className="settle-head">{t("The bill")}</h2>}
       <div className="bill-grid">
         <div className="bill-photos"><Photos paths={b.photos ?? []} />{!b.photos?.length && <p className="muted">{t("No photo")}</p>}</div>

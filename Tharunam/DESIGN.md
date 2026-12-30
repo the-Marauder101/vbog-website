@@ -45,6 +45,10 @@ buttons 16, sheets 28 (top corners on phones), buttons and badges fully round. T
 - Top app bar: surface container, logo tile, title, menu icon. No dark band.
 - Buttons: filled (primary action, one per view), outlined (default), tonal, text (ghost), danger (outlined, red text).
 - Home tiles: elevated cards with an icon in a secondary-container square, title, one-line hint, badge top right.
+- Dashboard numbers: at most three headline tiles (32 px figure at the end, what it is made of under the label); red container only when
+  money was lost; “—” with the reason when it cannot be known, never a false ₹0. Lists and tables, no charts.
+- Record cards (`.card.link`): name and amount on the first line, one muted line of facts, then status chips.
+- Signature: outlined white pad, 160 dp tall, *Clear* below; the button says what is still missing until it can be saved.
 - Tabs: primary tabs with a 3 dp rounded indicator.
 - Options (`Choice`, `seg`, language): outlined; the chosen one fills with secondary-container (with a tick for choices).
 - Bottom sheets: 28 dp top corners, drag handle, title large heading, close icon; centred dialog from 700 px.

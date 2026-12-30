@@ -133,6 +133,8 @@ export const MeCtx = createContext<Me>({ id: "", full_name: "", role: "store", l
 export function useMe() { return useContext(MeCtx); }
 export const seesAll = (r: Role) => ["owner", "finance", "admin", "discrepancy", "data_entry"].includes(r);
 export const isBoss = (r: Role) => r === "owner" || r === "admin";
+/** Nawaz's role has full admin rights (the database says the same in my_role()). */
+export const actingRole = (r: Role): Role => (r === "discrepancy" ? "admin" : r);
 
 // ---------- routing (hash, so the phone's back button works) ----------
 export function useRoute(): string[] {
@@ -229,6 +231,9 @@ export const FLAG_TEXT: Record<string, [string, string?, string?]> = {
   FUTURE_DATE: ["Bill date is in the future"],
   OLD_BILL: ["Bill is older than allowed when entered"],
   DATE_OUT_OF_SEQUENCE: ["Date does not fit this vendor's bill-number sequence"],
+  ORDER_PRICE: ["Not the price on our order", "ऑर्डर वाली कीमत नहीं", "ஆர்டரில் உள்ள விலை இல்லை"],
+  OVER_ORDER: ["More than we ordered", "ऑर्डर से ज़्यादा", "ஆர்டரை விட அதிகம்"],
+  NOT_ORDERED: ["Not on our order", "ऑर्डर में नहीं था", "ஆர்டரில் இல்லை"],
 };
 
 /** What to check for each flag: the steps, in plain words (tap "What to check" or a check chip). */
@@ -276,4 +281,7 @@ export const FLAG_HELP: Record<string, [string, string?, string?]> = {
   FUTURE_DATE: ["The date is after today, usually a misread day or month. Correct it from the photo."],
   OLD_BILL: ["The bill is older than usual when entered. Check the date on the photo. If it really is old, make sure it was not entered or paid before."],
   DATE_OUT_OF_SEQUENCE: ["This bill number does not fit the dates of this vendor's other bills. Check the date and number on the photo; some vendors use two bill books."],
+  ORDER_PRICE: ["The bill's rate is not the price on our purchase order. Check the rate and unit on the photo. If the vendor charged more, ask for the ordered price or a credit note. If a new price was agreed, accept it and update the price list."],
+  OVER_ORDER: ["Together, the bills for this order come to more than was ordered. Check the quantity on the photo and what the shop ticked. If extra really came and is wanted, accept it; if not, return it."],
+  NOT_ORDERED: ["This item is not on the purchase order this bill answers. Check that the right order was chosen and the line was read as the right item. If the vendor sent it unasked, return it or accept it."],
 };

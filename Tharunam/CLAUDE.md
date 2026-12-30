@@ -8,15 +8,18 @@
 - Business date = IST minus `day_start_hour` (5). Use `ist_business_date()` / `businessDate()`, never `current_date`.
 - All writes to documents go through Postgres functions in `supabase/migrations/0002_logic.sql` (role and place checked there,
   audit log with reason; settling, reconciling and the vendor ledger are in `0008_reconcile.sql`). Masters are edited directly by owner/admin under RLS (`0005_access.sql`). Profiles only via `staff-admin`.
-- Migrations already run on the live database are append-only: change behaviour in a new migration (0008 wraps `check_bill` and
-  `alerts` by renaming the old ones). New functions: revoke from public/anon, grant to authenticated explicitly.
+- Migrations already run on the live database (0001–0016) are append-only: change behaviour in a new migration. `check_bill` and
+  `alerts` are wrapped by renaming the old one; the newest `create or replace` of each is the live one (0014 and 0015). New functions: revoke from public/anon, grant to authenticated explicitly.
 - After editing any migration: `./build_setup.sh` (regenerates `supabase/setup.sql`), then `tests/run_local.sh` must print
-  ALL CHECKS PASSED. Add a check in `tests/checks.sql` for new rules.
+  ALL CHECKS PASSED. Add a check in `tests/checks.sql` or `tests/checks_ops.sql`
+  (goods in, payments, orders, cash; each file runs on its own copy, helpers in `tests/fixtures.sql`) for new rules.
 - Seed data is generated: edit `tools/build_seed.py`, run `python3 -I tools/build_seed.py`. Don't hand-edit `supabase/seed/*.sql`.
 - Web: `cd web && npm run build` (strict tsc + vite). UI pieces in `src/ui.tsx`, data helpers in `src/lib.ts`, offline queue in
   `src/outbox.ts`. Every user-facing string goes through `t(en, hi?, ta?)`. Styling follows `DESIGN.md` (Material 3 tokens at
   the top of `src/styles.css`; icons via `<Icon name>` from `src/icons.ts`, no emoji in controls).
-- E2E: `tests/e2e/run.sh` after a build (PostgREST + stand-in server + Playwright at 360 px). It must end with E2E PASSED.
+- E2E: `tests/e2e/run.sh` after a build (PostgREST + stand-in server + Playwright at 360 px; four journeys
+  side by side: drive, buying, shopday, sweep, helpers in `kit.cjs`). It must end with E2E PASSED. Not at the same moment as `run_local.sh`.
+- Whether a payment is held is decided by `payment_reasons()`; the words are in `HOLD` (`web/src/pay.tsx`). Role `discrepancy` acts as admin.
 - Refresh `deploy/` from `web/dist` (keep `deploy/config.js`). This repo is public: never commit keys; config.js holds only the anon key.
 - Client separation: Tharunam has its own Supabase project "Tharunam Foods" (ldzpvjrtepvwsidvouir) with its own keys and
   Anthropic key. Nothing here may reference another client's project, data or code.

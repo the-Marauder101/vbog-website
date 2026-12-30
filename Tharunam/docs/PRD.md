@@ -445,8 +445,14 @@ Everything exportable (CSV/XLSX); daily summary to owners on WhatsApp/Slack. Eac
 - Statement reconciliation: compare vendor-stated balances (e.g. Vethaa Op/Cl balances printed on bills) with our ledger; flag mismatch; handle accounts that cover multiple outlets/entities.
 - Cash vs credit tracking; push toward GST bills (report % of spend without GST bill).
 
-### M9 (later). Indents, central kitchen, HR hooks
-- Shop indents to godown; godown pick lists.
+**Agreed 30 Dec 2026 (built, see SYSTEM.md):**
+- Delivery notes are signed by whoever takes the goods, or Nawaz; a shop's note goes to Nawaz to approve, flag or send back. Photos of the bill and of the lot, none per item.
+- A bill whose paper copy the accountant has not received cannot be paid unless an owner or admin authorises it with a reason. Payments are a separate section; the accountant sees only bills and payments.
+- Nawaz has full admin rights for now. Vendors deliver to shops or to the godown, both signed the same way.
+- Dashboard: money in (all payment types and the night cash count), food the sales should have used, slippage, each opening down to the document.
+- Shop orders to the godown and purchase orders to vendors (was M9) are in.
+
+### M9 (later). Central kitchen, HR hooks
 - Central kitchen: production batches (inputs → outputs), transfers of prepared items, staff meal production.
 - People data (staff per shop/role) only as needed for cost allocation; HR is a separate workstream.
 

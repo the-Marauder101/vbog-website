@@ -444,3 +444,49 @@ body.viewing .top, body.viewing .row-btns.sticky { visibility: hidden; }
   .row-btns.sticky { margin: 0; }
 }
 @media print { .top, .tabs, .row-btns, .btn, .back { display: none !important; } body { background: #fff; } }
+
+/* goods in: signing and the delivery note */
+.signoff { border-top: 1px solid var(--outline-variant); padding-top: 16px; margin-top: 24px; }
+.signpad { display: flex; flex-direction: column; align-items: flex-end; margin-bottom: 8px; }
+.signpad canvas { width: 100%; height: 160px; background: var(--surface-c-lowest); border: 1px solid var(--outline); border-radius: var(--shape-m); touch-action: none; cursor: crosshair; }
+.sign-label { display: block; margin: 12px 0 4px; }
+.signature { margin: 0; } .signature img { display: block; width: 100%; max-width: 320px; background: #fff; border: 1px solid var(--outline-variant); border-radius: var(--shape-m); }
+.signature figcaption { margin-top: 4px; color: var(--on-surface-variant); font-size: 14px; }
+.note-add { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.stack { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.card.link { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: start; color: inherit; text-decoration: none; }
+.card.link:hover { background: var(--surface-c-low); }
+ul.plain { list-style: none; padding: 0; margin: 8px 0; }
+
+/* payments and paper bills */
+.pay-bills li { border-bottom: 1px solid var(--surface-c-highest); padding: 4px 0; }
+.pay-bills .check-row { flex-wrap: wrap; } .pay-bills .check-row > span:first-of-type { flex: 1 1 12rem; }
+.pay-bills .flagchips { flex-basis: 100%; padding-inline-start: 36px; } .pay-bills .flagchips:empty { display: none; }
+.bullets { margin: 4px 0; padding-inline-start: 20px; }
+.big-num { font-size: 28px; line-height: 36px; margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+.paper li { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 4px; border-bottom: 1px solid var(--surface-c-highest); }
+.paper li.on { background: var(--secondary-container); }
+.paper .tick { display: grid; place-items: center; width: 48px; height: 56px; } .paper .tick input { width: 24px; height: 24px; accent-color: var(--primary); }
+.paper li > a { display: block; padding: 10px 0; color: inherit; text-decoration: none; min-width: 0; }
+.row-btns.sticky > :is(input, .btn) { flex: 1 1 140px; }
+
+/* cash and orders */
+.count.cash li { grid-template-columns: 5rem 1fr 6rem; } .count.cash .amt { text-align: end; }
+.order-name { flex-direction: column; align-items: flex-start; } .order-name small { font-weight: 400; }
+
+/* main dashboard: three numbers first */
+.heads { display: grid; gap: 8px; margin: 8px 0 16px; }
+.head-num { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; padding: 16px; border-radius: var(--shape-l); background: var(--surface-c); color: inherit; text-decoration: none; }
+.head-num strong { grid-row: 1 / span 2; grid-column: 2; font-size: 32px; line-height: 40px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.head-num span { font-weight: 500; } .head-num small { font-size: 14px; line-height: 20px; color: var(--on-surface-variant); }
+.head-num.bad { background: var(--error-container); color: var(--on-error-container); } .head-num.bad small { color: inherit; }
+.span-note { margin: -4px 0 12px; }
+.pays { display: grid; gap: 0; margin: 8px 0 12px; } .pays div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--surface-c-highest); }
+.pays dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; }
+a.shop-card { color: inherit; text-decoration: none; }
+.card.brand { margin-bottom: 8px; } .icon.flip { transform: scaleY(-1); }
+@media (min-width: 700px) { .heads { grid-template-columns: repeat(3, 1fr); } .head-num { grid-template-columns: 1fr; } .head-num strong { grid-row: auto; grid-column: 1; } .pays { grid-template-columns: repeat(4, auto); gap: 0 24px; } }
+.seg.tight { flex-wrap: nowrap; gap: 4px; } .seg.tight button { flex: 1 1 auto; min-width: 0; padding-inline: 6px; }
+.row-btns.three > .btn { flex: 1 1 84px; padding-inline: 12px; }
+.nowrap { white-space: nowrap; }
+.alerts a small { display: block; font-size: 12px; line-height: 16px; color: var(--on-surface-variant); }

@@ -387,13 +387,13 @@ export function CheckTip({ code, label }: { code: string; label?: ReactNode }) {
 }
 
 /** Camera button: on phones opens the back camera. */
-export function CameraBtn({ onFiles, label, multiple = true }: { onFiles: (f: File[]) => void; label: string; multiple?: boolean }) {
+export function CameraBtn({ onFiles, label, multiple = true, kind = "primary" }: { onFiles: (f: File[]) => void; label: string; multiple?: boolean; kind?: "primary" | "" }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <>
       <input ref={ref} type="file" accept="image/*,application/pdf" capture="environment" multiple={multiple} hidden
              onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) onFiles(f); }} />
-      <Btn kind="primary" className="block camera" onClick={() => ref.current?.click()}><Icon name="photo_camera" /> {label}</Btn>
+      <Btn kind={kind} className="block camera" onClick={() => ref.current?.click()}><Icon name="photo_camera" /> {label}</Btn>
     </>
   );
 }

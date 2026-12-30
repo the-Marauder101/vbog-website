@@ -14,6 +14,8 @@ export const USERS = {
   "owner@staff.tharunam.app": { id: "00000000-0000-0000-0000-00000000e001", pin: "482915" },
   "mchk@staff.tharunam.app": { id: "00000000-0000-0000-0000-00000000e002", pin: "739204" },
   "godown@staff.tharunam.app": { id: "00000000-0000-0000-0000-00000000e003", pin: "615380" },
+  "nawaz@staff.tharunam.app": { id: "00000000-0000-0000-0000-00000000e004", pin: "284617" },
+  "accounts@staff.tharunam.app": { id: "00000000-0000-0000-0000-00000000e005", pin: "530971" },
 };
 const b64 = (x) => Buffer.from(typeof x === "string" ? x : JSON.stringify(x)).toString("base64url");
 const sign = (claims) => {
@@ -59,7 +61,7 @@ async function functions(name, req, res, url) {
   const b = JSON.parse(raw.toString() || "{}");
   if (name === "staff-admin") {
     const me = (await rest(`/profiles?id=eq.${who.sub}&select=role`))[0];
-    if (!["owner", "admin"].includes(me?.role)) return send(res, 403, { error: "Only an owner or admin can manage staff" });
+    if (!["owner", "admin", "discrepancy"].includes(me?.role)) return send(res, 403, { error: "Only an owner or admin can manage staff" });
     if (b.action === "list") return send(res, 200, { staff: await rest("/profiles?select=id,full_name,login,role,location_ids,lang,active,created_at&order=full_name") });
     return send(res, 400, { error: "Not in the local stand-in" });
   }

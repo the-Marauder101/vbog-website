@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { configured, go, LangCtx, LANGS, MeCtx, q, sb, seesAll, toLogin, useLang, useRoute, useT, type Lang, type Me, type Row } from "./lib";
+import { actingRole, configured, go, LangCtx, LANGS, MeCtx, q, sb, seesAll, toLogin, useLang, useRoute, useT, type Lang, type Me, type Row } from "./lib";
 import { index, loadMasters, MastersCtx, type Masters } from "./data";
 import { Btn, Err, Icon, Loading, Toaster } from "./ui";
 import { useOnline, useOutbox } from "./outbox";
@@ -13,7 +13,10 @@ import Wastage from "./screens/Wastage";
 import Count from "./screens/Count";
 import Claims from "./screens/Claims";
 import Outbox from "./screens/Outbox";
-import Board from "./screens/Board";
+import Board, { ItemPrices, Shop } from "./screens/Board";
+import Cash from "./screens/Cash";
+import Goods, { Note } from "./screens/Goods";
+import Orders, { ShopOrder } from "./screens/Orders";
 import Bills, { BillEdit } from "./screens/Bills";
 import Money from "./screens/Money";
 import Ledger from "./screens/Ledger";
@@ -116,7 +119,7 @@ function SignedIn({ session, setLang }: { session: Session; setLang: (l: Lang) =
     q<Row | null>(sb.from("profiles").select("id, full_name, role, location_ids, lang, login, active").eq("id", session.user.id).maybeSingle())
       .then((p) => {
         if (!p || !p.active) { setError("Your login is not set up yet. Ask the owner to add you in Admin > Staff."); return; }
-        setMe(p as Me);
+        setMe({ ...p, role: actingRole(p.role) } as Me);
         if (!localStorage.getItem("th-lang") && p.lang) setLang(p.lang);
       })
       .catch((e: Error) => {
@@ -148,16 +151,23 @@ function Shell({ setLang }: { setLang: (l: Lang) => void }) {
   useEffect(() => onInstallChange(() => force((x) => x + 1)), []);
   const [menu, setMenu] = useState(false);
 
-  const [r0, r1] = route;
+  const [r0, r1, r2] = route;
   let screen;
   switch (r0) {
     case undefined: case "": screen = <Home />; break;
-    case "receive": screen = <Receive billId={r1} />; break;
-    case "incoming": screen = <Incoming id={r1} />; break;
+    case "receive": screen = <Receive billId={r1} more={r2} />; break;
+    case "incoming": screen = <Incoming id={r1} more={r2} />; break;
     case "send": screen = <Send />; break;
     case "wastage": screen = <Wastage />; break;
     case "count": screen = <Count />; break;
     case "claims": screen = <Claims />; break;
+    case "goods": screen = <Goods tab={r1} />; break;
+    case "note": screen = <Note key={r1} id={r1} />; break;
+    case "order": screen = <ShopOrder />; break;
+    case "po": screen = <Orders key={r1} id={r1} />; break;
+    case "cash": screen = <Cash tab={r1} />; break;
+    case "shop": screen = <Shop id={r1} item={r2} />; break;
+    case "item": screen = <ItemPrices key={r1} id={r1} />; break;
     case "outbox": screen = <Outbox />; break;
     case "board": screen = <Board />; break;
     case "bills": screen = <Bills />; break;
@@ -213,5 +223,5 @@ function Who() {
   );
 }
 export const roleName = (r: string) => ({
-  owner: "Owner", finance: "Finance", admin: "Admin", godown: "Godown", store: "Shop", discrepancy: "Claims (Nawaz)", data_entry: "Data entry",
+  owner: "Owner", finance: "Accountant", admin: "Admin", godown: "Godown", store: "Shop", discrepancy: "Admin, deliveries & claims (Nawaz)", data_entry: "Data entry",
 } as Record<string, string>)[r] ?? r;

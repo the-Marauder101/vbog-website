@@ -26,7 +26,7 @@ export function usePlace(types?: string[]): [string, (id: string) => void, Row[]
 
 export function PlacePicker({ value, onChange, places }: { value: string; onChange: (v: string) => void; places: Row[] }) {
   const t = useT();
-  if (places.length <= 1) return places[0] ? <p className="place">📍 {places[0].name}</p> : <p className="error">{t("You are not set up for any shop yet. Ask the owner.", "आप किसी दुकान के लिए सेट नहीं हैं।", "நீங்கள் எந்த கடைக்கும் அமைக்கப்படவில்லை.")}</p>;
+  if (places.length <= 1) return places[0] ? <p className="place">{places[0].name}</p> : <p className="error">{t("You are not set up for any shop yet. Ask the owner.", "आप किसी दुकान के लिए सेट नहीं हैं।", "நீங்கள் எந்த கடைக்கும் அமைக்கப்படவில்லை.")}</p>;
   if (places.length <= 4) {
     return <Field label={t("Where", "कहाँ", "எங்கே")}><Choice value={value} onChange={onChange} cols={2} options={places.map((p) => ({ value: p.id, label: p.name }))} /></Field>;
   }

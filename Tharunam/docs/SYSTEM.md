@@ -23,15 +23,21 @@ Companion to [`PRD.md`](PRD.md). The PRD says what is needed; this says how the 
 
 | When | Who | In the app | What it changes |
 |---|---|---|---|
-| Delivery comes | Shop / godown | *Delivery arrived*: photo of the bill → the phone reads it → tick what came (came / less / not came / damaged / wrong) | Bill lines, receipt, stock in; a claim for anything short |
-| Godown sends | Godown | *Send to shop*: pick items, price fills in from the transfer price list (owner can override with a reason) | Transfer out; the shop sees it waiting |
-| Goods arrive from godown | Shop | *From godown*: confirm or mark short | Transfer in; a godown claim for shorts |
+| Something is needed | Shop | *Order from godown* | The order waits on the godown's *Send to a shop* |
+| Something must be bought | Godown / shop | *Orders to vendors*: items at the price-list price, sent on WhatsApp; above a limit an owner approves first | A purchase order; the bill is later checked against it |
+| Delivery comes, at a shop or the godown | Whoever takes it | *Goods in*: photo of the bill → the phone reads it → tick what came → photo of the goods → sign | Delivery note, stock in, a claim for anything short |
+| Godown sends | Godown | *Send to a shop*: pack a waiting order or pick items; prices fill in from the transfer list | Transfer out; the shop sees it waiting |
+| Goods arrive from the godown | Shop | *Goods in*: change any quantity, photo, sign | Delivery note, transfer in, a godown claim for shorts |
+| Through the day | Nawaz / admin | *Goods in*: approve, flag or send back each note; chase what is missing | A sent-back note is counted and signed again under the same number |
 | Anything spoilt | Shop | *Wastage* (or *staff food*) | Out of stock; staff food never counts as food cost |
 | Close | Shop | *Night count*: the shop's short list | Asks for one recount if a number is far off; sets the night's stock |
+| Close | Shop | *Cash*: notes and coins, float kept, paid out, card and UPI totals; later the bank slip | Compared with Petpooja's cash sales; what is not banked yet |
+| Once a month | Godown, home store | *Stock count*: everything the books say is there | Sets the store's stock |
 | Live, all day | Petpooja | nothing to do | Orders land in sales, item by item |
-| Next morning | Owner | *Today*: every shop, worst first; what needs a decision | Read-only |
+| Next morning | Owner | *Dashboard*: money in, food the sales should have used, slippage; needs you today; worst shop first | Read-only |
 | Through the day | Office (data entry, Nawaz, finance) | *Reconcile bills*: settle each bill's checks, ask the vendor, reconcile | Checks settled, claims raised, bills confirmed |
-| Pay day | Finance / owner | *Vendor dues* → a vendor's ledger: pay what is reconciled, enter credit notes | Payments, credit notes; claims marked credited |
+| When paper arrives | Accountant | *Paper bills*: tick each one in hand | The bill can be paid |
+| Pay day | Accountant / owner | *To pay* → a vendor's ledger: tick bills, take claims off, enter credit notes | Payments, credit notes; claims marked credited |
 
 **Slippage** between two counts = opening + in − out − closing, compared with what sales should have used (sales × recipe, through sub-recipes), less logged wastage. What is left is *unexplained*, shown in quantity and ₹ at cost.
 
@@ -93,6 +99,38 @@ hand-marked short, duplicates, wrong buyer). Each carries the ₹ at stake.
 
 *Reconcile bills* lists every current bill by stage: to settle, waiting on vendor, ready, not ticked yet, done.
 
+## Goods in: signed delivery notes (0012)
+
+A delivery note is one receipt: the bill (or godown transfer), each line as it came, photos of the lot, the name and drawn
+signature of whoever took it. There are no photos per item, only of the bill and the lot. An admin's own note is approved as it is signed;
+anyone else's waits for Nawaz or an admin to **approve**, **flag** or **send back**. Sent back means counted and signed again: same
+number, next version, the old version kept in `delivery_events`. Any admin can open any note with its photos (*All notes*).
+
+What did not come, or was damaged or wrong, is a claim. The shop and Nawaz follow it up on the same sheet: what they promised and
+by when, message the vendor with the bill photo, *it came later* (back into stock), *sent back to them*, credit note, write-off.
+
+## Paper bills and payments (0013)
+
+Every bill has its photo in the app; the accountant also files the paper. Until a bill is ticked under *Paper bills*, or while its
+delivery note is flagged or sent back, it is **held**: the accountant can only ask for approval, and an owner or admin approves with a reason, which
+stays on the payment. Payments above the limit (₹50,000 per vendor per day to start) need an owner, always. All of this is decided in
+`payment_reasons()` and `pay_vendor()`, not on the screen. *Payment ledger* is every payment by month; *Downloads* gives bills, payments, claims and dues as CSV.
+
+## Orders and prices (0014)
+
+Shop to godown: `indents`. To vendors: `purchase_orders`, priced from the price list, else the last bill; an unknown price or a total
+above the limit (₹25,000 to start) waits for approval. A bill linked to an order is checked against it (not our price, more than ordered, not ordered).
+Prices are never overwritten: *Price lists* → an item shows every bill price, list price and transfer price, with the change from the one before.
+
+## Money in and the dashboard (0015, 0016)
+
+- **Money in** = Petpooja sales by payment type (cash, card, UPI, online). The drawer should hold last night's float + cash sales − paid out; the count says what it did hold.
+- **Food the sales should have used** = sales × recipe at cost. Empty until recipes are in.
+- **Slippage** = used by the counts − should have been used − logged wastage. It needs two counts of the same item; until then the app shows “—”, never ₹0.
+- Dashboard → shop → item → every count, delivery, wastage and sale behind the number, each with its document.
+
+0016 reads each access rule once per query instead of once per row; who sees what is unchanged.
+
 ## Vendor ledger
 
 Each vendor's account (*Vendor dues* → tap a vendor): bills (once the shop has ticked them, at the printed total), payments,
@@ -151,13 +189,13 @@ The app shell is cached, so it opens with no signal. Deliveries, transfers, wast
 
 | Role | Sees | Does |
 |---|---|---|
-| store | Own shop(s) only | Receive, confirm godown goods, wastage, night count, raise claims |
-| godown | Own godown | Receive vendor bills, send to shops |
-| discrepancy (Nawaz) | All | Claims |
+| store | Own shop(s) only | Goods in, order from the godown and vendors, wastage, night count, cash |
+| godown | Own godown | Goods in, send to shops, orders to vendors, stock count |
+| discrepancy (Nawaz) | All | Everything an admin does, for now (`my_role()` answers admin); new claims are in their name |
 | data_entry | All | Fix and enter bills, add unverified items and vendors |
-| finance | All, plus money | Pay vendors, statements, expenses |
-| admin (V-BOG) | All | Set-up, staff logins |
-| owner | All | Everything, including prices and overrides |
+| finance (accountant) | Bills and money | Home shows only bills, paper bills, to pay, payment ledger, approvals, statements, downloads |
+| admin | All | Set-up, staff logins, approve notes, orders and held payments |
+| owner | All | Everything, including payments and orders above the limit |
 
 Prices and recipes change only through functions that ask for a reason. Staff logins change only through `staff-admin`, and nobody can change their own role.
 

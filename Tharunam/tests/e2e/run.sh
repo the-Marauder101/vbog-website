@@ -11,8 +11,8 @@ DB=th_e2e
 OUT=${OUT:-$ROOT/tests/e2e/out}
 mkdir -p "$OUT"
 PSQL="psql -qX -v ON_ERROR_STOP=1"
-$PSQL -d postgres -c "drop database if exists $DB with (force)" -c "create database $DB"
-$PSQL -d $DB -f tests/local_stubs.sql -f supabase/setup.sql -f supabase/seed/masters.sql -f supabase/seed/history.sql \
+PGOPTIONS="-c client_min_messages=warning" $PSQL -d postgres -c "drop database if exists $DB with (force)" -c "create database $DB"
+PGOPTIONS="-c client_min_messages=warning" $PSQL -d $DB -f tests/local_stubs.sql -f supabase/setup.sql -f supabase/seed/masters.sql -f supabase/seed/history.sql \
   -f tests/e2e/e2e_fixtures.sql >/dev/null
 
 export JWT_SECRET="e2e-local-secret-not-for-production-0123456789"
@@ -28,4 +28,10 @@ node "$ROOT/tests/e2e/server.mjs" > "$OUT/server.log" 2>&1 & SRV=$!
 trap 'kill $PGR $SRV 2>/dev/null || true' EXIT
 for i in $(seq 1 50); do curl -sf http://127.0.0.1:54321/health >/dev/null && curl -sf http://127.0.0.1:3001/ >/dev/null && break; sleep 0.2; done
 export PP_TOKEN=$(psql -qtAX -d $DB -c "select petpooja_token from locations where name = 'MCH Kathipara'")
-OUT="$OUT" node "$ROOT/tests/e2e/drive.cjs"
+# four journeys side by side: each uses its own documents, so none can disturb another
+export OUT
+pids=()
+for j in drive buying shopday sweep; do node "$ROOT/tests/e2e/$j.cjs" > "$OUT/$j.log" 2>&1 & pids+=($!); done
+fail=0; for x in "${pids[@]}"; do wait "$x" || fail=1; done
+cat "$OUT"/{drive,buying,shopday,sweep}.log
+[ $fail = 0 ] && echo "E2E PASSED" || { echo "E2E FAILED"; exit 1; }

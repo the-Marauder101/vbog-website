@@ -1,6 +1,6 @@
 // M5: the night count. A short list per shop, counted after close. A number far from what the system expects
 // asks for one recount (the first number is kept); nothing is shown of the expected figure, so it cannot be copied.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMasters } from "../data";
 import { businessDate, nm, q, rpc, sb, useLang, useLoad, useT, type Row } from "../lib";
 import { send } from "../outbox";
@@ -13,16 +13,25 @@ export default function Count() {
   const m = useMasters();
   const [place, setPlace, places] = usePlace();
   const loc = m.byId.get(place);
-  const [kind, setKind] = useState(loc?.type === "godown" ? "monthly_godown" : "nightly");
+  const store = ["godown", "home_store"].includes(loc?.type);
+  const [kind, setKind] = useState(store ? "monthly_godown" : "nightly");
+  useEffect(() => { setKind(store ? "monthly_godown" : "nightly"); }, [place]);
   const d = businessDate();
   const { data, error } = useLoad(async () => {
     if (!place) return { list: [], prev: null as Row | null };
     const list = await q<Row[]>(sb.from("count_lists").select("item_id, sort").eq("location_id", place).order("sort"));
     const prev = await q<Row | null>(sb.from("stock_counts").select("id, submitted_at, late, stock_count_lines(item_id, qty)").eq("location_id", place)
       .eq("business_date", d).eq("kind", kind).maybeSingle());
-    return { list, prev };
+    // a full count also asks for whatever the books say is there
+    const full = kind === "nightly" ? [] : await q<Row[]>(sb.from("stock_on_hand").select("item_id").eq("location_id", place).gt("qty_base", 0));
+    const seen = new Set(list.map((x) => x.item_id));
+    return { list: [...list, ...full.filter((x) => !seen.has(x.item_id))], prev };
   }, [place, d, kind]);
-  const [vals, setVals] = useState<Record<string, string>>({});
+  // kept on the phone until it is saved: a godown count can take an afternoon
+  const draft = `th-count-${place}-${kind}-${d}`;
+  const [vals, setValsRaw] = useState<Record<string, string>>({});
+  const setVals = (v: Record<string, string>) => { setValsRaw(v); try { if (Object.keys(v).length) localStorage.setItem(draft, JSON.stringify(v)); else localStorage.removeItem(draft); } catch { /* storage full */ } };
+  useEffect(() => { try { setValsRaw(JSON.parse(localStorage.getItem(draft) || "{}")); } catch { setValsRaw({}); } setExtra([]); setRecount({}); }, [draft]);
   const [extra, setExtra] = useState<Row[]>([]);
   const [recount, setRecount] = useState<Record<string, string>>({});   // item -> first number, when a recount was asked
   const [busy, setBusy] = useState(false);
@@ -30,7 +39,9 @@ export default function Count() {
 
   if (error) return <Page title={t("Night count")} back=""><Err error={error} /></Page>;
   if (!data) return <Loading />;
-  const items = [...data.list.map((x) => m.byId.get(x.item_id)).filter(Boolean) as Row[], ...extra];
+  const listed = data.list.map((x) => m.byId.get(x.item_id)).filter(Boolean) as Row[];
+  const more = [...extra, ...Object.keys(vals).map((id) => m.byId.get(id)).filter((i): i is Row => !!i)].filter((i, n, l) => l.findIndex((y) => y.id === i.id) === n && !listed.some((y) => y.id === i.id));
+  const items = [...listed, ...more];
   const filled = items.filter((i) => (vals[i.id] ?? "") !== "");
 
   const submit = async () => {
@@ -58,7 +69,7 @@ export default function Count() {
   };
 
   return (
-    <Page title={t("Night count", "रात की गिनती", "இரவு எண்ணிக்கை")} back="">
+    <Page title={store ? t("Stock count", "स्टॉक गिनती", "இருப்பு எண்ணிக்கை") : t("Night count", "रात की गिनती", "இரவு எண்ணிக்கை")} back="">
       <PlacePicker value={place} onChange={setPlace} places={places} />
       <Field label={t("Count type")}>
         <Choice value={kind} onChange={setKind} cols={3} options={[

@@ -116,7 +116,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return reply({ error: "Use POST" }, 405);
   try {
     const me = await callerProfile(req);
-    if (!["owner", "admin"].includes(me.role)) throw new Refuse("Only an owner or admin can manage staff", 403);
+    // Nawaz's role (discrepancy) has full admin rights for now, like my_role() in the database
+    if (!["owner", "admin", "discrepancy"].includes(me.role)) throw new Refuse("Only an owner or admin can manage staff", 403);
     const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     switch (b.action) {
       case "list": return reply({ staff: await list() });

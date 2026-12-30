@@ -7,11 +7,11 @@ import { Btn, Chip, Choice, Err, Field, Loading, Page, Select, Sheet, Table, Tex
 
 const ROLES = ["store", "godown", "discrepancy", "data_entry", "finance", "admin", "owner"];
 const ROLE_HELP: Record<string, string> = {
-  store: "Receives bills and godown goods, logs wastage, counts at night, for their own shop only",
-  godown: "Sends goods to shops, receives vendor bills at the godown",
-  discrepancy: "Raises and follows up claims with vendors and the godown",
+  store: "Signs deliveries, orders from the godown, logs wastage, counts stock and cash, for their own shop only",
+  godown: "Sends goods to shops, orders from vendors, signs vendor deliveries at the godown",
+  discrepancy: "Everything an admin can do. New claims are put in their name",
   data_entry: "Checks bills and enters what the photo read could not",
-  finance: "Sees everything, pays vendors, checks statements",
+  finance: "Bills, paper bills, payments, vendor statements and downloads",
   admin: "Sets up shops, items, vendors and staff",
   owner: "Everything, including prices and overrides",
 };

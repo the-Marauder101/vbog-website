@@ -196,7 +196,7 @@ function Expenses() {
 
 /** Rules: the price checks first, in words, then everything else. */
 function Settings() {
-  return <><PriceRules /><OtherSettings /></>;
+  return <><PriceRules /><Limits /><OtherSettings /></>;
 }
 
 const PRICE_KEYS = ["price_up_pct", "price_trend_pct", "price_up_pct_produce", "price_trend_pct_produce", "price_window_days", "rate_drift_pct",
@@ -301,6 +301,34 @@ function VendorLimit({ row, vendors, onClose, onDone }: { row: Row; vendors: Row
   );
 }
 
+// limits people change, in rupees and plain words; anything else is listed below them by name
+const PLAIN: [string, string, "rs" | "days" | "hours"][] = [
+  ["payment_approval_over_p", "A vendor payment above this needs an owner (per vendor, per day)", "rs"], ["po_approval_over_p", "An order to a vendor above this needs an owner", "rs"],
+  ["paper_days", "Remind when a paper bill has not reached the accountant after", "days"], ["cash_tolerance_p", "Counted cash may differ from Petpooja by", "rs"],
+  ["cash_bank_days", "Remind when a shop's cash is not in the bank after", "days"], ["store_count_days", "Godown and home store: full count due every", "days"], ["claim_sla_hours", "Someone must ask about a missing item within", "hours"]];
+
+function Limits() {
+  const t = useT();
+  const { data, reload } = useLoad(async () => Object.fromEntries((await q<Row[]>(sb.from("settings").select("key, value").in("key", PLAIN.map((x) => x[0])))).map((r) => [r.key, Number(r.value)])), []);
+  const [v, setV] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  if (!data) return null;
+  const shown = (k: string, u: string) => v[k] ?? String(u === "rs" ? data[k] / 100 : data[k]);
+  const save = async () => {
+    if (Object.values(v).some((x) => x === "" || !(Number(x) >= 0))) { toast(t("Every limit needs a number"), "bad"); return; }
+    setBusy(true);
+    try {
+      for (const [k, , u] of PLAIN) if (v[k] !== undefined) await q(sb.from("settings").update({ value: u === "rs" ? Math.round(Number(v[k]) * 100) : Number(v[k]) }).eq("key", k).select());
+      toast(t("Saved")); setV({}); reload();
+    } catch (e) { toast((e as Error).message, "bad"); } finally { setBusy(false); }
+  };
+  return (
+    <section className="section"><h2>{t("Approvals and reminders")}</h2>
+      <div className="card rules"><div className="form-grid">{PLAIN.filter(([k]) => k in data).map(([k, l, u]) => <Field key={k} label={t(l)}><NumIn value={shown(k, u)} onChange={(x) => setV({ ...v, [k]: x })} suffix={u === "rs" ? "₹" : t(u)} label={t(l)} /></Field>)}</div>
+        <Btn kind="primary" disabled={busy || !Object.keys(v).length} onClick={save}>{busy ? "…" : t("Save limits")}</Btn></div></section>
+  );
+}
+
 function OtherSettings() {
   const t = useT();
   const { data, error, reload } = useLoad(() => q<Row[]>(sb.from("settings").select("*").order("key")), []);
@@ -316,7 +344,7 @@ function OtherSettings() {
     <section className="section">
       <h2>{t("Other rules")}</h2>
       <ul className="cards">
-        {data.filter((s) => !PRICE_KEYS.includes(s.key)).map((s) => (
+        {data.filter((s) => !PRICE_KEYS.includes(s.key) && !PLAIN.some(([k]) => k === s.key)).map((s) => (
           <li key={s.key} className="card">
             <strong>{s.key}</strong>
             <span className="muted small">{s.note}</span>

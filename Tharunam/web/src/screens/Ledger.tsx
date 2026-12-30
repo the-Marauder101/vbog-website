@@ -5,7 +5,7 @@ import { useMasters } from "../data";
 import { businessDate, day, isBoss, q, rpc, rs, rs0, sb, toPaise, useLoad, useMe, useT, type Row } from "../lib";
 import { STAGE } from "../recon";
 import { Btn, Chip, Choice, Empty, Err, Field, Loading, NumIn, Page, Sheet, Stat, TextIn, toast, Icon } from "../ui";
-import { PaySheet } from "./Money";
+import { PaySheet } from "../pay";
 
 const KIND: Record<string, string> = {
   bill: "Bill", payment: "Payment", opening: "Opening balance", credit_note: "Credit note", debit_note: "Extra charge",

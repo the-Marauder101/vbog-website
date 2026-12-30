@@ -13,7 +13,7 @@ export const STAGE: Record<string, { label: string; tone: Tone }> = {
   reconciled: { label: "Reconciled", tone: "ok" },
 };
 
-const PRICE = ["PRICE_UP", "RATE_DRIFT", "ABOVE_PRICE_LIST"];
+const PRICE = ["PRICE_UP", "RATE_DRIFT", "ABOVE_PRICE_LIST", "ORDER_PRICE"];
 /** Problems that only a correction can settle: the bill cannot be right without them. */
 const FIX_ONLY = ["UNKNOWN_ITEM", "UNKNOWN_VENDOR", "NO_LOCATION", "NO_DATE"];
 const OUTCOME: Record<string, string> = { fixed: "Fixed on the bill", accepted: "Accepted", claimed: "Claimed from the vendor", written_off: "Written off" };
@@ -39,6 +39,12 @@ export function issueText(i: Row, lines: Row[] = [], raw: Row | null = null): st
       return `${item}: ${per(d.now, line?.base_unit)}${line?.base_unit ? "" : " a unit"}, last bill ${per(d.was, line?.base_unit)} (${change(d.now, d.was)}).`;
     case "ABOVE_PRICE_LIST":
       return d.was ? `${item}: ${per(d.now, d.unit)}, the agreed price is ${per(d.was, d.unit)}.` : `${item}: above the agreed price.`;
+    case "ORDER_PRICE":
+      return `${item}: billed at ${per(d.now, d.unit)}, ordered at ${per(d.was, d.unit)} (${change(d.now, d.was)}).`;
+    case "OVER_ORDER":
+      return `${item}: ${qty(d.billed, d.unit)} billed, ${qty(d.ordered, d.unit)} ordered.`;
+    case "NOT_ORDERED":
+      return `${item}: not on our order.`;
     case "TOTAL_MISMATCH":
       return `The lines add up to ${rs(d.lines)}, the bill says ${rs(d.printed)}.`;
     case "QTY_UNUSUAL":
@@ -77,7 +83,7 @@ function askText(i: Row, bill: Row, vendor: string, shop: string, lines: Row[]) 
   return `Hello ${vendor}, this is Tharunam${shop ? ` (${shop})` : ""}. About your bill ${bill.bill_no ?? ""} of ${day(bill.bill_date)}: ${what} ${ask} Thank you.`;
 }
 
-function waLink(phone: string | null | undefined, text: string) {
+export function waLink(phone: string | null | undefined, text: string) {
   const digits = (phone ?? "").replace(/\D/g, "");
   const to = digits.length === 10 ? `91${digits}` : digits;
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;

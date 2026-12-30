@@ -356,6 +356,9 @@ def main():
     for p in PARTIES:
         M.append(f"insert into parties (id, name, type, location_id, aliases, active) values ({q(party_id[p[0]])}, {q(p[0])}, {q(p[1])}, "
                  f"{q(loc_id[p[2]]) if p[2] else 'null'}, {q(p[3])}, {q(p[1] != 'others')}) on conflict (name) do nothing;")
+    # storerooms can receive transfers too (same as 0012 does on a database that already has its places)
+    M.append("insert into parties (name, type, location_id) select l.name, 'others', l.id from locations l "
+             "where l.type in ('godown','home_store','central_kitchen') and not exists (select 1 from parties p where p.location_id = l.id) on conflict (name) do nothing;")
     for v in VENDORS:
         M.append(f"insert into vendors (id, name, aliases, mode, cycle, bill_style, default_billing_entity_id, delivers_to, serves, is_internal) values ("
                  f"{q(vend_id[v[0]])}, {q(v[0])}, {q(v[1])}, {q(v[2])}, {q(v[3])}, {q(v[4])}, {q(ent_id[v[5]]) if v[5] else 'null'}, "

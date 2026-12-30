@@ -1,146 +1,267 @@
-// M7: the owner's board. Every shop, worst first; what needs a decision today. Updates live.
+// The main dashboard: money in, the food those sales should have used, and what slipped. Tap a shop for its items,
+// an item for every movement behind the number, and a movement for the document. Updates live.
 import { useState } from "react";
 import { useMasters } from "../data";
-import { addDays, businessDate, day, nm, pct, q, rpc, rs0, rsShort, sb, useLang, useLive, useLoad, useT, when, type Row } from "../lib";
-import { Chip, Err, Loading, Page, Sheet, Stat, Table } from "../ui";
+import { addDays, businessDate, day, go, monthStart, nm, pct, qty, rpc, rs, rs0, rsShort, useLang, useLive, useLoad, useT, when, type Row } from "../lib";
+import { Btn, Chip, Empty, Err, Field, Icon, KV, Loading, Page, Section, Stat, Table, TextIn } from "../ui";
+
+type Span = { id: string; from: string; to: string };
+const KEY = "th-span";
+function useSpan(): [Span, (s: Span) => void] {
+  const y = addDays(businessDate(), -1);
+  const make = (id: string): Span => (id === "today" ? { id, from: businessDate(), to: businessDate() } : id === "week" ? { id, from: addDays(y, -6), to: y } : id === "month" ? { id, from: monthStart(y), to: y } : { id: "yesterday", from: y, to: y });
+  const [s, set] = useState<Span>(() => { try { const v = JSON.parse(sessionStorage.getItem(KEY) || "") as Span; return v.id === "custom" ? v : make(v.id); } catch { return make("yesterday"); } });
+  return [s, (v) => { const n = v.id === "custom" ? v : make(v.id); sessionStorage.setItem(KEY, JSON.stringify(n)); set(n); }];
+}
+
+function SpanPicker({ span, onChange }: { span: Span; onChange: (s: Span) => void }) {
+  const t = useT();
+  return (
+    <>
+      <div className="seg wide tight" role="radiogroup" aria-label={t("Days")}>
+        {[["today", t("Today")], ["yesterday", t("Yesterday")], ["week", t("7 days")], ["month", t("Month")], ["custom", t("Dates")]].map(([id, l]) => (
+          <button key={id} type="button" role="radio" aria-checked={span.id === id} className={span.id === id ? "on" : ""} onClick={() => onChange({ ...span, id })}>{l}</button>))}
+      </div>
+      {span.id === "custom" ? <div className="form-grid"><Field label={t("From")}><input type="date" value={span.from} max={span.to} onChange={(e) => e.target.value && onChange({ ...span, from: e.target.value })} /></Field>
+        <Field label={t("To")}><input type="date" value={span.to} max={businessDate()} min={span.from} onChange={(e) => e.target.value && onChange({ ...span, to: e.target.value })} /></Field></div>
+        : <p className="muted small span-note">{day(span.from)}{span.to !== span.from ? ` – ${day(span.to)}` : ""}</p>}
+    </>
+  );
+}
+
+/** Slippage needs two counts of the same item: one count alone has nothing to compare with. */
+const compared = (b: Row) => b.has_recipes && (Number(b.used_p) !== 0 || Number(b.counted_ideal_p) !== 0 || Number(b.slip_p) !== 0);
+const LIVE = ["sales_orders", "stock_counts", "claims", "purchase_bills", "receipts", "cash_closings", "payment_requests", "purchase_orders"];
 
 export default function Board() {
   const t = useT();
   const m = useMasters();
-  const [d, setD] = useState(addDays(businessDate(), -1));
+  const [span, setSpan] = useSpan();
   const [zone, setZone] = useState("");
-  const [shop, setShop] = useState<Row | null>(null);
-  const today = businessDate();
+  const [by, setBy] = useState("shop");
+  const [more, setMore] = useState(false);
   const { data, error, reload } = useLoad(async () => {
-    const [board, alerts, live] = await Promise.all([
-      rpc<Row[]>("shop_board", { p_date: d }),
-      rpc<Row[]>("alerts", { p_date: d }),
-      q<Row[]>(sb.from("sales_orders").select("location_id, total_p, gross_p, discount_p, tax_p, ordered_at").eq("business_date", today).eq("cancelled", false)),
-    ]);
-    return { board, alerts, live };
-  }, [d, today]);
-  useLive(["sales_orders", "stock_counts", "claims", "transfers", "purchase_bills"], reload);
-
-  if (error) return <Page title={t("Today")} back=""><Err error={error} /></Page>;
+    const [board, alerts] = await Promise.all([rpc<Row[]>("money_board", { p_from: span.from, p_to: span.to }), rpc<Row[]>("alerts", { p_date: addDays(businessDate(), -1) })]);
+    return { board, alerts };
+  }, [span.from, span.to]);
+  useLive(LIVE, reload);
+  if (error) return <Page title={t("Dashboard")} back=""><Err error={error} /></Page>;
   if (!data) return <Loading />;
   const board = data.board.filter((b) => !zone || b.zone === zone);
-  const liveBy = new Map<string, { net: number; n: number; last: string }>();
-  for (const o of data.live) {
-    const x = liveBy.get(o.location_id) ?? { net: 0, n: 0, last: "" };
-    x.net += Number(o.gross_p) - Number(o.discount_p); x.n += 1; if (o.ordered_at > x.last) x.last = o.ordered_at;
-    liveBy.set(o.location_id, x);
-  }
-  const liveTotal = [...liveBy.entries()].filter(([id]) => !zone || board.some((b) => b.location_id === id)).reduce((s, [, x]) => s + x.net, 0);
-  const net7 = board.reduce((s, b) => s + Number(b.net_7d_p ?? 0), 0);
-  const food7 = board.reduce((s, b) => s + Number(b.food_7d_p ?? 0), 0);
-  const slip = board.reduce((s, b) => s + Number(b.slippage_p ?? 0), 0);
-  const claims = board.reduce((s, b) => s + Number(b.open_claims_p ?? 0), 0);
-  const alerts = data.alerts.filter((a) => !zone || !a.location_id || board.some((b) => b.location_id === a.location_id));
-
+  const sum = (k: string, l = board) => l.reduce((s, r) => s + Number(r[k] ?? 0), 0);
+  const alerts = together(data.alerts.filter((a) => !zone || !a.location_id || board.some((b) => b.location_id === a.location_id)), t("shops"));
+  const anySales = sum("cash_in_p") > 0, recipes = board.some((b) => b.has_recipes), counted = board.filter(compared).length;
+  const brands = [...new Set(board.map((b) => (b.brand ?? "") as string))].map((x) => ({ x, l: board.filter((b) => (b.brand ?? "") === x) })).sort((a, b) => sum("slip_p", b.l) - sum("slip_p", a.l));
   return (
-    <Page title={t("Shops")} back="" right={<input type="date" value={d} max={today} onChange={(e) => setD(e.target.value)} aria-label={t("Day")} />}>
+    <Page title={t("Dashboard")} back="">
+      <SpanPicker span={span} onChange={setSpan} />
       <div className="seg wide" role="radiogroup" aria-label={t("Zone")}>
         {["", ...m.zones.map((z) => z.name)].map((z) => <button key={z} type="button" role="radio" aria-checked={zone === z} className={zone === z ? "on" : ""} onClick={() => setZone(z)}>{z || t("Both zones")}</button>)}
       </div>
-      <div className="stats">
-        <Stat label={t("Sales so far today")} value={rsShort(liveTotal)} sub={t("live from Petpooja")} />
-        <Stat label={t("Food cost, last 7 days")} value={pct(net7 ? (food7 / net7) * 100 : null)} sub={`${rsShort(food7)} / ${rsShort(net7)}`} />
-        <Stat label={`${t("Unexplained stock")} ${day(d)}`} value={rsShort(slip)} tone={slip > 0 ? "bad" : "ok"} />
-        <Stat label={t("Open claims")} value={rsShort(claims)} tone={claims > 0 ? "wait" : "ok"} />
+      <div className="heads">
+        <a className="head-num" href="#/cash"><span>{t("Money in")}</span><strong>{rsShort(sum("cash_in_p"))}</strong>
+          <small>{anySales ? `${sum("orders")} ${t("orders")}` : t("No sales from Petpooja for these days")}</small></a>
+        <div className="head-num"><span>{t("Food the sales should have used")}</span><strong>{recipes ? rsShort(sum("ideal_p")) : "—"}</strong>
+          <small>{!recipes ? <a href="#/menu">{t("Needs recipes: add them")}</a> : sum("net_p") ? `${pct((sum("ideal_p") / sum("net_p")) * 100)} ${t("of sales")}` : ""}</small></div>
+        <div className={`head-num ${sum("slip_p") > 0 ? "bad" : ""}`}><span>{t("Slippage")}</span><strong>{counted && recipes ? rsShort(sum("slip_p")) : "—"}</strong>
+          <small>{!recipes ? t("Needs recipes") : !counted ? t("Needs two night counts in a row") : `${t("used")} ${rsShort(sum("used_p"))}, ${t("should be")} ${rsShort(sum("counted_ideal_p"))}${sum("wasted_p") ? `, ${t("logged waste")} ${rsShort(sum("wasted_p"))}` : ""} · ${counted}/${board.length} ${t("shops counted")}`}</small></div>
       </div>
-
       {alerts.length > 0 && (
-        <section className="section">
-          <h2>{t("Needs a decision")} <span className="badge bad">{alerts.length}</span></h2>
-          <ul className="alerts">
-            {alerts.slice(0, 30).map((a, i) => (
-              <li key={i} className={`sev${a.severity}`}>
-                <a href={alertLink(a)}>{a.message}</a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Section title={<>{t("Needs you today")} <span className="badge bad">{alerts.length}</span></>}>
+          <ul className="alerts">{alerts.slice(0, more ? 200 : 6).map((a, i) => <li key={i} className={`sev${a.severity}`}><a href={alertLink(a)}><span>{a.message}{a.names && <small>{a.names}</small>}</span></a></li>)}</ul>
+          {alerts.length > 6 && <Btn small onClick={() => setMore(!more)}>{more ? t("Show fewer") : `${t("Show all")} ${alerts.length}`}</Btn>}
+        </Section>
       )}
-
-      <section className="section">
-        <h2>{t("Every shop, worst first")}</h2>
-        <ul className="shops">
-          {board.map((b) => {
-            const lv = liveBy.get(b.location_id);
-            return (
-              <li key={b.location_id}>
-                <button type="button" className="shop-card" onClick={() => setShop(b)}>
-                  <div className="shop-top"><strong>{b.name}</strong><span className="muted">{b.zone}</span></div>
-                  <div className="shop-nums">
-                    <span><small>{t("Food 7d")}</small><b className={Number(b.food_pct_7d) > 35 ? "bad" : ""}>{pct(b.food_pct_7d)}</b></span>
-                    <span><small>{t("Disposables")}</small><b>{pct(b.disposables_pct_7d)}</b></span>
-                    <span><small>{t("Unexplained")}</small><b className={Number(b.slippage_p) > 0 ? "bad" : ""}>{rs0(b.slippage_p)}</b></span>
-                    <span><small>{t("Sales")} {day(d)}</small><b>{rsShort(Number(b.net_p))}</b></span>
-                  </div>
-                  <div className="shop-foot">
-                    <Chip tone={b.count_status === "done" ? "ok" : b.count_status === "late" ? "wait" : "bad"}>{t("Count")}: {t(b.count_status)}</Chip>
-                    {Number(b.open_claims_p) > 0 && <Chip tone="wait">{t("Claims")} {rs0(b.open_claims_p)}</Chip>}
-                    {b.petpooja_live
-                      ? <Chip tone="ok">● {t("Live")}{lv ? ` · ${rsShort(lv.net)} · ${lv.n} ${t("orders")}` : ""}</Chip>
-                      : <Chip>{t("Petpooja not linked")}</Chip>}
-                  </div>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-      {shop && <ShopDay shop={shop} d={d} onClose={() => setShop(null)} />}
+      <Section title={t("Worst first")} right={<div className="seg" role="radiogroup" aria-label={t("Show by")}>{[["shop", t("Shops")], ["brand", t("Brands")]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={by === v} className={by === v ? "on" : ""} onClick={() => setBy(v)}>{l}</button>)}</div>}>
+        {by === "shop" ? <ul className="shops">{board.map((b) => <li key={b.location_id}><ShopCard b={b} /></li>)}</ul>
+          : brands.map(({ x, l }) => (
+            <div key={x} className="card brand"><h3>{x || t("No brand set")}</h3>
+              <Table rows={[...l, ...(l.length > 1 ? [{ location_id: "", site: t("Together"), ...Object.fromEntries(["cash_in_p", "net_p", "ideal_p", "slip_p", "food_in_p", "used_p", "counted_ideal_p"].map((k) => [k, sum(k, l)])), has_recipes: l.some((b) => b.has_recipes) } as Row] : [])]}
+                     onRow={(r) => r.location_id && go(`shop/${r.location_id}`)} cols={[
+                { k: "zone", h: t("Where"), f: (v, r) => String(r.site && !r.location_id ? r.site : v ?? r.name) },
+                { k: "slip_p", h: t("Slippage"), cls: "n", f: (v, r) => (compared(r) ? <span className={Number(v) > 0 ? "bad" : ""}>{rs0(v)}</span> : "—") }, { k: "cash_in_p", h: t("Money in"), cls: "n", f: (v) => rsShort(Number(v)) },
+                { k: "ideal_p", h: t("Should use"), cls: "n", f: (v, r) => (r.has_recipes && Number(r.net_p) ? pct((Number(v) / Number(r.net_p)) * 100) : "—") },
+                { k: "food_in_p", h: t("Food bought"), cls: "n", f: (v, r) => (Number(r.net_p) ? pct((Number(v) / Number(r.net_p)) * 100) : "—") }]} /></div>))}
+      </Section>
+      <Section title={t("Cash count")} right={<a href="#/cash">{t("Day by day")}</a>}>
+        <dl className="pays">{([["cash_p", t("Cash")], ["card_p", t("Card")], ["upi_p", "UPI"], ["online_p", t("Swiggy, Zomato, online")], ["other_p", t("Other")]] as const).filter(([k]) => k !== "other_p" || sum(k)).map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{rs0(sum(k))}</dd></div>)}</dl>
+        <div className="stats">
+          <Stat label={t("Cash counted by the shops")} value={rs0(sum("counted_cash_p"))} sub={`${sum("nights_closed")} ${t("night(s) counted")}`} />
+          <Stat label={t("Short or over")} value={board.some((b) => b.cash_diff_p != null) ? rs0(sum("cash_diff_p")) : "—"} tone={sum("cash_diff_p") < -10000 ? "bad" : undefined} sub={board.some((b) => b.cash_diff_p != null) ? t("counted against Petpooja") : t("needs a cash count and Petpooja sales")} />
+          <Stat label={t("Not in the bank yet")} value={rs0(sum("waiting_cash_p"))} tone={sum("waiting_cash_p") > 0 ? "wait" : undefined} sub={t("all days so far")} />
+        </div>
+      </Section>
     </Page>
   );
 }
 
+function ShopCard({ b }: { b: Row }) {
+  const t = useT();
+  const slip = compared(b);
+  return (
+    <a className="shop-card" href={`#/shop/${b.location_id}`}>
+      <div className="shop-top"><strong>{b.name}</strong><span className="muted">{b.zone}</span></div>
+      <div className="shop-nums">
+        <span><small>{t("Money in")}</small><b>{rsShort(Number(b.cash_in_p))}</b></span>
+        <span><small>{t("Should use")}</small><b>{b.has_recipes ? rsShort(Number(b.ideal_p)) : "—"}</b></span>
+        <span><small>{t("Slippage")}</small><b className={slip && Number(b.slip_p) > 0 ? "bad" : ""}>{slip ? rs0(b.slip_p) : "—"}</b></span>
+      </div>
+      <div className="shop-foot">
+        {b.has_recipes ? <Chip tone={b.count_status === "done" ? "ok" : b.count_status === "late" ? "wait" : "bad"}>{t("Night count")}: {t(b.count_status)}</Chip> : <Chip tone="wait">{t("Recipes missing")}</Chip>}
+        {b.cash_diff_p != null && Math.abs(Number(b.cash_diff_p)) > 10000 && <Chip tone="bad">{t("Cash")} {Number(b.cash_diff_p) < 0 ? t("short") : t("over")} {rs0(Math.abs(Number(b.cash_diff_p)))}</Chip>}
+        {Number(b.open_claims_p) > 0 && <Chip tone="wait">{t("Claims")} {rs0(b.open_claims_p)}</Chip>}
+        {!b.petpooja_live && <Chip>{t("Petpooja not linked")}</Chip>}
+      </div>
+    </a>
+  );
+}
+
+/** The same thing at three or more shops is one line, with the shops named under it. */
+function together(list: Row[], word: string): Row[] {
+  const key = (a: Row) => { const i = String(a.message).indexOf(": "); return a.location_id && !a.ref && i > 0 ? `${a.kind}|${a.message.slice(i + 2)}` : ""; };
+  const n = new Map<string, Row[]>();
+  for (const a of list) { const k = key(a); if (k) n.set(k, [...(n.get(k) ?? []), a]); }
+  const seen = new Set<string>();
+  return list.flatMap((a) => {
+    const k = key(a), g = n.get(k) ?? [];
+    if (!k || g.length < 3) return [a];
+    if (seen.has(k)) return [];
+    seen.add(k);
+    return [{ ...a, location_id: null, message: `${g.length} ${word}: ${k.split("|")[1]}`, names: g.map((x) => String(x.message).split(": ")[0]).join(", ") }];
+  });
+}
+
 function alertLink(a: Row) {
+  const shop = a.location_id ? `#/shop/${a.location_id}` : "#/reports/missing";
   switch (a.kind) {
     case "bill_flagged": case "bill_problem": case "followup_overdue": return a.ref ? `#/bill/${a.ref}` : "#/reconcile";
     case "price_up": return "#/prices/rises";
-    case "claim_stale": return "#/claims";
+    case "claim_stale": case "claim_due": return "#/goods/missing";
     case "transfer_price_conflict": return "#/prices/conflicts";
     case "statement_mismatch": return "#/money/statements";
     case "unmapped_sales": return "#/menu/unmapped";
-    case "slippage": return "#/reports/slippage";
-    default: return "#/board";
+    case "slippage": case "count_missing": case "missing_count": return shop;
+    case "payment_approval": return "#/money/approvals";
+    case "po_approval": return `#/po/${a.ref}`;
+    case "delivery_denied": return `#/note/${a.ref}`;
+    case "delivery_review": return "#/goods";
+    case "paper_missing": return "#/money/paper";
+    case "cash_missing": case "cash_short": return "#/cash";
+    case "cash_unbanked": return "#/cash/bank";
+    case "store_count": return "#/count";
+    case "indent_waiting": return "#/send";
+    default: return shop;
   }
 }
 
-function ShopDay({ shop, d, onClose }: { shop: Row; d: string; onClose: () => void }) {
+/** One shop: every item, most money lost first. */
+export function Shop({ id, item }: { id: string; item?: string }) {
+  return item ? <Trail place={id} item={item} /> : <ShopItems id={id} />;
+}
+
+function ShopItems({ id }: { id: string }) {
   const t = useT();
   const lang = useLang();
   const m = useMasters();
-  const { data } = useLoad(async () => ({
-    slip: await q<Row[]>(sb.from("slippage").select("*").eq("location_id", shop.location_id).eq("to_date", d).order("unexplained_p", { ascending: false })),
-    days: await q<Row[]>(sb.from("location_day").select("*").eq("location_id", shop.location_id).gte("business_date", addDays(d, -13)).lte("business_date", d).order("business_date")),
-  }), [shop.location_id, d]);
+  const [span, setSpan] = useSpan();
+  const [find, setFind] = useState("");
+  const [all, setAll] = useState(false);
+  const { data, error, reload } = useLoad(async () => {
+    const [items, board] = await Promise.all([rpc<Row[]>("item_use", { p_location: id, p_from: span.from, p_to: span.to }), rpc<Row[]>("money_board", { p_from: span.from, p_to: span.to })]);
+    return { items: items.map((x) => ({ ...x, why: null })) as Row[], b: board.find((x) => x.location_id === id) ?? null };
+  }, [id, span.from, span.to]);
+  useLive(LIVE, reload);
+  const k = find.trim().toLowerCase();
+  const list = (data?.items ?? []).filter((x) => !k || String(m.byId.get(x.item_id)?.name).toLowerCase().includes(k));
+  const lost = list.filter((x) => Number(x.slip_p) !== 0 || Number(x.short_qty) > 0 || Number(x.wasted_p) > 0);
+  const rows = all || k || !lost.length ? list : lost;
+  const b = data?.b;
   return (
-    <Sheet title={shop.name} onClose={onClose}>
-      {!data ? <Loading /> : (
-        <>
-          <h3>{t("Stock since the last count")} · {day(d)}</h3>
-          <Table rows={data.slip} empty={t("No two counts in a row yet: slippage starts after the second night count.")} cols={[
-            { k: "item_id", h: t("Item"), f: (v) => nm(lang, m.byId.get(String(v))) },
-            { k: "actual_use", h: t("Used"), cls: "n", f: (v) => Number(v).toFixed(2) },
-            { k: "expected_use", h: t("Sales say"), cls: "n", f: (v) => Number(v).toFixed(2) },
-            { k: "wastage_qty", h: t("Wasted"), cls: "n", f: (v) => Number(v).toFixed(2) },
-            { k: "unexplained_qty", h: t("Unexplained"), cls: "n", f: (v, r) => <span className={Number(v) > 0 ? "bad" : ""}>{Number(v).toFixed(2)} {m.byId.get(r.item_id)?.base_unit}</span> },
-            { k: "unexplained_p", h: "₹", cls: "n", f: (v, r) => r.no_sales_data ? <Chip tone="wait">{t("no sales data")}</Chip> : rs0(v) },
-          ]} />
-          <h3>{t("Last 14 days")}</h3>
-          <Table rows={data.days} cols={[
-            { k: "business_date", h: t("Day"), f: (v) => day(v) },
-            { k: "net_p", h: t("Sales"), cls: "n", f: (v) => rs0(v) },
-            { k: "food_cost_p", h: t("Food in"), cls: "n", f: (v) => rs0(v) },
-            { k: "food_pct", h: "%", cls: "n", f: (_v, r) => pct(Number(r.net_p) ? (Number(r.food_cost_p) / Number(r.net_p)) * 100 : null) },
-            { k: "wastage_p", h: t("Wasted"), cls: "n", f: (v) => rs0(v) },
-            { k: "staff_food_p", h: t("Staff food"), cls: "n", f: (v) => rs0(v) },
-          ]} />
-          <p className="muted small">{t("Food in = goods received that day (bills + godown at cost). Staff food is kept out.")} {shop.last_sale_at ? `${t("Last sale")}: ${when(shop.last_sale_at)}` : ""}</p>
-        </>
-      )}
-    </Sheet>
+    <Page title={m.byId.get(id)?.name ?? t("Shop")} back="board">
+      <SpanPicker span={span} onChange={setSpan} />
+      <Err error={error} />
+      {!data ? <Loading /> : <>
+        {b && <div className="stats">
+          <Stat label={t("Money in")} value={rs0(b.cash_in_p)} sub={b.last_sale_at ? `${t("last sale")} ${when(b.last_sale_at)}` : undefined} />
+          <Stat label={t("Food the sales should have used")} value={b.has_recipes ? rs0(b.ideal_p) : "—"} sub={!b.has_recipes ? t("no recipes yet") : Number(b.net_p) ? `${pct((Number(b.ideal_p) / Number(b.net_p)) * 100)} ${t("of sales")}` : undefined} />
+          <Stat label={t("Slippage")} value={compared(b) ? rs0(b.slip_p) : "—"} tone={Number(b.slip_p) > 0 ? "bad" : undefined} sub={compared(b) ? `${b.nights_counted} ${t("night(s) counted")}` : t("needs two night counts in a row")} />
+          <Stat label={t("Food bought")} value={rs0(b.food_in_p)} sub={Number(b.net_p) ? `${pct((Number(b.food_in_p) / Number(b.net_p)) * 100)} ${t("of sales")}` : undefined} />
+        </div>}
+        <Section title={t("Items, most money lost first")}>
+          {data.items.length > 0 && <div className="filters"><TextIn type="search" value={find} onValue={setFind} placeholder={t("Find an item")} aria-label={t("Find an item")} />
+            {lost.length > 0 && <label className="check-row"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> {t("Show all")} {data.items.length}</label>}</div>}
+          {!rows.length ? <Empty>{b?.has_recipes ? t("No counts or sales in these days.") : t("Add recipes and count at night: this list then shows what was over-used, item by item.")}</Empty> : (
+            <ul className="cards">{rows.map((x) => { const it = m.byId.get(x.item_id), u = it?.base_unit; return (
+              <li key={x.item_id}><a className="card link" href={`#/shop/${id}/${x.item_id}`}>
+                <span className="bill-card-top"><strong>{nm(lang, it)}</strong><span className={`amt ${Number(x.slip_p) > 0 ? "bad" : ""}`}>{x.counts > 0 ? rs0(x.slip_p) : ""}</span></span>
+                <span className="muted small">{x.counts > 0 ? `${t("Used")} ${qty(x.used_qty, u)}, ${t("sales say")} ${qty(x.counted_ideal_qty, u)}` : `${t("Sales say")} ${qty(x.ideal_qty, u)} · ${t("not counted")}`}</span>
+                <span className="flagchips">{x.counts > 0 && Number(x.slip_qty) > 0 && <Chip tone="bad">{t("Gone")} {qty(x.slip_qty, u)}</Chip>}{Number(x.slip_qty) < 0 && <Chip tone="info">{t("More left than expected")} {qty(-Number(x.slip_qty), u)}</Chip>}
+                  {Number(x.wasted_qty) > 0 && <Chip tone="wait">{t("Wasted")} {qty(x.wasted_qty, u)}</Chip>}{Number(x.short_qty) > 0 && <Chip tone="wait">{t("Delivered short")} {qty(x.short_qty, u)}</Chip>}</span></a></li>); })}</ul>)}
+        </Section>
+        <p className="muted small">{t("Slippage = what the counts say was used, minus what the sales should have used, minus logged wastage. Staff food is kept out.")}</p>
+      </>}
+    </Page>
+  );
+}
+
+const MOVE: Record<string, string> = { count: "Counted", purchase: "Came from a vendor", transfer_in: "Came from the godown", transfer_out: "Sent out", wastage: "Wasted", staff_issue: "Staff food", ideal: "Sales should have used", adjustment: "Adjusted", opening: "Opening stock" };
+
+/** Everything that happened to one item at one shop, newest first, each with its document. */
+function Trail({ place, item }: { place: string; item: string }) {
+  const t = useT();
+  const lang = useLang();
+  const m = useMasters();
+  const [span, setSpan] = useSpan();
+  const it = m.byId.get(item), u = it?.base_unit;
+  const { data, error } = useLoad(async () => {
+    const [trail, use] = await Promise.all([rpc<Row[]>("item_trail", { p_location: place, p_item: item, p_from: span.from, p_to: span.to }), rpc<Row[]>("item_use", { p_location: place, p_from: span.from, p_to: span.to })]);
+    return { trail, x: use.find((r) => r.item_id === item) ?? null };
+  }, [place, item, span.from, span.to]);
+  const x = data?.x;
+  return (
+    <Page title={nm(lang, it)} back={`shop/${place}`}>
+      <p className="muted">{m.byId.get(place)?.name} · <a href={`#/item/${item}`}>{t("Price history")}</a></p>
+      <SpanPicker span={span} onChange={setSpan} />
+      <Err error={error} />
+      {!data ? <Loading /> : <>
+        {x && x.counts > 0 && <KV rows={[[t("Used, by the counts"), qty(x.used_qty, u)], [t("− Sales should have used"), qty(x.counted_ideal_qty, u)], [t("− Logged as wasted"), qty(x.wasted_qty, u)], [t("= Slippage"), <strong key="s" className={Number(x.slip_p) > 0 ? "bad" : ""}>{qty(x.slip_qty, u)} · {rs(x.slip_p)}</strong>]]} />}
+        {x && !x.counts && <p className="hint-box">{t("Not counted on two nights in a row in these days, so slippage cannot be worked out yet.")}</p>}
+        <Section title={t("What happened")}>
+          {!data.trail.length ? <Empty>{t("Nothing in these days.")}</Empty> : <ul className="ledger">{data.trail.map((r, i) => {
+            const link = r.ref_kind === "bill" ? `#/bill/${r.ref_id}` : r.ref_kind === "transfer" ? `#/incoming/${r.ref_id}` : "";
+            return <li key={i}><div className="ledger-row"><span className="ledger-when">{day(r.on_date)}</span>
+              <span className="ledger-what">{t(MOVE[r.kind] ?? r.kind)}{link && <> · <a href={link}>{r.ref_kind === "bill" ? t("bill") : t("transfer")} {r.ref ?? ""}</a></>}{r.note && <span className="muted small"> · {r.note}</span>}</span>
+              <span className={`ledger-amt ${r.kind === "wastage" ? "bad" : ""}`}>{r.kind === "count" ? "= " : Number(r.qty) > 0 ? "+" : Number(r.qty) < 0 ? "−" : ""}{qty(Math.abs(Number(r.qty)), u)}</span></div></li>; })}</ul>}
+        </Section></>}
+    </Page>
+  );
+}
+
+/** Every price we have ever paid, listed or charged for one item. Nothing is overwritten. */
+export function ItemPrices({ id }: { id: string }) {
+  const t = useT();
+  const lang = useLang();
+  const m = useMasters();
+  const it = m.byId.get(id);
+  const [who, setWho] = useState("");
+  const { data, error } = useLoad(() => rpc<Row[]>("item_prices", { p_item: id }), [id]);
+  const name = (r: Row) => (r.kind === "transfer" ? `${t("Godown to")} ${r.party_id ? m.byId.get(r.party_id)?.name : t("every shop")}` : m.byId.get(r.vendor_id)?.name ?? t("Any vendor"));
+  const names = [...new Set((data ?? []).map(name))];
+  const rows = (data ?? []).filter((r) => !who || name(r) === who);
+  const last = names.map((n) => (data ?? []).find((r) => name(r) === n)!);
+  return (
+    <Page title={nm(lang, it)} back="prices/purchase">
+      <Err error={error} />
+      {!data ? <Loading /> : !data.length ? <Empty>{t("No prices for this item yet.")}</Empty> : <>
+        <Section title={t("Now")}><div className="stats">{last.slice(0, 6).map((r) => <Stat key={name(r)} label={name(r)} value={`${rs(r.rate_p)} / ${it?.base_unit}`} sub={day(r.on_date)} />)}</div></Section>
+        <Section title={t("Every price, newest first")} right={names.length > 1 ? <select value={who} onChange={(e) => setWho(e.target.value)} aria-label={t("From whom")}><option value="">{t("Everyone")}</option>{names.map((n) => <option key={n}>{n}</option>)}</select> : undefined}>
+          <ul className="ledger">{rows.slice(0, 300).map((r, i) => (
+            <li key={i}><div className="ledger-row"><span className="ledger-when">{day(r.on_date)}</span>
+              <span className="ledger-what"><strong>{name(r)}</strong> <span className="muted small">{r.kind === "bill" ? <a href={`#/bill/${r.ref_id}`}>{t("bill")} {r.ref ?? "—"}</a> : t("price list")}{r.unit && r.unit !== it?.base_unit ? ` · ${rs(r.unit_price_p)} / ${r.unit}` : ""}{r.note ? ` · ${r.note}` : ""}</span>
+                {r.change_pct != null && Number(r.change_pct) !== 0 && <> <Chip tone={Number(r.change_pct) > 0 ? "bad" : "ok"}><Icon name="trending_up" size={16} className={Number(r.change_pct) < 0 ? "flip" : ""} /> {Number(r.change_pct) > 0 ? "+" : "−"}{pct(Math.abs(Number(r.change_pct)))}</Chip></>}</span>
+              <span className="ledger-amt">{rs(r.rate_p)}</span></div></li>))}</ul>
+          <p className="muted small">{t("Per")} {it?.base_unit}. {t("The change is against the same vendor's price before it.")}</p>
+        </Section></>}
+    </Page>
   );
 }

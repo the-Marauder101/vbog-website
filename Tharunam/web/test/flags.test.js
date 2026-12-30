@@ -12,7 +12,15 @@ const keysOf = (name) => {
 const dir = new URL("../../supabase/migrations/", import.meta.url);
 const sql = readdirSync(dir).filter((f) => f.endsWith(".sql")).map((f) => readFileSync(new URL(f, dir), "utf8")).join("\n");
 // flag codes are appended as quoted literals in check_bill / price_checks: f := f || 'CODE'
-const raised = new Set([...sql.matchAll(/\|\|\s*(?:array\[)?'([A-Z][A-Z_]{3,})'/g)].map((m) => m[1]));
+const all = new Set([...sql.matchAll(/\|\|\s*(?:array\[)?'([A-Z][A-Z_]{3,})'/g)].map((m) => m[1]));
+// reasons a payment is held are not bill checks: their words live in pay.tsx
+const HOLDS = ["NO_PAPER", "DELIVERY", "ON_ACCOUNT", "OVER_LIMIT"];
+const raised = new Set([...all].filter((f) => !HOLDS.includes(f)));
+
+test("every reason a payment is held has words", () => {
+  const pay = readFileSync(new URL("../src/pay.tsx", import.meta.url), "utf8");
+  for (const h of HOLDS) { assert.ok(sql.includes(`'${h}'`), `${h} is not raised any more`); assert.match(pay, new RegExp(`\\b${h}: "`), `${h} has no words in pay.tsx`); }
+});
 
 test("every flag the database raises has words and help", () => {
   const text = keysOf("FLAG_TEXT"), help = keysOf("FLAG_HELP");
