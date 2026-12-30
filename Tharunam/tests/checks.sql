@@ -1,60 +1,5 @@
--- Tharunam Ops: end-to-end checks on a local database loaded with setup.sql and the seed.
--- Run with tests/run_local.sh. Every check raises on failure; the last line prints ALL CHECKS PASSED.
-\set ON_ERROR_STOP 1
-\pset tuples_only on
-\o /dev/null
-set client_min_messages = notice;
-create schema t;
-grant usage, create on schema t to authenticated;
-set search_path = public, t;
-
-create function t.ok(name text, cond boolean) returns void language plpgsql as $$
-begin
-  if cond is not true then raise exception 'FAIL: %', name; end if;
-  raise notice 'pass: %', name;
-end $$;
-
--- act as a signed-in user (null = back to the superuser)
-create function t.act(u uuid) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', case when u is null then '' else json_build_object('sub', u)::text end, false);
-end $$;
-
--- ---------------------------------------------------------------- fixtures (test only, never production)
-insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000000a1', 'owner@t.local'), ('00000000-0000-0000-0000-0000000000a2', 'mchk@t.local'),
-  ('00000000-0000-0000-0000-0000000000a3', 'godown@t.local'), ('00000000-0000-0000-0000-0000000000a4', 'nawaz@t.local');
-insert into profiles (id, full_name, login, role, location_ids) values
-  ('00000000-0000-0000-0000-0000000000a1', 'Owner', 'owner', 'owner', '{}'),
-  ('00000000-0000-0000-0000-0000000000a2', 'MCH Kathipara counter', 'mchk', 'store', array[(select id from locations where name = 'MCH Kathipara')]),
-  ('00000000-0000-0000-0000-0000000000a3', 'Godown', 'godown', 'godown', array[(select id from locations where name = 'Kathipara Godown')]),
-  ('00000000-0000-0000-0000-0000000000a4', 'Nawaz', 'nawaz', 'discrepancy', '{}');
-
-insert into items (name, category, base_unit, verified) values
-  ('TEST Milk', 'dairy', 'l', true), ('TEST Coffee Powder', 'beverage_raw', 'kg', true), ('TEST Sugar', 'beverage_raw', 'kg', true),
-  ('TEST Rice', 'staff_food', 'kg', true), ('TEST No Price', 'food', 'pcs', true);
-insert into unit_conversions (item_id, unit, factor) select id, '3l pkt', 3 from items where name = 'TEST Milk';
-insert into menu_items (brand_id, name, petpooja_item_id)
-  select id, 'Filter Coffee', '101' from brands where name = 'Madras Coffee House';
-insert into sub_recipes (name, yield_qty, yield_unit) values ('TEST Decoction', 1, 'l');
-
-create table t.ids as select
-  (select id from locations where name = 'MCH Kathipara') mchk,
-  (select id from locations where name = 'MCH Avenue') mcha,
-  (select id from locations where name = 'Kathipara Godown') gd,
-  (select id from parties where name = 'MCH Kathipara') p_mchk,
-  (select id from parties where name = 'MCH Kathipara staff') p_staff,
-  (select id from items where name = 'TEST Milk') milk,
-  (select id from items where name = 'TEST Coffee Powder') coffee,
-  (select id from items where name = 'TEST Sugar') sugar,
-  (select id from items where name = 'TEST Rice') rice,
-  (select id from items where name = 'TEST No Price') noprice,
-  (select id from menu_items where name = 'Filter Coffee') fc,
-  (select id from sub_recipes where name = 'TEST Decoction') dec,
-  (select id from vendors where name = 'Vethaa Foods') vethaa,
-  ist_business_date(now()) d1, ist_business_date(now()) - 1 d0;
-grant select on ids to authenticated;
-
+-- Tharunam Ops: end-to-end checks on a local database loaded with setup.sql, the seed and tests/fixtures.sql.
+-- Run with tests/run_local.sh. Every check raises on failure.
 -- ---------------------------------------------------------------- 1. the seed
 select t.ok('seed: 14 locations, 2 zones, 6 brands', (select count(*) from locations) = 14 and (select count(*) from zones) = 2
                   and (select count(*) from brands) = 6);
@@ -64,7 +9,7 @@ select t.ok('seed: staff lunch rice is staff food, not food cost', (select categ
 select t.ok('seed: coffee powder price sheet is per 250 g', cost_p((select id from items where name = 'Coffee Powder'), '2026-12-15') = 66000);
 
 -- ---------------------------------------------------------------- 2. bill checks on the real history
-select count(check_bill(id)) from purchase_bills;
+-- (tests/run_local.sh has just run check_bill on every bill, in four parts)
 select t.ok('bills: the 7 Cakes n More totals that do not add up are flagged',
   (select count(*) from purchase_bills b join vendors v on v.id = b.vendor_id
     where v.name = 'Cakes n More' and 'TOTAL_MISMATCH' = any (b.flags)) = 7);
@@ -395,6 +340,7 @@ select t.ok('ledger: bill ₹120 less credit note ₹12 = ₹108 owed (the claim
 select t.ok('ledger: the running balance ends where the dues say', (select balance_p from vendor_ledger((select veg from t.v)) order by seq desc limit 1)
   = (select balance_p from vendor_dues where vendor_id = (select veg from t.v)));
 set role authenticated;
+select set_paper(array[(select id from t.b2)], true);
 select record_payment((select veg from t.v), 10800, (select d1 from t.ids), 'upi', 'UTR1', array[(select id from t.b2)], '{}');
 reset role;
 select t.ok('ledger: paid, and the bill shows paid', (select paid from bill_recon where bill_id = (select id from t.b2))
@@ -451,5 +397,3 @@ select t.ok('board: a bill is named even without vendor or number', bill_name(nu
 select t.ok('audit: price changes are logged with who and why',
   exists (select 1 from audit_log where tbl = 'price_transfer' and by_user = '00000000-0000-0000-0000-0000000000a1' and reason = 'test'));
 
-\o
-\echo ALL CHECKS PASSED

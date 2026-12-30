@@ -2775,4 +2775,1453 @@ begin
   end if;
 end $$;
 
+-- ######## migrations/0012_deliveries.sql ########
+-- Tharunam Ops 0012: goods in. Run after 0011.
+--   1. Nawaaz's login (role "discrepancy") has every admin right for now
+--   2. every delivery, from a vendor or the godown, makes a numbered delivery note: photos of the lot, who took it
+--      and their signature. Signed at a shop or godown it waits for the office to approve, flag or send back;
+--      signed by the office it is approved at once
+--   3. a note that was sent back is checked and signed again: stock and claims of the first signing are undone
+--   4. what did not come is followed up: notes with a date, "it came later", "sent back to the vendor",
+--      and goods found bad after the delivery was signed
+--   5. godown and home store can receive transfers too
+
+-- ---------- 1. Nawaaz = full admin ----------
+-- One line to undo: return role as it is. Claims still go to the "discrepancy" login first (discrepancy_owner).
+create or replace function my_role() returns text language sql stable security definer set search_path = public as $$
+  select case role when 'discrepancy' then 'admin' else role end from profiles where id = auth.uid() and active
+$$;
+
+-- ---------- 2. delivery notes ----------
+create sequence if not exists delivery_note_no;
+alter table receipts add column if not exists note_no bigint;
+alter table receipts add column if not exists version int not null default 1;
+alter table receipts add column if not exists signed_name text;
+alter table receipts add column if not exists signature text;              -- storage path of the drawn signature
+alter table receipts add column if not exists review text not null default 'approved' check (review in ('waiting','approved','flagged','denied'));
+alter table receipts add column if not exists review_note text;
+alter table receipts add column if not exists reviewed_by uuid;
+alter table receipts add column if not exists reviewed_at timestamptz;
+-- deliveries from before delivery notes stay approved; new ones wait
+alter table receipts alter column review set default 'waiting';
+update receipts r set note_no = x.n from (select id, nextval('delivery_note_no') n from (select id from receipts where note_no is null order by received_at) y) x
+ where x.id = r.id;
+alter table receipts alter column note_no set default nextval('delivery_note_no');
+alter table receipts alter column note_no set not null;
+create unique index if not exists receipts_note_no on receipts (note_no);
+create index if not exists receipts_place on receipts (location_id, received_at desc);
+create index if not exists receipts_review on receipts (review) where review <> 'approved';
+
+-- what happened to a delivery note, kept when the note is signed again
+create table if not exists delivery_events (
+  id bigint generated always as identity primary key,
+  note_no bigint not null,
+  location_id uuid not null references locations,
+  kind text not null check (kind in ('signed','approved','flagged','denied','note')),
+  note text,
+  snapshot jsonb,                    -- the note as it was before it was signed again
+  by_user uuid, at timestamptz not null default now()
+);
+create index if not exists delivery_events_note on delivery_events (note_no, at);
+
+create or replace function is_office() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(my_role() in ('owner','admin'), false)
+$$;
+
+-- puts photos, name and signature on a receipt just made
+create or replace function sign_receipt(p_receipt uuid, p_photos text[], p_signed_name text, p_signature text, p_note text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare r receipts; office boolean := is_office();
+begin
+  if coalesce(trim(p_signed_name), '') = '' or coalesce(trim(p_signature), '') = '' then
+    raise exception 'The delivery note needs a name and a signature';
+  end if;
+  if cardinality(coalesce(p_photos, '{}')) = 0
+     and exists (select 1 from receipt_lines where receipt_id = p_receipt and qty_received > 0) then
+    raise exception 'Take a photo of the goods that came';
+  end if;
+  update receipts set photos = coalesce(p_photos, '{}'), signed_name = trim(p_signed_name), signature = p_signature, note = p_note,
+         review = case when office then 'approved' else 'waiting' end,
+         reviewed_by = case when office then auth.uid() end, reviewed_at = case when office then now() end, review_note = null
+   where id = p_receipt returning * into r;
+  insert into delivery_events (note_no, location_id, kind, note, by_user) values (r.note_no, r.location_id, 'signed', 'Signed by ' || r.signed_name, auth.uid());
+  return jsonb_build_object('receipt_id', r.id, 'note_no', r.note_no, 'review', r.review);
+end $$;
+
+-- a vendor's delivery: what came, photos of the lot, signature. Same lines as receive_bill.
+create or replace function receive_delivery(p_bill uuid, p_lines jsonb, p_photos text[], p_signed_name text, p_signature text, p_note text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare x jsonb;
+begin
+  x := receive_bill(p_bill, p_lines, '{}', p_note);
+  return x || sign_receipt((x ->> 'receipt_id')::uuid, p_photos, p_signed_name, p_signature, p_note);
+end $$;
+
+-- goods from the godown. Same lines as confirm_transfer.
+create or replace function receive_transfer(p_transfer uuid, p_lines jsonb, p_photos text[], p_signed_name text, p_signature text, p_note text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare x jsonb;
+begin
+  x := confirm_transfer(p_transfer, p_lines, '{}', p_note);
+  return x || sign_receipt((x ->> 'receipt_id')::uuid, p_photos, p_signed_name, p_signature, p_note);
+end $$;
+
+-- Nawaaz, an admin or an owner: approve it, flag it (something to look into) or deny it (back to the shop to check and sign again)
+create or replace function review_delivery(p_receipt uuid, p_decision text, p_note text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare r receipts;
+begin
+  perform need_role('owner','admin');
+  if p_decision not in ('approved','flagged','denied') then raise exception 'Approve, flag or deny'; end if;
+  if p_decision <> 'approved' and coalesce(trim(p_note), '') = '' then raise exception 'Say what is wrong, so the shop knows'; end if;
+  update receipts set review = p_decision, review_note = nullif(trim(coalesce(p_note, '')), ''), reviewed_by = auth.uid(), reviewed_at = now()
+   where id = p_receipt returning * into r;
+  if not found then raise exception 'No such delivery note'; end if;
+  insert into delivery_events (note_no, location_id, kind, note, by_user) values (r.note_no, r.location_id, p_decision, r.review_note, auth.uid());
+end $$;
+
+create or replace function add_delivery_comment(p_receipt uuid, p_note text) returns void language plpgsql security definer set search_path = public as $$
+declare r receipts;
+begin
+  select * into r from receipts where id = p_receipt;
+  if not found then raise exception 'No such delivery note'; end if;
+  perform need_location(r.location_id);
+  if not is_staff() then raise exception 'Sign in first'; end if;
+  if coalesce(trim(p_note), '') = '' then raise exception 'Write a note'; end if;
+  insert into delivery_events (note_no, location_id, kind, note, by_user) values (r.note_no, r.location_id, 'note', trim(p_note), auth.uid());
+end $$;
+
+-- ---------- 4a. claims carry their follow-up ----------
+alter table claims drop constraint if exists claims_status_check;
+alter table claims add constraint claims_status_check check (status in ('open','sent','credited','written_off','received'));
+comment on column claims.status is 'received = the missing goods came later, nothing to credit';
+alter table claims add column if not exists due_on date;                  -- when someone promised to bring or credit it
+alter table claims add column if not exists returned_at timestamptz;      -- damaged or wrong goods handed back
+alter table claims add column if not exists returned_by uuid;
+alter table claims add column if not exists photos text[] not null default '{}';
+
+create table if not exists claim_notes (
+  id bigint generated always as identity primary key,
+  claim_id uuid not null references claims on delete cascade,
+  kind text not null default 'note' check (kind in ('note','arrived','returned','status')),
+  note text not null,
+  by_user uuid, at timestamptz not null default now()
+);
+create index if not exists claim_notes_claim on claim_notes (claim_id, at);
+
+-- ---------- 3. checked and signed again ----------
+create or replace function correct_delivery(p_receipt uuid, p_lines jsonb, p_photos text[], p_signed_name text, p_signature text, p_note text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare r receipts; cl uuid[]; snap jsonb; x jsonb; nid uuid; out_ jsonb;
+begin
+  select * into r from receipts where id = p_receipt for update;
+  if not found then raise exception 'No such delivery note'; end if;
+  perform need_location(r.location_id);
+  if r.review = 'approved' and not is_office() then raise exception 'This delivery note is already approved'; end if;
+
+  select coalesce(array_agg(c.id), '{}') into cl from claims c
+   where c.reason in ('short','not_received','wrong_item','damaged')
+     and (c.bill_line_id in (select bill_line_id from receipt_lines where receipt_id = r.id)
+          or c.transfer_line_id in (select transfer_line_id from receipt_lines where receipt_id = r.id));
+  if exists (select 1 from claims where id = any (cl) and (status <> 'open' or returned_at is not null))
+     or exists (select 1 from claim_notes where claim_id = any (cl) and kind = 'arrived') then
+    raise exception 'A missing item on this note is already taken up or settled. Re-open or finish that claim first';
+  end if;
+  select to_jsonb(r) || jsonb_build_object('lines', coalesce((select jsonb_agg(to_jsonb(l)) from receipt_lines l where l.receipt_id = r.id), '[]'),
+                                           'claims', coalesce((select jsonb_agg(to_jsonb(c)) from claims c where c.id = any (cl)), '[]')) into snap;
+
+  perform set_config('app.reason', 'delivery note ' || r.note_no || ' signed again', true);
+  delete from claims where id = any (cl);
+  delete from stock_moves where receipt_line_id in (select id from receipt_lines where receipt_id = r.id);
+  if r.transfer_id is not null then
+    delete from stock_moves where kind = 'staff_issue' and transfer_line_id in (select id from transfer_lines where transfer_id = r.transfer_id);
+    update transfer_lines set qty_received = null where transfer_id = r.transfer_id;
+  end if;
+  delete from receipts where id = r.id;
+  if r.transfer_id is not null then
+    update transfers set status = 'dispatched', received_by = null, received_at = null where id = r.transfer_id;
+    x := confirm_transfer(r.transfer_id, p_lines, '{}', p_note);
+  else
+    update purchase_bills set reconciled_at = null, reconciled_by = null where id = r.bill_id and reconciled_at is not null;
+    x := receive_bill(r.bill_id, p_lines, '{}', p_note);
+  end if;
+  nid := (x ->> 'receipt_id')::uuid;
+  -- same note number, next version, and the goods stay booked on the day they came
+  update receipts set note_no = r.note_no, version = r.version + 1, business_date = r.business_date, received_at = r.received_at where id = nid;
+  update stock_moves set business_date = r.business_date
+   where receipt_line_id in (select id from receipt_lines where receipt_id = nid)
+      or (r.transfer_id is not null and kind = 'staff_issue' and transfer_line_id in (select id from transfer_lines where transfer_id = r.transfer_id));
+  out_ := sign_receipt(nid, case when cardinality(coalesce(p_photos, '{}')) = 0 then r.photos else p_photos end, p_signed_name, p_signature, p_note);
+  update delivery_events set snapshot = snap, note = 'Checked again and signed by ' || trim(p_signed_name)
+   where id = (select max(id) from delivery_events where note_no = r.note_no and kind = 'signed');
+  return x || out_;
+end $$;
+
+-- ---------- 4. following up what did not come ----------
+create or replace function claim_for_place(p_claim uuid) returns claims language plpgsql stable security definer set search_path = public as $$
+declare c claims;
+begin
+  if not is_staff() then raise exception 'Sign in first'; end if;
+  select * into c from claims where id = p_claim;
+  if not found then raise exception 'No such claim'; end if;
+  perform need_location(c.location_id);
+  return c;
+end $$;
+
+-- a transfer with nothing left open is closed
+create or replace function close_transfer_of(p_claim uuid) returns void language sql security definer set search_path = public as $$
+  update transfers t set status = 'closed'
+   where t.status = 'disputed'
+     and t.id = (select tl.transfer_id from claims c join transfer_lines tl on tl.id = c.transfer_line_id where c.id = p_claim)
+     and not exists (select 1 from claims c join transfer_lines tl on tl.id = c.transfer_line_id where tl.transfer_id = t.id and c.status in ('open','sent'))
+$$;
+
+create or replace function claim_note(p_claim uuid, p_note text, p_due date default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare c claims;
+begin
+  c := claim_for_place(p_claim);
+  if coalesce(trim(p_note), '') = '' then raise exception 'Write a note'; end if;
+  if p_due is not null then update claims set due_on = p_due where id = c.id; end if;
+  insert into claim_notes (claim_id, note, by_user)
+  values (c.id, trim(p_note) || case when p_due is not null then ' · by ' || to_char(p_due, 'DD Mon') else '' end, auth.uid());
+end $$;
+
+-- the missing goods (or a replacement) came: all of it, or part (qty in the item's base unit)
+create or replace function claim_arrived(p_claim uuid, p_qty numeric, p_photos text[] default '{}', p_note text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare c claims; l purchase_bill_lines; tl transfer_lines; rl receipt_lines; bd date; unit_ numeric; left_ numeric; u text;
+begin
+  c := claim_for_place(p_claim);
+  select * into c from claims where id = p_claim for update;
+  if c.status not in ('open','sent') then raise exception 'This claim is already closed'; end if;
+  if c.reason not in ('short','not_received','wrong_item','damaged') then raise exception 'Nothing is missing on this claim'; end if;
+  if coalesce(p_qty, 0) <= 0 then raise exception 'How much came?'; end if;
+  if p_qty > c.qty_short then raise exception 'Only % was missing', c.qty_short::float; end if;
+  bd := business_date_for(c.location_id);
+  select base_unit into u from items where id = c.item_id;
+  if c.against = 'godown' then
+    select * into tl from transfer_lines where id = c.transfer_line_id;
+    select * into rl from receipt_lines where transfer_line_id = tl.id limit 1;
+    insert into stock_moves (location_id, item_id, business_date, qty_base, cost_p, kind, receipt_line_id, transfer_line_id, note, created_by)
+    values (c.location_id, tl.item_id, bd, p_qty, round(p_qty * tl.cost_p), 'transfer_in', rl.id, tl.id, 'came later', auth.uid());
+    if exists (select 1 from transfers t join parties p on p.id = t.party_id where t.id = tl.transfer_id and p.type = 'staff') then
+      insert into stock_moves (location_id, item_id, business_date, qty_base, cost_p, kind, transfer_line_id, created_by, note)
+      values (c.location_id, tl.item_id, bd, -p_qty, -round(p_qty * tl.cost_p), 'staff_issue', tl.id, auth.uid(), 'came later');
+    end if;
+    update transfer_lines set qty_received = coalesce(qty_received, 0) + p_qty where id = tl.id;
+    update receipt_lines set qty_received = qty_received + p_qty where id = rl.id;
+  else
+    select * into l from purchase_bill_lines where id = c.bill_line_id;
+    if not found then raise exception 'This claim is not about a line of a bill'; end if;
+    select * into rl from receipt_lines where bill_line_id = l.id limit 1;
+    if l.item_id is not null then
+      insert into stock_moves (location_id, item_id, business_date, qty_base, cost_p, kind, receipt_line_id, note, created_by)
+      values (c.location_id, l.item_id, bd, p_qty, round(p_qty * coalesce(line_unit_cost_p(l), cost_p(l.item_id, bd))), 'purchase', rl.id, 'came later', auth.uid());
+    end if;
+    update receipt_lines set qty_received = qty_received + p_qty / nullif(l.factor, 0) where id = rl.id;
+  end if;
+  left_ := c.qty_short - p_qty;
+  unit_ := c.value_p / nullif(c.qty_short, 0);
+  update claims set qty_short = case when left_ > 0 then left_ else qty_short end,
+         value_p = case when left_ > 0 then round(left_ * unit_) else value_p end,
+         status = case when left_ > 0 then status else 'received' end,
+         photos = photos || coalesce(p_photos, '{}'),
+         resolved_by = case when left_ > 0 then null else auth.uid() end, resolved_at = case when left_ > 0 then null else now() end
+   where id = c.id;
+  insert into claim_notes (claim_id, kind, note, by_user)
+  values (c.id, 'arrived', p_qty::float || ' ' || coalesce(u, '') || ' came later' || case when left_ > 0 then ', ' || left_::float || ' still missing' else '' end
+          || coalesce(': ' || nullif(trim(p_note), ''), ''), auth.uid());
+  perform close_transfer_of(c.id);
+end $$;
+
+-- damaged or wrong goods handed back to the vendor or godown; the claim runs on until credited or replaced
+create or replace function claim_returned(p_claim uuid, p_photos text[] default '{}', p_note text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare c claims;
+begin
+  c := claim_for_place(p_claim);
+  if c.status not in ('open','sent') then raise exception 'This claim is already closed'; end if;
+  if c.reason not in ('damaged','wrong_item') then raise exception 'Only damaged or wrong goods are returned'; end if;
+  if c.returned_at is not null then raise exception 'Already returned'; end if;
+  update claims set returned_at = now(), returned_by = auth.uid(), photos = photos || coalesce(p_photos, '{}') where id = c.id;
+  insert into claim_notes (claim_id, kind, note, by_user) values (c.id, 'returned', 'Goods sent back' || coalesce(': ' || nullif(trim(p_note), ''), ''), auth.uid());
+end $$;
+
+-- found bad after the note was signed: takes it out of stock and raises the claim (qty in the item's base unit)
+create or replace function return_goods(p_receipt_line uuid, p_qty numeric, p_reason text, p_photos text[] default '{}', p_note text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare rl receipt_lines; r receipts; l purchase_bill_lines; tl transfer_lines; b purchase_bills; id_ uuid; bd date; it uuid; unit_ numeric; got numeric; charge numeric;
+begin
+  if not is_staff() then raise exception 'Sign in first'; end if;
+  select * into rl from receipt_lines where id = p_receipt_line;
+  if not found then raise exception 'No such line'; end if;
+  select * into r from receipts where id = rl.receipt_id;
+  perform need_location(r.location_id);
+  if p_reason not in ('damaged','wrong_item') then raise exception 'Damaged or wrong item?'; end if;
+  bd := business_date_for(r.location_id);
+  if r.bill_id is not null then
+    select * into l from purchase_bill_lines where id = rl.bill_line_id;
+    select * into b from purchase_bills where id = r.bill_id;
+    it := l.item_id;
+    unit_ := coalesce(line_unit_cost_p(l), cost_p(it, bd)); charge := unit_;
+  else
+    select * into tl from transfer_lines where id = rl.transfer_line_id;
+    it := tl.item_id;
+    unit_ := tl.cost_p; charge := tl.price_p;
+  end if;
+  if it is null then raise exception 'Link this line to an item first'; end if;
+  select coalesce(sum(qty_base), 0) into got from stock_moves where receipt_line_id = rl.id;
+  if coalesce(p_qty, 0) <= 0 or p_qty > got then raise exception 'Between 0 and % can be returned', got::float; end if;
+  insert into stock_moves (location_id, item_id, business_date, qty_base, cost_p, kind, receipt_line_id, transfer_line_id, note, created_by)
+  values (r.location_id, it, bd, -p_qty, -round(p_qty * unit_), case when r.bill_id is null then 'transfer_in' else 'purchase' end, rl.id, rl.transfer_line_id, 'returned: ' || p_reason, auth.uid());
+  insert into claims (against, vendor_id, location_id, bill_line_id, transfer_line_id, item_id, qty_short, value_p, reason, note, owner_id, raised_by, photos)
+  values (case when r.bill_id is null then 'godown' else 'vendor' end, b.vendor_id, r.location_id, rl.bill_line_id, rl.transfer_line_id, it, p_qty, round(p_qty * charge),
+          p_reason, nullif(trim(coalesce(p_note, '')), ''), discrepancy_owner(), auth.uid(), coalesce(p_photos, '{}')) returning id into id_;
+  insert into claim_notes (claim_id, note, by_user) values (id_, 'Found after the delivery was signed (note ' || r.note_no || ')', auth.uid());
+  if r.transfer_id is not null then update transfers set status = 'disputed' where id = r.transfer_id and status in ('received','closed'); end if;
+  return id_;
+end $$;
+
+-- goods returned are negative receipts: they come off what came in, not onto what was used
+do $$ declare src text := pg_get_viewdef('slippage'::regclass, true); new_ text; begin
+  new_ := regexp_replace(src, 'AND m\.qty_base > 0::numeric\)', 'AND (m.kind <> ''correction''::text OR m.qty_base > 0::numeric))');
+  if new_ = src then
+    if src like '%m.kind <> ''correction''::text OR%' then return; end if;
+    raise exception 'slippage view not as expected; returns would count as use';
+  end if;
+  execute 'create or replace view slippage with (security_invoker = true) as ' || new_;
+end $$;
+
+-- ---------- lists ----------
+create or replace view delivery_notes with (security_invoker = true) as
+select r.id, r.note_no, r.version, r.bill_id, r.transfer_id, r.location_id, r.business_date, r.received_at, r.received_by,
+       r.signed_name, r.signature is not null signed, r.review, r.review_note, r.reviewed_by, r.reviewed_at, cardinality(r.photos) photos_n,
+       case when r.bill_id is null then 'godown' else 'vendor' end source, b.vendor_id,
+       case when r.bill_id is null then (select l.name from locations l where l.id = t.from_location_id)
+            else coalesce((select v.name from vendors v where v.id = b.vendor_id), b.vendor_text) end from_name,
+       coalesce(b.bill_no, t.transfer_no) ref_no, b.bill_date, b.printed_total_p total_p,
+       x.lines_n, x.problems_n, coalesce(c.open_n, 0)::int open_claims_n, coalesce(c.open_p, 0)::bigint open_claims_p
+  from receipts r
+  left join purchase_bills b on b.id = r.bill_id
+  left join transfers t on t.id = r.transfer_id
+  left join lateral (select count(*)::int lines_n, count(*) filter (where condition <> 'ok')::int problems_n from receipt_lines l where l.receipt_id = r.id) x on true
+  left join lateral (select count(*) open_n, sum(value_p) open_p from claims c where c.status in ('open','sent')
+                       and (c.bill_line_id in (select bill_line_id from receipt_lines l where l.receipt_id = r.id)
+                            or c.transfer_line_id in (select transfer_line_id from receipt_lines l where l.receipt_id = r.id))) c on true;
+
+-- ---------- 5. storerooms can receive transfers ----------
+insert into parties (name, type, location_id)
+select l.name, 'others', l.id from locations l
+ where l.type in ('godown','home_store','central_kitchen') and not exists (select 1 from parties p where p.location_id = l.id)
+on conflict (name) do nothing;
+
+-- ---------- access ----------
+alter table delivery_events enable row level security;
+alter table claim_notes enable row level security;
+drop policy if exists loc_read on delivery_events;
+create policy loc_read on delivery_events for select to authenticated using (public.can_see_location(location_id));
+drop policy if exists loc_read on claim_notes;
+create policy loc_read on claim_notes for select to authenticated using (exists (select 1 from claims c where c.id = claim_id
+  and (public.can_see_location(c.location_id) or c.owner_id = auth.uid())));
+revoke all on delivery_events, claim_notes, delivery_notes from anon, public;
+grant select on delivery_events, claim_notes, delivery_notes to authenticated;
+revoke all on sequence delivery_note_no from anon, public;
+
+revoke all on function sign_receipt(uuid, text[], text, text, text), claim_for_place(uuid), close_transfer_of(uuid) from public, anon, authenticated;
+revoke all on function is_office(), receive_delivery(uuid, jsonb, text[], text, text, text), receive_transfer(uuid, jsonb, text[], text, text, text),
+  review_delivery(uuid, text, text), add_delivery_comment(uuid, text), correct_delivery(uuid, jsonb, text[], text, text, text),
+  claim_note(uuid, text, date), claim_arrived(uuid, numeric, text[], text), claim_returned(uuid, text[], text),
+  return_goods(uuid, numeric, text, text[], text) from public, anon;
+grant execute on function is_office(), receive_delivery(uuid, jsonb, text[], text, text, text), receive_transfer(uuid, jsonb, text[], text, text, text),
+  review_delivery(uuid, text, text), add_delivery_comment(uuid, text), correct_delivery(uuid, jsonb, text[], text, text, text),
+  claim_note(uuid, text, date), claim_arrived(uuid, numeric, text[], text), claim_returned(uuid, text[], text),
+  return_goods(uuid, numeric, text, text[], text) to authenticated;
+
+-- ######## migrations/0013_payments.sql ########
+-- Tharunam Ops 0013: the accountant's side. Run after 0012.
+--   1. the paper bill: ticked when the accountant has it in hand to file
+--   2. a payment waits for approval when a bill's paper has not come, its delivery note is flagged or denied, money is
+--      paid beyond the bills chosen while others are held, or it is above the owner's limit. An owner or admin can
+--      authorise it with a reason (above the limit: only an owner)
+--   3. payments are split over their bills, oldest first, so a part payment leaves the rest due
+
+insert into settings (key, value, note) values
+  ('paper_days', '3', 'Paper bill: remind the office when the accountant has not received it after this many days'),
+  ('payment_approval_over_p', '5000000', 'Vendor payments above this (in paise, per vendor per day) need an owner''s approval'),
+  ('po_approval_over_p', '2500000', 'Purchase orders above this (in paise) need an owner''s approval')
+on conflict (key) do nothing;
+
+-- ---------- 1. paper bills ----------
+alter table purchase_bills add column if not exists paper_at timestamptz;     -- the accountant has the paper bill
+alter table purchase_bills add column if not exists paper_by uuid;
+alter table purchase_bills add column if not exists paper_note text;          -- file or folder
+
+create or replace function set_paper(p_bills uuid[], p_got boolean, p_note text default null) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  perform need_role('owner','finance','admin');
+  if not p_got then
+    if coalesce(trim(p_note), '') = '' then raise exception 'Why is the paper bill not here after all?'; end if;
+    perform set_config('app.reason', trim(p_note), true);
+  end if;
+  update purchase_bills set paper_at = case when p_got then now() end, paper_by = case when p_got then auth.uid() end,
+         paper_note = case when p_got then nullif(trim(coalesce(p_note, '')), '') end
+   where id = any (p_bills) and status not in ('history','void') and deleted_at is null and (paper_at is not null) is distinct from p_got;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- ---------- 3. what is paid on each bill ----------
+create table if not exists payment_bills (
+  payment_id uuid not null references payments on delete cascade,
+  bill_id uuid not null references purchase_bills,
+  amount_p bigint not null check (amount_p > 0),
+  primary key (payment_id, bill_id)
+);
+create index if not exists payment_bills_bill on payment_bills (bill_id);
+
+-- due = the bill, less claims credited on it, less money paid on it. A claim netted off in a payment for other bills
+-- counts there instead.
+create or replace view bill_due with (security_invoker = true) as
+select t.bill_id, t.vendor_id, t.location_id, t.bill_date, t.bill_no, t.due_date, t.total_p::bigint total_p,
+       coalesce(p.paid_p, 0)::bigint paid_p, greatest(0, t.total_p - coalesce(c.credit_p, 0) - coalesce(p.paid_p, 0))::bigint due_p,
+       t.total_p - coalesce(c.credit_p, 0) - coalesce(p.paid_p, 0) < 100 paid, coalesce(c.credit_p, 0)::bigint credit_p
+  from bill_totals t
+  left join (select pb.bill_id, sum(pb.amount_p) paid_p from payment_bills pb join payments y on y.id = pb.payment_id
+              where y.deleted_at is null group by pb.bill_id) p on p.bill_id = t.bill_id
+  left join (select c.bill_id, sum(c.value_p) credit_p from claims c
+              where c.against = 'vendor' and c.status = 'credited' and c.bill_id is not null
+                and not exists (select 1 from payments y where y.deleted_at is null and c.id = any (y.claim_ids) and not c.bill_id = any (y.bill_ids))
+              group by c.bill_id) c on c.bill_id = t.bill_id;
+
+-- splits a payment over its bills, oldest first, with the claims of other bills it nets off
+create or replace function split_payment(p_payment uuid) returns void language plpgsql security definer set search_path = public as $$
+declare y payments; left_ bigint; r record; a bigint;
+begin
+  select * into y from payments where id = p_payment;
+  delete from payment_bills where payment_id = p_payment;
+  left_ := y.amount_p + coalesce((select sum(value_p) from claims where id = any (y.claim_ids) and (bill_id is null or not bill_id = any (y.bill_ids))), 0);
+  for r in select d.bill_id, d.due_p from bill_due d where d.bill_id = any (y.bill_ids) and d.due_p > 0 order by d.bill_date nulls last, d.bill_no loop
+    exit when left_ <= 0;
+    a := least(left_, r.due_p);
+    insert into payment_bills values (p_payment, r.bill_id, a);
+    left_ := left_ - a;
+  end loop;
+end $$;
+select count(split_payment(id)) from (select id from payments where deleted_at is null and not exists (select 1 from payment_bills b where b.payment_id = payments.id)
+                                       order by paid_on, created_at) x;
+
+-- ---------- 2. holds and approval ----------
+alter table payments add column if not exists request_id uuid;
+alter table payments add column if not exists authorised_by uuid;
+alter table payments add column if not exists authorised_note text;
+
+create table if not exists payment_requests (
+  id uuid primary key default gen_random_uuid(),
+  vendor_id uuid not null references vendors,
+  amount_p bigint not null check (amount_p > 0),
+  paid_on date not null,
+  mode text not null,
+  reference text,
+  note text,
+  bill_ids uuid[] not null default '{}',
+  claim_ids uuid[] not null default '{}',
+  reasons text[] not null default '{}',               -- why it needs approval: NO_PAPER, DELIVERY, ON_ACCOUNT, OVER_LIMIT
+  status text not null default 'waiting' check (status in ('waiting','approved','refused','paid','cancelled')),
+  created_by uuid, created_at timestamptz not null default now(),
+  decided_by uuid, decided_at timestamptz, decide_note text,
+  payment_id uuid references payments
+);
+create index if not exists payment_requests_open on payment_requests (status) where status in ('waiting','approved');
+drop trigger if exists audit on payment_requests;
+create trigger audit after insert or update or delete on payment_requests for each row execute function audit_trg();
+
+-- why a bill must not be paid yet
+create or replace function bill_holds(p_bill uuid) returns text[] language sql stable security definer set search_path = public as $$
+  select array_remove(array[
+    case when b.paper_at is null then 'NO_PAPER' end,
+    case when exists (select 1 from receipts r where r.bill_id = b.id and r.review in ('flagged','denied')) then 'DELIVERY' end], null)
+    from purchase_bills b where b.id = p_bill
+$$;
+
+create or replace function payment_reasons(p_vendor uuid, p_amount_p bigint, p_on date, p_bills uuid[], p_claims uuid[]) returns text[]
+language plpgsql stable security definer set search_path = public as $$
+declare f text[]; chosen bigint; lim numeric := setting_num('payment_approval_over_p');
+begin
+  select coalesce(array_agg(distinct h), '{}') into f from unnest(coalesce(p_bills, '{}')) x cross join lateral unnest(bill_holds(x)) h;
+  select coalesce(sum(due_p), 0) into chosen from bill_due where bill_id = any (coalesce(p_bills, '{}'));
+  chosen := chosen - coalesce((select sum(value_p) from claims where id = any (coalesce(p_claims, '{}')) and status in ('open','sent')), 0);
+  -- money beyond the bills chosen, while other bills of this vendor are held
+  if p_amount_p > greatest(chosen, 0) + 100
+     and exists (select 1 from bill_due d where d.vendor_id = p_vendor and not d.paid and not (d.bill_id = any (coalesce(p_bills, '{}'))) and cardinality(bill_holds(d.bill_id)) > 0) then
+    f := f || 'ON_ACCOUNT'::text;
+  end if;
+  if lim > 0 and p_amount_p + coalesce((select sum(amount_p) from payments where vendor_id = p_vendor and paid_on = p_on and deleted_at is null), 0) > lim then
+    f := f || 'OVER_LIMIT'::text;
+  end if;
+  return f;
+end $$;
+
+create or replace function insert_payment(p_vendor uuid, p_amount_p bigint, p_on date, p_mode text, p_ref text, p_bills uuid[], p_claims uuid[],
+                                          p_note text, p_request uuid, p_by uuid, p_why text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare id_ uuid;
+begin
+  if coalesce(p_amount_p, 0) <= 0 then raise exception 'How much was paid?'; end if;
+  if exists (select 1 from unnest(coalesce(p_bills, '{}')) x where not exists (select 1 from bill_due d where d.bill_id = x and d.vendor_id = p_vendor)) then
+    raise exception 'A chosen bill is not this vendor''s, or was not received yet';
+  end if;
+  if exists (select 1 from bill_due where bill_id = any (coalesce(p_bills, '{}')) and paid) then raise exception 'A chosen bill is already paid'; end if;
+  insert into payments (vendor_id, amount_p, paid_on, mode, reference, note, bill_ids, claim_ids, created_by, request_id, authorised_by, authorised_note)
+  values (p_vendor, p_amount_p, p_on, p_mode, nullif(trim(coalesce(p_ref, '')), ''), p_note, coalesce(p_bills, '{}'), coalesce(p_claims, '{}'), auth.uid(), p_request, p_by, p_why)
+  returning id into id_;
+  update claims set status = 'credited', credit_note_ref = coalesce(credit_note_ref, 'deducted in payment ' || coalesce(nullif(trim(coalesce(p_ref, '')), ''), id_::text)),
+                    resolved_by = auth.uid(), resolved_at = now()
+   where id = any (coalesce(p_claims, '{}')) and vendor_id = p_vendor and status in ('open','sent');
+  perform split_payment(id_);
+  return id_;
+end $$;
+
+-- Records the payment, or asks for approval when something holds it. p_override: the reason an owner or admin gives to pay anyway.
+create or replace function pay_vendor(p_vendor uuid, p_amount_p bigint, p_on date, p_mode text, p_ref text,
+                                      p_bills uuid[], p_claims uuid[], p_note text default null, p_override text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare f text[]; held text[]; id_ uuid; role_ text := my_role(); why text := nullif(trim(coalesce(p_override, '')), '');
+begin
+  perform need_role('owner','finance','admin');
+  f := payment_reasons(p_vendor, p_amount_p, p_on, p_bills, p_claims);
+  held := case when role_ = 'owner' then array_remove(f, 'OVER_LIMIT') else f end;
+  if held = '{}' or (why is not null and (role_ = 'owner' or (role_ = 'admin' and not 'OVER_LIMIT' = any (f)))) then
+    id_ := insert_payment(p_vendor, p_amount_p, p_on, p_mode, p_ref, p_bills, p_claims, p_note, null,
+                          case when f <> '{}' then auth.uid() end, case when f <> '{}' then why end);
+    return jsonb_build_object('status', 'paid', 'payment_id', id_, 'reasons', to_jsonb(f));
+  end if;
+  if coalesce(p_amount_p, 0) <= 0 then raise exception 'How much is to be paid?'; end if;
+  insert into payment_requests (vendor_id, amount_p, paid_on, mode, reference, note, bill_ids, claim_ids, reasons, created_by)
+  values (p_vendor, p_amount_p, p_on, p_mode, nullif(trim(coalesce(p_ref, '')), ''), p_note, coalesce(p_bills, '{}'), coalesce(p_claims, '{}'), f, auth.uid())
+  returning id into id_;
+  return jsonb_build_object('status', 'waiting', 'request_id', id_, 'reasons', to_jsonb(f));
+end $$;
+
+-- the older call: records only what needs no approval
+create or replace function record_payment(p_vendor uuid, p_amount_p bigint, p_on date, p_mode text, p_ref text,
+                                          p_bills uuid[], p_claims uuid[], p_note text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare x jsonb;
+begin
+  x := pay_vendor(p_vendor, p_amount_p, p_on, p_mode, p_ref, p_bills, p_claims, p_note, null);
+  if x ->> 'status' <> 'paid' then raise exception 'This payment needs approval (%). Update the app and try again', x ->> 'reasons'; end if;
+  return (x ->> 'payment_id')::uuid;
+end $$;
+
+create or replace function decide_payment(p_request uuid, p_approve boolean, p_note text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare r payment_requests;
+begin
+  perform need_role('owner','admin');
+  select * into r from payment_requests where id = p_request for update;
+  if not found then raise exception 'No such request'; end if;
+  if r.status <> 'waiting' then raise exception 'Already decided'; end if;
+  if p_approve and 'OVER_LIMIT' = any (r.reasons) and my_role() <> 'owner' then raise exception 'Above the limit: only an owner can approve this'; end if;
+  if coalesce(trim(p_note), '') = '' and (not p_approve or r.reasons <> array['OVER_LIMIT']) then raise exception 'Give a reason'; end if;
+  update payment_requests set status = case when p_approve then 'approved' else 'refused' end, decided_by = auth.uid(), decided_at = now(),
+         decide_note = nullif(trim(coalesce(p_note, '')), '') where id = r.id;
+end $$;
+
+-- the money has gone out: an approved request, or one whose holds have cleared since, becomes a payment
+create or replace function pay_request(p_request uuid, p_on date, p_mode text, p_ref text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare r payment_requests; id_ uuid; now_ text[];
+begin
+  perform need_role('owner','finance','admin');
+  select * into r from payment_requests where id = p_request for update;
+  if not found then raise exception 'No such request'; end if;
+  if r.status not in ('waiting','approved') then raise exception 'This request is %', r.status; end if;
+  now_ := payment_reasons(r.vendor_id, r.amount_p, p_on, r.bill_ids, r.claim_ids);
+  if r.status = 'waiting' and now_ <> '{}' then raise exception 'Still waiting for approval'; end if;
+  if r.status = 'approved' and not now_ <@ r.reasons then raise exception 'Something new holds this payment (%). Ask again', array_to_string(now_, ', '); end if;
+  id_ := insert_payment(r.vendor_id, r.amount_p, p_on, p_mode, p_ref, r.bill_ids, r.claim_ids, r.note, r.id, r.decided_by, r.decide_note);
+  update payment_requests set status = 'paid', payment_id = id_, reference = nullif(trim(coalesce(p_ref, '')), ''), mode = p_mode, paid_on = p_on where id = r.id;
+  return id_;
+end $$;
+
+create or replace function cancel_payment_request(p_request uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform need_role('owner','finance','admin');
+  update payment_requests set status = 'cancelled' where id = p_request and status in ('waiting','approved');
+  if not found then raise exception 'This request is already closed'; end if;
+end $$;
+
+-- entered by mistake: the bills are due again and the claims it settled are open again
+create or replace function remove_payment(p_payment uuid, p_reason text) returns void language plpgsql security definer set search_path = public as $$
+declare y payments;
+begin
+  perform need_role('owner','admin');
+  if coalesce(trim(p_reason), '') = '' then raise exception 'Give a reason'; end if;
+  perform set_config('app.reason', trim(p_reason), true);
+  update payments set deleted_at = now() where id = p_payment and deleted_at is null returning * into y;
+  if not found then raise exception 'No such payment'; end if;
+  update claims set status = 'sent', resolved_by = null, resolved_at = null,
+         credit_note_ref = case when credit_note_ref like 'deducted in payment%' then null else credit_note_ref end
+   where id = any (y.claim_ids) and status = 'credited';
+  update payment_requests set status = 'cancelled' where payment_id = y.id;
+end $$;
+
+-- ---------- lists that show paid, now by amount ----------
+create or replace view bill_recon with (security_invoker = true) as
+select b.id bill_id, b.vendor_id, b.vendor_text, b.location_id, b.bill_no, b.bill_date, b.status, b.created_at, b.reconciled_at,
+       coalesce(bt.total_p, b.printed_total_p)::bigint total_p,
+       coalesce(i.open_n, 0)::int open_n, coalesce(i.following_n, 0)::int following_n, coalesce(i.overdue_n, 0)::int overdue_n,
+       coalesce(i.vendor_n, 0)::int vendor_n, coalesce(i.at_stake_p, 0)::bigint at_stake_p, i.next_due,
+       coalesce(c.claims_n, 0)::int claims_n, coalesce(c.claims_p, 0)::bigint claims_p,
+       rc.id is not null received,
+       coalesce(bt.paid, false) paid,
+       case when b.reconciled_at is not null then 'reconciled'
+            when coalesce(i.open_n, 0) > 0 then 'open'
+            when rc.id is null then 'to_receive'
+            when coalesce(i.following_n, 0) + coalesce(c.claims_n, 0) > 0 then 'following'
+            else 'ready' end stage,
+       b.paper_at, b.paper_note, bt.due_date, coalesce(bt.paid_p, 0)::bigint paid_p, coalesce(bt.due_p, 0)::bigint due_p,
+       rc.id receipt_id, rc.note_no, rc.review
+  from purchase_bills b
+  left join bill_due bt on bt.bill_id = b.id
+  left join lateral (select r.id, r.note_no, r.review from receipts r where r.bill_id = b.id order by r.received_at desc limit 1) rc on true
+  left join (select bill_id, count(*) filter (where status = 'open') open_n, count(*) filter (where status = 'following') following_n,
+                    count(*) filter (where status = 'following' and due_on < ist_business_date(now())) overdue_n,
+                    count(*) filter (where status <> 'resolved' and side = 'vendor') vendor_n,
+                    sum(amount_p) filter (where status <> 'resolved') at_stake_p, min(due_on) filter (where status = 'following') next_due
+               from bill_issues group by bill_id) i on i.bill_id = b.id
+  left join (select bill_id, count(*) claims_n, sum(value_p) claims_p from claims
+              where status in ('open','sent') and bill_id is not null group by bill_id) c on c.bill_id = b.id
+ where b.deleted_at is null and b.status not in ('void','history');
+
+create or replace view vendor_dues with (security_invoker = true) as
+select v.id vendor_id, v.name, v.cycle, v.mode,
+       coalesce(lg.plus_p, 0) billed_p,
+       coalesce(lg.minus_p, 0) paid_p,
+       coalesce(cl.open_claims_p, 0) open_claims_p,
+       coalesce(lg.plus_p, 0) - coalesce(lg.minus_p, 0) balance_p,
+       coalesce(lg.plus_p, 0) - coalesce(lg.minus_p, 0) - coalesce(cl.open_claims_p, 0) net_due_p,
+       bt.overdue_p, bt.due_7d_p, bt.oldest_unpaid, bt.next_due,
+       coalesce(bt.held_p, 0) held_p, coalesce(bt.no_paper_n, 0)::int no_paper_n
+  from vendors v
+  left join (select vendor_id, sum(amount_p) filter (where amount_p > 0) plus_p, -sum(amount_p) filter (where amount_p < 0) minus_p
+               from vendor_ledger_rows group by 1) lg on lg.vendor_id = v.id
+  left join (select d.vendor_id, sum(d.due_p) filter (where d.due_date < ist_business_date(now())) overdue_p,
+                    sum(d.due_p) filter (where d.due_date between ist_business_date(now()) and ist_business_date(now()) + 7) due_7d_p,
+                    min(d.bill_date) oldest_unpaid, min(d.due_date) filter (where d.due_date >= ist_business_date(now())) next_due,
+                    sum(d.due_p) filter (where cardinality(bill_holds(d.bill_id)) > 0) held_p,
+                    count(*) filter (where 'NO_PAPER' = any (bill_holds(d.bill_id))) no_paper_n
+               from bill_due d where not d.paid group by 1) bt on bt.vendor_id = v.id
+  left join (select vendor_id, sum(value_p) open_claims_p from claims where against = 'vendor' and status in ('open','sent') group by 1) cl on cl.vendor_id = v.id
+ where not v.is_internal;
+
+-- ---------- access ----------
+alter table payment_bills enable row level security;
+alter table payment_requests enable row level security;
+drop policy if exists money_read on payment_bills;
+create policy money_read on payment_bills for select to authenticated using (public.my_role() in ('owner','finance','admin'));
+drop policy if exists money_read on payment_requests;
+create policy money_read on payment_requests for select to authenticated using (public.my_role() in ('owner','finance','admin'));
+revoke all on payment_bills, payment_requests, bill_due from anon, public;
+grant select on payment_bills, payment_requests, bill_due to authenticated;
+
+revoke all on function split_payment(uuid), insert_payment(uuid, bigint, date, text, text, uuid[], uuid[], text, uuid, uuid, text) from public, anon, authenticated;
+revoke all on function set_paper(uuid[], boolean, text), bill_holds(uuid), payment_reasons(uuid, bigint, date, uuid[], uuid[]),
+  pay_vendor(uuid, bigint, date, text, text, uuid[], uuid[], text, text), decide_payment(uuid, boolean, text), pay_request(uuid, date, text, text),
+  cancel_payment_request(uuid), remove_payment(uuid, text) from public, anon;
+grant execute on function set_paper(uuid[], boolean, text), bill_holds(uuid), payment_reasons(uuid, bigint, date, uuid[], uuid[]),
+  pay_vendor(uuid, bigint, date, text, text, uuid[], uuid[], text, text), decide_payment(uuid, boolean, text), pay_request(uuid, date, text, text),
+  cancel_payment_request(uuid), remove_payment(uuid, text) to authenticated;
+
+-- ######## migrations/0014_orders.sql ########
+-- Tharunam Ops 0014: orders. Run after 0013.
+--   1. a shop orders from the godown on the phone; the godown sends it as a transfer
+--   2. purchase orders to vendors at price-list prices; above the owner's limit they wait for the owner
+--   3. a delivery is received against its order: price, quantity and items not ordered are flagged on the bill
+--   4. an item's price ledger: every price it was ever billed, listed or transferred at
+
+-- ---------- 1. shop to godown ----------
+create sequence if not exists indent_no;
+alter table indents add column if not exists order_no bigint not null default nextval('indent_no');
+alter table indents add column if not exists needed_on date;
+alter table indents add column if not exists note text;
+alter table indents add column if not exists transfer_id uuid references transfers;
+alter table indents add column if not exists closed_by uuid;
+alter table indents add column if not exists close_note text;
+create index if not exists indents_open on indents (to_location_id) where status = 'open';
+
+-- p_lines: [{item_id, qty}] in base units
+create or replace function create_indent(p_party uuid, p_from uuid, p_lines jsonb, p_needed_on date default null, p_note text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare id_ uuid; dest uuid;
+begin
+  if not is_staff() then raise exception 'Sign in first'; end if;
+  select location_id into dest from parties where id = p_party and active;
+  if dest is null then raise exception 'Choose the shop this is for'; end if;
+  perform need_location(dest);
+  if dest = p_from then raise exception 'Order from another place'; end if;
+  if not exists (select 1 from locations where id = p_from and active and type in ('godown','home_store','central_kitchen')) then raise exception 'Choose the godown'; end if;
+  if not exists (select 1 from jsonb_array_elements(coalesce(p_lines, '[]')) x where coalesce((x ->> 'qty')::numeric, 0) > 0) then raise exception 'Add at least one item'; end if;
+  if exists (select 1 from jsonb_array_elements(p_lines) x where not exists (select 1 from items i where i.id = (x ->> 'item_id')::uuid)) then raise exception 'Unknown item'; end if;
+  insert into indents (party_id, to_location_id, lines, needed_on, note, created_by)
+  select p_party, p_from, jsonb_agg(jsonb_build_object('item_id', x ->> 'item_id', 'qty', (x ->> 'qty')::numeric)), p_needed_on, nullif(trim(coalesce(p_note, '')), ''), auth.uid()
+    from jsonb_array_elements(p_lines) x where coalesce((x ->> 'qty')::numeric, 0) > 0
+  returning id into id_;
+  return id_;
+end $$;
+
+create or replace function cancel_indent(p_indent uuid, p_reason text) returns void language plpgsql security definer set search_path = public as $$
+declare i indents;
+begin
+  select * into i from indents where id = p_indent for update;
+  if not found then raise exception 'No such order'; end if;
+  if not (can_see_location(i.to_location_id) or can_see_location((select location_id from parties where id = i.party_id))) then raise exception 'You are not set up for this location'; end if;
+  if i.status <> 'open' then raise exception 'This order is already %', i.status; end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'Give a reason'; end if;
+  update indents set status = 'cancelled', closed_by = auth.uid(), close_note = trim(p_reason) where id = i.id;
+end $$;
+
+-- the godown sends it: what it can send, at the fixed transfer prices
+create or replace function send_indent(p_indent uuid, p_lines jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare i indents; tid uuid;
+begin
+  select * into i from indents where id = p_indent for update;
+  if not found then raise exception 'No such order'; end if;
+  if i.status <> 'open' then raise exception 'This order is already %', i.status; end if;
+  tid := create_transfer(i.to_location_id, i.party_id, p_lines, 'Order ' || i.order_no, null);
+  update indents set status = 'sent', transfer_id = tid, closed_by = auth.uid() where id = i.id;
+  return tid;
+end $$;
+
+-- ---------- 2. purchase orders ----------
+create sequence if not exists po_no;
+create table if not exists purchase_orders (
+  id uuid primary key default gen_random_uuid(),
+  po_no bigint not null unique default nextval('po_no'),
+  vendor_id uuid not null references vendors,
+  location_id uuid not null references locations,       -- where it is to be delivered: a shop, the godown or the home store
+  status text not null default 'waiting' check (status in ('waiting','approved','refused','part','received','closed','cancelled')),
+  needed_on date,
+  note text,
+  total_p bigint not null default 0,
+  created_by uuid, created_at timestamptz not null default now(),
+  decided_by uuid, decided_at timestamptz, decide_note text,
+  sent_at timestamptz, closed_by uuid, close_note text
+);
+create index if not exists purchase_orders_place on purchase_orders (location_id, created_at desc);
+create table if not exists purchase_order_lines (
+  id uuid primary key default gen_random_uuid(),
+  po_id uuid not null references purchase_orders on delete cascade,
+  item_id uuid not null references items,
+  unit text not null default '',
+  factor numeric not null default 1 check (factor > 0),
+  qty numeric not null check (qty > 0),
+  price_p bigint,                                       -- per unit; null = no price known
+  price_from text not null default 'none' check (price_from in ('list','last_bill','typed','none')),
+  unique (po_id, item_id)
+);
+do $$ declare t text; begin
+  foreach t in array array['purchase_orders','purchase_order_lines'] loop
+    if not exists (select 1 from pg_trigger where tgname = 'audit' and tgrelid = ('public.' || t)::regclass) then
+      execute format('create trigger audit after insert or update or delete on public.%I for each row execute function audit_trg()', t);
+    end if;
+  end loop;
+end $$;
+alter table purchase_bills add column if not exists po_id uuid references purchase_orders;
+create index if not exists purchase_bills_po on purchase_bills (po_id) where po_id is not null;
+
+-- the price to order at: this vendor's price list, else the any-vendor sheet, else its last bill. Per p_unit.
+create or replace function order_price(p_vendor uuid, p_item uuid, p_unit text, p_date date default null, out price_p bigint, out price_from text)
+language plpgsql stable security definer set search_path = public as $$
+declare d date := coalesce(p_date, ist_business_date(now())); base numeric; f numeric := unit_factor(p_item, p_unit);
+begin
+  select p.price_p / unit_factor(p_item, p.unit) into base from price_purchase p
+   where p.item_id = p_item and (p.vendor_id = p_vendor or p.vendor_id is null) and p.valid_from <= d
+   order by (p.vendor_id is not null) desc, p.valid_from desc limit 1;
+  price_from := 'list';
+  if base is null then
+    select coalesce(l.rate_p, l.amount_p / l.qty) / l.factor into base from purchase_bill_lines l join purchase_bills b on b.id = l.bill_id
+     where l.item_id = p_item and b.vendor_id = p_vendor and b.deleted_at is null and b.status <> 'void' and l.qty > 0 and l.factor > 0
+       and coalesce(l.rate_p, l.amount_p) > 0 and b.bill_date <= d
+     order by b.bill_date desc, b.created_at desc limit 1;
+    price_from := 'last_bill';
+  end if;
+  if base is null then price_from := 'none'; else price_p := round(base * f); end if;
+end $$;
+
+-- what is usually bought from a vendor, with the unit it is billed in and today's price
+create or replace function vendor_items(p_vendor uuid)
+returns table (item_id uuid, unit text, factor numeric, price_p bigint, price_from text, last_date date, bills int)
+language sql stable security definer set search_path = public as $$
+  with h as (
+    select l.item_id, lower(trim(l.unit)) unit, l.factor, b.bill_date, b.created_at from purchase_bill_lines l join purchase_bills b on b.id = l.bill_id
+     where b.vendor_id = p_vendor and b.deleted_at is null and b.status <> 'void' and l.item_id is not null and l.factor > 0),
+  k as (select item_id from h union select item_id from price_purchase where vendor_id = p_vendor),
+  u as (
+    select k.item_id, coalesce(lu.unit, lp.unit, '') unit, (select max(bill_date) from h where h.item_id = k.item_id) last_date,
+           (select count(*)::int from h where h.item_id = k.item_id) bills
+      from k left join lateral (select h.unit from h where h.item_id = k.item_id order by h.bill_date desc, h.created_at desc limit 1) lu on true
+      left join lateral (select p.unit from price_purchase p where p.item_id = k.item_id and p.vendor_id = p_vendor order by p.valid_from desc limit 1) lp on true)
+  select u.item_id, u.unit, unit_factor(u.item_id, u.unit), p.price_p, p.price_from, u.last_date, u.bills
+    from u join items i on i.id = u.item_id and i.active cross join lateral order_price(p_vendor, u.item_id, u.unit) p
+   where is_staff()
+   order by u.bills desc, i.name
+$$;
+
+-- p_lines: [{item_id, unit, qty, price_p?}]. Prices come from the list; only an owner or admin can change one.
+create or replace function create_po(p_vendor uuid, p_location uuid, p_lines jsonb, p_needed_on date default null, p_note text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare id_ uuid; x jsonb; it items; pr record; price bigint; src text; tot bigint := 0; unpriced boolean := false; st text; lim numeric := setting_num('po_approval_over_p'); r purchase_orders;
+begin
+  if not is_staff() then raise exception 'Sign in first'; end if;
+  perform need_location(p_location);
+  if not exists (select 1 from vendors where id = p_vendor and active) then raise exception 'Choose a vendor'; end if;
+  if jsonb_array_length(coalesce(p_lines, '[]')) = 0 then raise exception 'Add at least one item'; end if;
+  insert into purchase_orders (vendor_id, location_id, needed_on, note, created_by)
+  values (p_vendor, p_location, p_needed_on, nullif(trim(coalesce(p_note, '')), ''), auth.uid()) returning id into id_;
+  for x in select * from jsonb_array_elements(p_lines) loop
+    select * into it from items where id = (x ->> 'item_id')::uuid;
+    if not found then raise exception 'Unknown item'; end if;
+    if coalesce((x ->> 'qty')::numeric, 0) <= 0 then raise exception 'Quantity for % must be more than 0', it.name; end if;
+    select * into pr from order_price(p_vendor, it.id, x ->> 'unit');
+    price := pr.price_p; src := pr.price_from;
+    if nullif(x ->> 'price_p', '') is not null and (x ->> 'price_p')::bigint is distinct from price then
+      if price is not null and not is_office() then raise exception 'Only an owner or admin can change the price of %', it.name; end if;
+      price := (x ->> 'price_p')::bigint; src := 'typed';
+    end if;
+    -- a price nobody agreed yet is looked at before the order goes out
+    if price is null or (src = 'typed' and not is_office()) then unpriced := true; end if;
+    insert into purchase_order_lines (po_id, item_id, unit, factor, qty, price_p, price_from)
+    values (id_, it.id, lower(trim(coalesce(x ->> 'unit', ''))), unit_factor(it.id, x ->> 'unit'), (x ->> 'qty')::numeric, price, src);
+    tot := tot + coalesce(round((x ->> 'qty')::numeric * price), 0);
+  end loop;
+  st := case when my_role() = 'owner' then 'approved'
+             when lim > 0 and tot > lim then 'waiting'
+             when unpriced and not is_office() then 'waiting' else 'approved' end;
+  update purchase_orders set total_p = tot, status = st, decided_by = case when st = 'approved' and is_office() then auth.uid() end,
+         decided_at = case when st = 'approved' and is_office() then now() end where id = id_ returning * into r;
+  return jsonb_build_object('po_id', id_, 'po_no', r.po_no, 'status', st, 'total_p', tot);
+end $$;
+
+create or replace function decide_po(p_po uuid, p_approve boolean, p_note text default null) returns void language plpgsql security definer set search_path = public as $$
+declare r purchase_orders; lim numeric := setting_num('po_approval_over_p');
+begin
+  perform need_role('owner','admin');
+  select * into r from purchase_orders where id = p_po for update;
+  if not found then raise exception 'No such order'; end if;
+  if r.status <> 'waiting' then raise exception 'Already decided'; end if;
+  if p_approve and lim > 0 and r.total_p > lim and my_role() <> 'owner' then raise exception 'Above the limit: only an owner can approve this'; end if;
+  if not p_approve and coalesce(trim(p_note), '') = '' then raise exception 'Give a reason'; end if;
+  update purchase_orders set status = case when p_approve then 'approved' else 'refused' end, decided_by = auth.uid(), decided_at = now(),
+         decide_note = nullif(trim(coalesce(p_note, '')), '') where id = r.id;
+end $$;
+
+create or replace function po_sent(p_po uuid) returns void language plpgsql security definer set search_path = public as $$
+declare r purchase_orders;
+begin
+  select * into r from purchase_orders where id = p_po;
+  if not found then raise exception 'No such order'; end if;
+  perform need_location(r.location_id);
+  if r.status not in ('approved','part') then raise exception 'This order is not approved yet'; end if;
+  update purchase_orders set sent_at = coalesce(sent_at, now()) where id = r.id;
+end $$;
+
+-- stop it: cancelled when nothing came, closed when the rest is not coming
+create or replace function close_po(p_po uuid, p_reason text) returns void language plpgsql security definer set search_path = public as $$
+declare r purchase_orders;
+begin
+  select * into r from purchase_orders where id = p_po for update;
+  if not found then raise exception 'No such order'; end if;
+  perform need_location(r.location_id);
+  if r.status not in ('waiting','approved','part') then raise exception 'This order is already %', r.status; end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'Give a reason'; end if;
+  update purchase_orders set status = case when r.status = 'part' then 'closed' else 'cancelled' end, closed_by = auth.uid(), close_note = trim(p_reason) where id = r.id;
+end $$;
+
+-- ordered, billed and received so far, per item
+create or replace view po_progress with (security_invoker = true) as
+select p.id po_id, pl.id line_id, pl.item_id, pl.unit, pl.factor, pl.qty, pl.price_p, pl.price_from,
+       pl.qty * pl.factor ordered_base, coalesce(x.billed, 0) billed_base, coalesce(x.got, 0) received_base
+  from purchase_orders p join purchase_order_lines pl on pl.po_id = p.id
+  left join lateral (select sum(l.qty * l.factor) billed, sum(rl.qty_received * l.factor) got
+                       from purchase_bills b join purchase_bill_lines l on l.bill_id = b.id left join receipt_lines rl on rl.bill_line_id = l.id
+                      where b.po_id = p.id and b.deleted_at is null and b.status <> 'void' and l.item_id = pl.item_id) x on true;
+
+create or replace function refresh_po(p_po uuid) returns void language plpgsql security definer set search_path = public as $$
+declare all_ boolean; any_ boolean;
+begin
+  select bool_and(received_base >= ordered_base * 0.98), bool_or(received_base > 0) into all_, any_ from po_progress where po_id = p_po;
+  update purchase_orders set status = case when all_ then 'received' when any_ then 'part' else 'approved' end
+   where id = p_po and status in ('approved','part','received')
+     and status <> case when all_ then 'received' when any_ then 'part' else 'approved' end;
+end $$;
+
+create or replace function receipt_po_trg() returns trigger language plpgsql security definer set search_path = public as $$
+declare p uuid;
+begin
+  select b.po_id into p from purchase_bill_lines l join purchase_bills b on b.id = l.bill_id
+   where l.id = case when tg_op = 'DELETE' then old.bill_line_id else new.bill_line_id end;
+  if p is not null then perform refresh_po(p); end if;
+  return null;
+end $$;
+drop trigger if exists receipt_po on receipt_lines;
+create trigger receipt_po after insert or update or delete on receipt_lines for each row execute function receipt_po_trg();
+
+-- ---------- 3. a delivery against its order ----------
+-- create_bill, told which order it answers
+create or replace function create_delivery(p_location uuid, p_vendor uuid, p_vendor_text text, p_photos text[], p_po uuid default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare id_ uuid; o purchase_orders;
+begin
+  if p_po is not null then
+    select * into o from purchase_orders where id = p_po;
+    if not found then raise exception 'No such order'; end if;
+    if p_vendor is not null and p_vendor <> o.vendor_id then raise exception 'That order is with another vendor'; end if;
+  end if;
+  id_ := create_bill(p_location, coalesce(p_vendor, o.vendor_id), p_vendor_text, null, null, p_photos, '[]', 'photo');
+  if p_po is not null then update purchase_bills set po_id = p_po where id = id_; end if;
+  return id_;
+end $$;
+
+create or replace function link_bill_po(p_bill uuid, p_po uuid) returns void language plpgsql security definer set search_path = public as $$
+declare b purchase_bills; old_ uuid;
+begin
+  if not is_staff() then raise exception 'Sign in first'; end if;
+  select * into b from purchase_bills where id = p_bill;
+  if not found then raise exception 'No such bill'; end if;
+  perform need_location(b.location_id);
+  if p_po is not null and not exists (select 1 from purchase_orders where id = p_po and (b.vendor_id is null or vendor_id = b.vendor_id)) then
+    raise exception 'That order is with another vendor';
+  end if;
+  old_ := b.po_id;
+  update purchase_bills set po_id = p_po, vendor_id = coalesce(vendor_id, (select vendor_id from purchase_orders where id = p_po)) where id = p_bill;
+  if old_ is not null then perform refresh_po(old_); end if;
+  if p_po is not null then perform refresh_po(p_po); end if;
+  perform check_bill(p_bill);
+end $$;
+
+-- adds line flags ORDER_PRICE (dearer or cheaper than ordered), OVER_ORDER and NOT_ORDERED
+create or replace function order_checks(p_bill uuid, out o_flags text[], out o_detail jsonb)
+language plpgsql security definer set search_path = public as $$
+declare b purchase_bills; r record; o record; f text[]; now_ numeric; was numeric; billed numeric;
+begin
+  o_flags := '{}'; o_detail := '{}';
+  select * into b from purchase_bills where id = p_bill;
+  if not found or b.po_id is null or b.status = 'history' then return; end if;
+  for r in select l.*, i.name item_name, i.base_unit from purchase_bill_lines l join items i on i.id = l.item_id
+            where l.bill_id = p_bill and l.qty > 0 and l.factor > 0 loop
+    f := '{}';
+    select sum(pl.qty * pl.factor) qty, max(pl.price_p / pl.factor) price into o from purchase_order_lines pl where pl.po_id = b.po_id and pl.item_id = r.item_id;
+    if o.qty is null then
+      f := f || 'NOT_ORDERED'::text;
+      o_detail := o_detail || jsonb_build_object('NOT_ORDERED:' || r.line_no, jsonb_build_object('item', r.item_name));
+    else
+      now_ := coalesce(r.rate_p, r.amount_p / r.qty) / r.factor; was := o.price;
+      -- a line that already says the price moved is not asked about twice
+      if was > 0 and now_ > 0 and abs(now_ / was - 1) > 0.005 and not r.flags && array['RATE_DRIFT','ABOVE_PRICE_LIST','PRICE_UP'] then
+        f := f || 'ORDER_PRICE'::text;
+        o_detail := o_detail || jsonb_build_object('ORDER_PRICE:' || r.line_no, jsonb_build_object('item', r.item_name, 'was', round(was), 'now', round(now_), 'unit', r.base_unit));
+      end if;
+      select sum(l.qty * l.factor) into billed from purchase_bill_lines l join purchase_bills x on x.id = l.bill_id
+       where x.po_id = b.po_id and x.deleted_at is null and x.status <> 'void' and l.item_id = r.item_id;
+      if billed > o.qty * 1.02 then
+        f := f || 'OVER_ORDER'::text;
+        o_detail := o_detail || jsonb_build_object('OVER_ORDER:' || r.line_no, jsonb_build_object('item', r.item_name, 'ordered', o.qty, 'billed', billed, 'unit', r.base_unit));
+      end if;
+    end if;
+    if f <> '{}' then
+      update purchase_bill_lines set flags = flags || f where id = r.id;
+      o_flags := o_flags || f;
+    end if;
+  end loop;
+  select coalesce(array_agg(distinct x order by x), '{}') into o_flags from unnest(o_flags) x;
+end $$;
+
+create or replace function issue_side(p_code text, p_detail jsonb) returns text language sql immutable as $$
+  select case
+    when p_code in ('TOTAL_MISMATCH','PRICE_UP','ABOVE_PRICE_LIST','HAND_MARKED_SHORT','DUPLICATE','ENTITY_NOT_APPROVED','UNKNOWN_BUYER','OVER_ORDER','NOT_ORDERED') then 'vendor'
+    when p_code in ('RATE_DRIFT','ORDER_PRICE') and (p_detail ->> 'now')::numeric > (p_detail ->> 'was')::numeric then 'vendor'
+    else 'ours' end
+$$;
+
+-- ORDER_PRICE is a price check like the others: what is at stake, and the claim's reason
+do $$ declare src text; new_ text; begin
+  src := pg_get_functiondef('sync_issues(uuid)'::regprocedure);
+  new_ := replace(src, $q$when code in ('PRICE_UP','RATE_DRIFT','ABOVE_PRICE_LIST') and$q$, $q$when code in ('PRICE_UP','RATE_DRIFT','ABOVE_PRICE_LIST','ORDER_PRICE') and$q$);
+  if new_ = src and src not like '%ORDER_PRICE%' then raise exception 'sync_issues not as expected'; end if;
+  execute new_;
+  src := pg_get_functiondef('resolve_issue(uuid,text,text,bigint,boolean)'::regprocedure);
+  new_ := replace(src, $q$when i.code in ('PRICE_UP','RATE_DRIFT','ABOVE_PRICE_LIST') then$q$, $q$when i.code in ('PRICE_UP','RATE_DRIFT','ABOVE_PRICE_LIST','ORDER_PRICE') then$q$);
+  if new_ = src and src not like '%ORDER_PRICE%' then raise exception 'resolve_issue not as expected'; end if;
+  execute new_;
+end $$;
+
+-- check_bill = the checks so far (0010), then the order checks, then the list to settle
+do $$ begin
+  if not exists (select 1 from pg_proc where proname = 'check_bill_prices' and pronamespace = 'public'::regnamespace) then
+    alter function check_bill(uuid) rename to check_bill_prices;
+  end if;
+end $$;
+create or replace function check_bill(p_bill uuid) returns text[] language plpgsql security definer set search_path = public as $$
+declare f text[]; pf text[]; pd jsonb;
+begin
+  f := check_bill_prices(p_bill);
+  if not exists (select 1 from purchase_bills where id = p_bill and po_id is not null) then return f; end if;
+  perform set_config('app.checking', 'on', true);
+  select x.o_flags, x.o_detail into pf, pd from order_checks(p_bill) x;
+  select coalesce(array_agg(distinct y order by y), '{}') into f from unnest(f || pf) y;
+  update purchase_bills set flags = f, flag_detail = flag_detail || pd where id = p_bill;
+  perform set_config('app.checking', '', true);
+  perform sync_issues(p_bill);
+  return f;
+end $$;
+
+-- ---------- 4. item price ledger ----------
+-- every price, newest first, per base unit, with the change from the one before it from the same source
+create or replace function item_prices(p_item uuid)
+returns table (on_date date, kind text, vendor_id uuid, party_id uuid, rate_p bigint, unit text, unit_price_p bigint, prev_p bigint, change_pct numeric, ref_id uuid, ref text, note text)
+language sql stable security invoker set search_path = public as $$
+  with a as (
+    select b.bill_date on_date, b.created_at at_, 'bill'::text kind, b.vendor_id, null::uuid party_id, coalesce(l.rate_p, l.amount_p / l.qty) / l.factor rate, l.unit,
+           round(coalesce(l.rate_p, l.amount_p / l.qty))::bigint unit_price, b.id ref_id, b.bill_no ref, null::text note
+      from purchase_bill_lines l join purchase_bills b on b.id = l.bill_id
+     where l.item_id = p_item and b.deleted_at is null and b.status <> 'void' and l.qty > 0 and l.factor > 0 and coalesce(l.rate_p, l.amount_p) > 0 and b.bill_date is not null
+    union all
+    select p.valid_from, p.set_at, 'list', p.vendor_id, null, p.price_p / unit_factor(p.item_id, p.unit), p.unit, p.price_p, null, null, p.reason
+      from price_purchase p where p.item_id = p_item
+    union all
+    select p.valid_from, p.set_at, 'transfer', null, p.party_id, p.price_p, '', p.price_p, null, null, p.reason
+      from price_transfer p where p.item_id = p_item),
+  b as (select a.*, lag(rate) over (partition by kind, vendor_id, party_id order by on_date, at_) prev from a)
+  select on_date, kind, vendor_id, party_id, round(rate)::bigint, unit, unit_price, round(prev)::bigint,
+         case when prev > 0 then round((rate / prev - 1) * 100, 1) end, ref_id, ref, note
+    from b order by on_date desc, at_ desc
+$$;
+
+-- ---------- access ----------
+alter table purchase_orders enable row level security;
+alter table purchase_order_lines enable row level security;
+drop policy if exists loc_read on purchase_orders;
+create policy loc_read on purchase_orders for select to authenticated using (public.can_see_location(location_id));
+drop policy if exists loc_read on purchase_order_lines;
+create policy loc_read on purchase_order_lines for select to authenticated using (exists (select 1 from purchase_orders p where p.id = po_id and public.can_see_location(p.location_id)));
+revoke all on purchase_orders, purchase_order_lines, po_progress from anon, public;
+grant select on purchase_orders, purchase_order_lines, po_progress to authenticated;
+revoke all on sequence indent_no, po_no from anon, public;
+
+revoke all on function refresh_po(uuid), receipt_po_trg(), order_checks(uuid), check_bill_prices(uuid) from public, anon, authenticated;
+revoke all on function create_indent(uuid, uuid, jsonb, date, text), cancel_indent(uuid, text), send_indent(uuid, jsonb),
+  order_price(uuid, uuid, text, date), vendor_items(uuid), create_po(uuid, uuid, jsonb, date, text), decide_po(uuid, boolean, text), po_sent(uuid), close_po(uuid, text),
+  create_delivery(uuid, uuid, text, text[], uuid), link_bill_po(uuid, uuid), check_bill(uuid), item_prices(uuid) from public, anon;
+grant execute on function create_indent(uuid, uuid, jsonb, date, text), cancel_indent(uuid, text), send_indent(uuid, jsonb),
+  order_price(uuid, uuid, text, date), vendor_items(uuid), create_po(uuid, uuid, jsonb, date, text), decide_po(uuid, boolean, text), po_sent(uuid), close_po(uuid, text),
+  create_delivery(uuid, uuid, text, text[], uuid), link_bill_po(uuid, uuid), check_bill(uuid), item_prices(uuid) to authenticated;
+
+-- ######## migrations/0015_cash_dashboard.sql ########
+-- Tharunam Ops 0015: cash and the main dashboard. Run after 0014.
+--   1. each shop closes its cash at night: counted cash, float kept, cash paid out; deposits with the slip photo
+--   2. cash_day: what Petpooja took by cash, card, UPI and apps, next to the cash counted
+--   3. money_board: cash in, ideal consumption and slippage per shop for any days; then per item, then every document
+--   4. "needs you today" also lists approvals, delivery notes, paper bills, cash and store counts
+
+insert into settings (key, value, note) values
+  ('cash_tolerance_p', '10000', 'Counted cash may differ from Petpooja by this much (in paise) before it is flagged'),
+  ('cash_bank_days', '3', 'Flag a shop''s cash not taken to the bank for this many days'),
+  ('store_count_days', '31', 'Godown and home store: a full count is due every this many days')
+on conflict (key) do nothing;
+
+-- ---------- 1. cash ----------
+create table if not exists cash_closings (
+  id uuid primary key default gen_random_uuid(),
+  location_id uuid not null references locations,
+  business_date date not null,
+  opening_p bigint not null default 0,        -- float left by the night before
+  cash_p bigint not null check (cash_p >= 0), -- all cash in the drawer, float included
+  notes jsonb not null default '{}',          -- how many of each note
+  kept_p bigint not null default 0 check (kept_p >= 0),       -- float left for tomorrow
+  paid_out_p bigint not null default 0 check (paid_out_p >= 0),
+  paid_out_note text,
+  card_p bigint, upi_p bigint,                -- totals on the card machine and the UPI app, if the shop enters them
+  photos text[] not null default '{}',
+  note text,
+  counted_by uuid, submitted_at timestamptz not null default now(),
+  unique (location_id, business_date)
+);
+create table if not exists cash_deposits (
+  id uuid primary key default gen_random_uuid(),
+  location_id uuid not null references locations,
+  amount_p bigint not null check (amount_p > 0),
+  deposited_on date not null,
+  how text not null default 'bank' check (how in ('bank','handed_over')),
+  reference text,
+  photos text[] not null default '{}',
+  note text,
+  created_by uuid, created_at timestamptz not null default now(),
+  confirmed_by uuid, confirmed_at timestamptz,        -- the office saw it in the bank, or has the cash
+  deleted_at timestamptz
+);
+create index if not exists cash_deposits_place on cash_deposits (location_id, deposited_on);
+do $$ declare t text; begin
+  foreach t in array array['cash_closings','cash_deposits'] loop
+    if not exists (select 1 from pg_trigger where tgname = 'audit' and tgrelid = ('public.' || t)::regclass) then
+      execute format('create trigger audit after insert or update or delete on public.%I for each row execute function audit_trg()', t);
+    end if;
+  end loop;
+end $$;
+
+create or replace function submit_cash(p_location uuid, p_date date, p_cash_p bigint, p_notes jsonb default '{}', p_kept_p bigint default 0,
+                                       p_paid_out_p bigint default 0, p_paid_out_note text default null, p_card_p bigint default null, p_upi_p bigint default null,
+                                       p_photos text[] default '{}', p_note text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare id_ uuid; d date := coalesce(p_date, ist_business_date(now())); open_ bigint;
+begin
+  if not is_staff() then raise exception 'Sign in first'; end if;
+  perform need_location(p_location);
+  if d > ist_business_date(now()) then raise exception 'That day has not happened yet'; end if;
+  if d < ist_business_date(now()) - 2 and not is_office() then raise exception 'Ask the office to change an older day'; end if;
+  if coalesce(p_cash_p, -1) < 0 then raise exception 'Enter the cash counted'; end if;
+  if coalesce(p_kept_p, 0) > p_cash_p then raise exception 'The float kept is more than the cash counted'; end if;
+  if coalesce(p_paid_out_p, 0) > 0 and coalesce(trim(p_paid_out_note), '') = '' then raise exception 'What was the cash paid out for?'; end if;
+  select kept_p into open_ from cash_closings where location_id = p_location and business_date < d order by business_date desc limit 1;
+  insert into cash_closings (location_id, business_date, opening_p, cash_p, notes, kept_p, paid_out_p, paid_out_note, card_p, upi_p, photos, note, counted_by)
+  values (p_location, d, coalesce(open_, 0), p_cash_p, coalesce(p_notes, '{}'), coalesce(p_kept_p, 0), coalesce(p_paid_out_p, 0), nullif(trim(coalesce(p_paid_out_note, '')), ''),
+          p_card_p, p_upi_p, coalesce(p_photos, '{}'), nullif(trim(coalesce(p_note, '')), ''), auth.uid())
+  on conflict (location_id, business_date) do update set cash_p = excluded.cash_p, notes = excluded.notes, kept_p = excluded.kept_p, paid_out_p = excluded.paid_out_p,
+     paid_out_note = excluded.paid_out_note, card_p = excluded.card_p, upi_p = excluded.upi_p, photos = excluded.photos, note = excluded.note,
+     counted_by = excluded.counted_by, submitted_at = now(), opening_p = excluded.opening_p
+  returning id into id_;
+  -- a corrected float carries into the next night already entered
+  update cash_closings n set opening_p = coalesce(p_kept_p, 0)
+   where n.id = (select id from cash_closings where location_id = p_location and business_date > d order by business_date limit 1);
+  return id_;
+end $$;
+
+create or replace function record_deposit(p_location uuid, p_amount_p bigint, p_on date, p_how text default 'bank', p_ref text default null,
+                                          p_photos text[] default '{}', p_note text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare id_ uuid;
+begin
+  if not is_staff() then raise exception 'Sign in first'; end if;
+  perform need_location(p_location);
+  if coalesce(p_amount_p, 0) <= 0 then raise exception 'How much?'; end if;
+  if p_how = 'bank' and cardinality(coalesce(p_photos, '{}')) = 0 then raise exception 'Take a photo of the deposit slip'; end if;
+  insert into cash_deposits (location_id, amount_p, deposited_on, how, reference, photos, note, created_by)
+  values (p_location, p_amount_p, coalesce(p_on, ist_business_date(now())), p_how, nullif(trim(coalesce(p_ref, '')), ''), coalesce(p_photos, '{}'), nullif(trim(coalesce(p_note, '')), ''), auth.uid())
+  returning id into id_;
+  return id_;
+end $$;
+
+create or replace function check_deposit(p_deposit uuid, p_ok boolean, p_reason text default null) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform need_role('owner','admin','finance');
+  if p_ok then
+    update cash_deposits set confirmed_by = auth.uid(), confirmed_at = now() where id = p_deposit and deleted_at is null;
+  else
+    if coalesce(trim(p_reason), '') = '' then raise exception 'Give a reason'; end if;
+    perform set_config('app.reason', trim(p_reason), true);
+    update cash_deposits set deleted_at = now() where id = p_deposit;
+  end if;
+end $$;
+
+-- ---------- 2. what came in, by how it was paid ----------
+create or replace function pay_bucket(p_type text, p_from text) returns text language sql immutable as $$
+  select case
+    when lower(coalesce(p_from, '')) ~ 'zomato|swiggy|magicpin|ondc|dunzo|online' then 'online'
+    when lower(coalesce(p_type, '')) ~ 'part|split|,|\+' then 'other'
+    when lower(coalesce(p_type, '')) ~ 'cash' then 'cash'
+    when lower(coalesce(p_type, '')) ~ 'upi|gpay|google|phonepe|paytm|wallet|qr' then 'upi'
+    when lower(coalesce(p_type, '')) ~ 'card|debit|credit|pos' then 'card'
+    when lower(coalesce(p_type, '')) ~ 'online|zomato|swiggy' then 'online'
+    else 'other' end
+$$;
+
+create or replace view cash_day with (security_invoker = true) as
+with s as (
+  select location_id, business_date, sum(total_p) total_p, count(*) orders,
+         sum(total_p) filter (where pay_bucket(payment_type, order_from) = 'cash') cash_p,
+         sum(total_p) filter (where pay_bucket(payment_type, order_from) = 'card') card_p,
+         sum(total_p) filter (where pay_bucket(payment_type, order_from) = 'upi') upi_p,
+         sum(total_p) filter (where pay_bucket(payment_type, order_from) = 'online') online_p,
+         sum(total_p) filter (where pay_bucket(payment_type, order_from) = 'other') other_p
+    from sales_orders where not cancelled group by 1, 2),
+t as (select location_id, business_date, net_p + tax_p total_p from sales_day_totals x
+       where not exists (select 1 from s where s.location_id = x.location_id and s.business_date = x.business_date)),
+k as (select location_id, business_date from s union select location_id, business_date from t union select location_id, business_date from cash_closings)
+select k.location_id, k.business_date, coalesce(s.orders, 0)::bigint orders, coalesce(s.total_p, t.total_p, 0)::bigint total_p,
+       coalesce(s.cash_p, 0)::bigint cash_p, coalesce(s.card_p, 0)::bigint card_p, coalesce(s.upi_p, 0)::bigint upi_p, coalesce(s.online_p, 0)::bigint online_p,
+       coalesce(s.other_p, t.total_p, 0)::bigint other_p,
+       c.id closing_id, c.cash_p counted_p, c.opening_p, c.kept_p, c.paid_out_p, c.paid_out_note, c.card_p counted_card_p, c.upi_p counted_upi_p,
+       (c.cash_p - c.kept_p)::bigint to_bank_p,
+       -- drawer = float + cash sales − paid out; anything else is over (+) or short (−). Unknown until sales are in.
+       case when c.id is not null and s.orders > 0 then (c.cash_p + c.paid_out_p - c.opening_p - coalesce(s.cash_p, 0))::bigint end diff_p
+  from k left join s on s.location_id = k.location_id and s.business_date = k.business_date
+  left join t on t.location_id = k.location_id and t.business_date = k.business_date
+  left join cash_closings c on c.location_id = k.location_id and c.business_date = k.business_date;
+
+-- cash still with each shop: counted and not kept as float, less what was banked or handed over
+create or replace view cash_with_shop with (security_invoker = true) as
+select l.id location_id, l.name, coalesce(c.p, 0)::bigint collected_p, coalesce(d.p, 0)::bigint deposited_p, (coalesce(c.p, 0) - coalesce(d.p, 0))::bigint waiting_p,
+       d.last_on last_deposit, c.first_on first_closing, coalesce(d.unchecked, 0)::int unchecked_n
+  from locations l
+  left join (select location_id, sum(cash_p - kept_p) p, min(business_date) first_on from cash_closings group by 1) c on c.location_id = l.id
+  left join (select location_id, sum(amount_p) p, max(deposited_on) last_on, count(*) filter (where confirmed_at is null) unchecked from cash_deposits where deleted_at is null group by 1) d on d.location_id = l.id
+ where c.p is not null or d.p is not null;
+
+-- ---------- 3. the main dashboard ----------
+-- expected_use for many days at once: a recipe changes only on the day a new version starts, so each version is
+-- worked out once, not once per shop per day. Same numbers as the view.
+create or replace function ideal_use(p_from date, p_to date, p_location uuid default null)
+returns table (location_id uuid, business_date date, item_id uuid, qty_base numeric)
+language sql stable security invoker set search_path = public as $$
+  with sold as materialized (
+    select o.location_id, o.business_date, s.menu_item_id, sum(s.qty) qty from sales_lines s join sales_orders o on o.id = s.order_id
+     where not o.cancelled and s.menu_item_id is not null and o.business_date between p_from and p_to and (p_location is null or o.location_id = p_location) group by 1, 2, 3),
+  starts as (select distinct valid_from d from recipes),
+  days as materialized (select x.business_date, coalesce((select max(d) from starts where d <= x.business_date), x.business_date) ver from (select distinct business_date from sold) x),
+  ex as materialized (select k.menu_item_id, k.ver, r.item_id, r.qty_base from (select distinct s.menu_item_id, d.ver from sold s join days d using (business_date)) k
+                       cross join lateral recipe_explode(k.menu_item_id, k.ver) r)
+  select s.location_id, s.business_date, e.item_id, sum(s.qty * e.qty_base)
+    from sold s join days d using (business_date) join ex e on e.menu_item_id = s.menu_item_id and e.ver = d.ver group by 1, 2, 3
+$$;
+
+-- Slippage for many days at once: between two counts of an item (the second one inside the days asked for),
+-- used = opening + in − out − closing; slip = used − ideal − logged waste. Valued at the item's cost on the last day.
+create or replace function slippage_days(p_from date, p_to date, p_location uuid default null)
+returns table (location_id uuid, item_id uuid, from_date date, to_date date, used numeric, ideal numeric, wasted numeric, slip numeric)
+language sql stable security invoker set search_path = public as $$
+  with cp as materialized (
+    select * from (select c.location_id, c.item_id, c.business_date, c.qty, lag(c.business_date) over w prev_date, lag(c.qty) over w prev_qty
+                     from count_points c where c.business_date between p_from - 62 and p_to and (p_location is null or c.location_id = p_location)
+                   window w as (partition by c.location_id, c.item_id order by c.business_date)) x
+     where x.prev_date is not null and x.business_date >= p_from),
+  lo as (select coalesce(min(prev_date), p_from) d from cp),
+  eu as materialized (select e.location_id, e.item_id, e.business_date, e.qty_base from ideal_use((select d + 1 from lo), p_to, p_location) e),
+  mv as materialized (
+    select m.location_id, m.item_id, m.business_date,
+           sum(m.qty_base) filter (where m.kind in ('purchase','transfer_in','production_in','opening') or (m.kind = 'correction' and m.qty_base > 0)) i,
+           -sum(m.qty_base) filter (where m.kind in ('transfer_out','staff_issue','production_out') or (m.kind = 'correction' and m.qty_base < 0)) o,
+           -sum(m.qty_base) filter (where m.kind = 'wastage') w
+      from stock_moves m where m.business_date > (select d from lo) and m.business_date <= p_to and (p_location is null or m.location_id = p_location) group by 1, 2, 3),
+  a as (select cp.location_id, cp.item_id, cp.business_date, sum(mv.i) i, sum(mv.o) o, sum(mv.w) w from cp join mv on mv.location_id = cp.location_id and mv.item_id = cp.item_id
+          and mv.business_date > cp.prev_date and mv.business_date <= cp.business_date group by 1, 2, 3),
+  b as (select cp.location_id, cp.item_id, cp.business_date, sum(eu.qty_base) e from cp join eu on eu.location_id = cp.location_id and eu.item_id = cp.item_id
+          and eu.business_date > cp.prev_date and eu.business_date <= cp.business_date group by 1, 2, 3)
+  select cp.location_id, cp.item_id, cp.prev_date, cp.business_date,
+         cp.prev_qty + coalesce(a.i, 0) - coalesce(a.o, 0) - cp.qty, coalesce(b.e, 0), coalesce(a.w, 0),
+         cp.prev_qty + coalesce(a.i, 0) - coalesce(a.o, 0) - cp.qty - coalesce(b.e, 0) - coalesce(a.w, 0)
+    from cp left join a on a.location_id = cp.location_id and a.item_id = cp.item_id and a.business_date = cp.business_date
+    left join b on b.location_id = cp.location_id and b.item_id = cp.item_id and b.business_date = cp.business_date
+$$;
+
+-- per item at one shop: what sales say it should have used, what the counts say it did, and the gap
+create or replace function item_use(p_location uuid, p_from date, p_to date)
+returns table (item_id uuid, ideal_qty numeric, ideal_p bigint, used_qty numeric, counted_ideal_qty numeric, wasted_qty numeric, wasted_p bigint, slip_qty numeric, slip_p bigint, counts int,
+               in_qty numeric, short_qty numeric)
+language sql stable security invoker set search_path = public as $$
+  with s as materialized (select x.item_id, sum(x.used) used, sum(x.ideal) ideal, sum(x.slip) slip, count(*)::int n from slippage_days(p_from, p_to, p_location) x group by 1),
+  e as (select u.item_id, sum(u.qty_base) q from ideal_use(p_from, p_to, p_location) u group by 1),
+  m as (select v.item_id, sum(v.qty_base) filter (where v.kind in ('purchase','transfer_in')) i, -sum(v.qty_base) filter (where v.kind = 'wastage') w
+          from stock_moves v where v.location_id = p_location and v.business_date between p_from and p_to group by 1),
+  c as (select k.item_id, sum(k.qty_short) q from claims k where k.location_id = p_location and k.status in ('open','sent') group by 1),
+  ids as (select item_id from s union select item_id from e union select item_id from m where coalesce(w, 0) > 0),
+  k as materialized (select ids.item_id, cost_p(ids.item_id, p_to) c from ids)
+  select k.item_id, coalesce(e.q, 0), round(coalesce(e.q, 0) * k.c)::bigint, s.used, s.ideal, coalesce(m.w, 0), round(coalesce(m.w, 0) * k.c)::bigint,
+         s.slip, round(s.slip * k.c)::bigint, coalesce(s.n, 0), coalesce(m.i, 0), coalesce(c.q, 0)
+    from k left join s on s.item_id = k.item_id left join e on e.item_id = k.item_id left join m on m.item_id = k.item_id left join c on c.item_id = k.item_id
+   where can_see_location(p_location)
+   order by abs(coalesce(s.slip, 0) * k.c) desc, 3 desc
+$$;
+
+-- one row per shop
+create or replace function money_board(p_from date, p_to date)
+returns table (location_id uuid, name text, zone text, brand text, site text,
+               cash_in_p bigint, cash_p bigint, card_p bigint, upi_p bigint, online_p bigint, other_p bigint, orders bigint, net_p bigint,
+               counted_cash_p bigint, cash_diff_p bigint, nights_closed int, waiting_cash_p bigint,
+               food_in_p bigint, ideal_p bigint, counted_ideal_p bigint, used_p bigint, wasted_p bigint, slip_p bigint, slip_items int,
+               nights_counted int, has_recipes boolean, count_status text, open_claims_p bigint, last_sale_at timestamptz, petpooja_live boolean)
+language sql stable security invoker set search_path = public as $$
+  with sl as materialized (select * from slippage_days(p_from, p_to)),
+  eu as materialized (select e.location_id, e.item_id, sum(e.qty_base) q from ideal_use(p_from, p_to) e group by 1, 2),
+  k as materialized (select x.item_id, cost_p(x.item_id, p_to) c from (select item_id from sl union select item_id from eu) x),
+  slp as (select s.location_id, sum(round(s.used * k.c)) used, sum(round(s.ideal * k.c)) ideal, sum(round(s.slip * k.c)) slip,
+                 count(distinct s.item_id) filter (where s.slip > 0) n from sl s join k on k.item_id = s.item_id group by 1),
+  eup as (select e.location_id, sum(round(e.q * k.c)) p from eu e join k on k.item_id = e.item_id group by 1),
+  cd as (select c.location_id, sum(total_p) total_p, sum(cash_p) cash_p, sum(card_p) card_p, sum(upi_p) upi_p, sum(online_p) online_p, sum(other_p) other_p, sum(orders) orders,
+                sum(counted_p - opening_p + coalesce(paid_out_p, 0)) counted_p, sum(diff_p) diff_p, count(closing_id)::int nights
+           from cash_day c where c.business_date between p_from and p_to group by 1),
+  ld as (select d.location_id, sum(net_p) net_p, sum(food_cost_p) food_p, sum(wastage_p) wastage_p from location_day d where d.business_date between p_from and p_to group by 1)
+  select l.id, l.name, z.name, b.name, l.site,
+         coalesce(cd.total_p, 0)::bigint, coalesce(cd.cash_p, 0)::bigint, coalesce(cd.card_p, 0)::bigint, coalesce(cd.upi_p, 0)::bigint, coalesce(cd.online_p, 0)::bigint, coalesce(cd.other_p, 0)::bigint,
+         coalesce(cd.orders, 0)::bigint, coalesce(ld.net_p, 0)::bigint, cd.counted_p::bigint, cd.diff_p::bigint, coalesce(cd.nights, 0),
+         coalesce((select waiting_p from cash_with_shop w where w.location_id = l.id), 0),
+         coalesce(ld.food_p, 0)::bigint, coalesce(eup.p, 0)::bigint, coalesce(slp.ideal, 0)::bigint, slp.used::bigint, coalesce(ld.wastage_p, 0)::bigint, slp.slip::bigint, coalesce(slp.n, 0)::int,
+         (select count(distinct c.business_date)::int from stock_counts c where c.location_id = l.id and c.business_date between p_from and p_to and c.kind in ('nightly','weekly_full')),
+         exists (select 1 from menu_items mi join recipes r on r.menu_item_id = mi.id where mi.brand_id = l.brand_id),
+         case when exists (select 1 from stock_counts c where c.location_id = l.id and c.business_date = p_to and c.kind in ('nightly','weekly_full') and not c.late) then 'done'
+              when exists (select 1 from stock_counts c where c.location_id = l.id and c.business_date = p_to and c.kind in ('nightly','weekly_full')) then 'late'
+              when not exists (select 1 from count_lists cl where cl.location_id = l.id) then 'no list' else 'missing' end,
+         coalesce((select sum(value_p) from claims c where c.location_id = l.id and c.status in ('open','sent')), 0)::bigint,
+         (select max(ordered_at) from sales_orders o where o.location_id = l.id),
+         l.petpooja_rest_id is not null or exists (select 1 from sales_orders o where o.location_id = l.id and o.source = 'petpooja_push')
+    from locations l left join zones z on z.id = l.zone_id left join brands b on b.id = l.brand_id
+    left join slp on slp.location_id = l.id left join eup on eup.location_id = l.id left join cd on cd.location_id = l.id left join ld on ld.location_id = l.id
+   where l.type = 'shop' and l.active and can_see_location(l.id)
+   order by slp.slip desc nulls last, coalesce(cd.total_p, 0) desc, l.name
+$$;
+
+-- every document behind one item at one shop: counts, bills, transfers, waste, staff issues and what sales used, day by day
+create or replace function item_trail(p_location uuid, p_item uuid, p_from date, p_to date)
+returns table (on_date date, at_ timestamptz, kind text, qty numeric, ref_kind text, ref_id uuid, ref text, note text)
+language sql stable security invoker set search_path = public as $$
+  select * from (
+    select c.business_date, c.submitted_at, 'count'::text, l.qty, 'count'::text, c.id, c.kind,
+           case when l.first_qty is not null and l.first_qty <> l.qty then 'first counted ' || l.first_qty::float end
+      from stock_counts c join stock_count_lines l on l.count_id = c.id where c.location_id = p_location and l.item_id = p_item
+    union all
+    select m.business_date, m.created_at, m.kind, m.qty_base,
+           case when r.bill_id is not null then 'bill' when m.transfer_line_id is not null then 'transfer' end,
+           coalesce(r.bill_id, tl.transfer_id), coalesce(b.bill_no, t.transfer_no), m.note
+      from stock_moves m left join receipt_lines rl on rl.id = m.receipt_line_id left join receipts r on r.id = rl.receipt_id
+      left join purchase_bills b on b.id = r.bill_id left join transfer_lines tl on tl.id = m.transfer_line_id left join transfers t on t.id = tl.transfer_id
+     where m.location_id = p_location and m.item_id = p_item
+    union all
+    select e.business_date, null, 'ideal', -e.qty_base, null, null, null, null from ideal_use(p_from - 1, p_to, p_location) e where e.item_id = p_item
+  ) x (d, a, k, q, rk, ri, rf, n)
+   where d between p_from - 1 and p_to and can_see_location(p_location) order by d desc, a desc nulls last
+$$;
+
+-- ---------- 4. needs you today ----------
+do $$ begin
+  if not exists (select 1 from pg_proc where proname = 'alerts_bills' and pronamespace = 'public'::regnamespace) then
+    alter function alerts(date) rename to alerts_bills;
+  end if;
+end $$;
+create or replace function alerts(p_date date default null)
+returns table (severity int, kind text, location_id uuid, message text, ref text)
+language sql stable security invoker set search_path = public as $$
+  with d as (select coalesce(p_date, ist_business_date(now()) - 1) d)
+  select * from (
+    select * from alerts_bills(p_date)
+    union all
+    select 1, 'payment_approval', null::uuid, 'Approve ₹' || round(r.amount_p / 100.0) || ' to ' || v.name, r.id::text
+      from payment_requests r join vendors v on v.id = r.vendor_id where r.status = 'waiting'
+    union all
+    select 1, 'po_approval', p.location_id, 'Approve order ' || p.po_no || ' to ' || v.name || ', ₹' || round(p.total_p / 100.0), p.id::text
+      from purchase_orders p join vendors v on v.id = p.vendor_id where p.status = 'waiting'
+    union all
+    select 1, 'delivery_denied', r.location_id, 'Delivery note ' || r.note_no || ' at ' || l.name || ' was sent back and is not signed again', r.id::text
+      from receipts r join locations l on l.id = r.location_id where r.review = 'denied' and r.reviewed_at < now() - interval '1 day'
+    union all
+    select 2, 'delivery_review', null, count(*) || ' delivery note(s) to approve', null from receipts r where r.review = 'waiting' having count(*) > 0
+    union all
+    select 2, 'paper_missing', null, count(*) || ' paper bill(s) not with the accountant yet, oldest ' || to_char(min(coalesce(b.bill_date, b.created_at::date)), 'DD Mon'), null
+      from purchase_bills b where b.paper_at is null and b.deleted_at is null and b.status in ('received','confirmed')
+       and b.created_at < now() - make_interval(days => coalesce(setting_num('paper_days'), 3)::int) having count(*) > 0
+    union all
+    select 2, 'claim_due', c.location_id, coalesce(v.name, 'Godown') || ' promised ' || coalesce(i.name, 'an answer') || ' by ' || to_char(c.due_on, 'DD Mon'), c.id::text
+      from claims c left join vendors v on v.id = c.vendor_id left join items i on i.id = c.item_id
+     where c.status in ('open','sent') and c.due_on < ist_business_date(now())
+    union all
+    select 1, 'cash_missing', l.id, l.name || ': sales but no cash count for ' || to_char((select d from d), 'DD Mon'), null
+      from locations l where l.type = 'shop' and l.active
+       and exists (select 1 from sales_orders o where o.location_id = l.id and o.business_date = (select d from d) and not o.cancelled)
+       and not exists (select 1 from cash_closings c where c.location_id = l.id and c.business_date = (select d from d))
+    union all
+    select 1, 'cash_short', c.location_id, l.name || ': cash ' || case when c.diff_p < 0 then 'short' else 'over' end || ' by ₹' || round(abs(c.diff_p) / 100.0) || ' on ' || to_char(c.business_date, 'DD Mon'), null
+      from cash_day c join locations l on l.id = c.location_id where c.business_date = (select d from d) and abs(c.diff_p) > coalesce(setting_num('cash_tolerance_p'), 10000)
+    union all
+    select 2, 'cash_unbanked', w.location_id, w.name || ': ₹' || round(w.waiting_p / 100.0) || ' cash not taken to the bank since ' || to_char(coalesce(w.last_deposit, w.first_closing), 'DD Mon'), null
+      from cash_with_shop w where w.waiting_p > coalesce(setting_num('cash_tolerance_p'), 10000)
+       and coalesce(w.last_deposit, w.first_closing) <= ist_business_date(now()) - coalesce(setting_num('cash_bank_days'), 3)::int
+    union all
+    select 3, 'store_count', l.id, l.name || ': full count due' || coalesce(', last on ' || to_char(x.d, 'DD Mon'), ', never counted'), null
+      from locations l left join lateral (select max(c.business_date) d from stock_counts c where c.location_id = l.id and c.kind in ('monthly_godown','opening')) x on true
+     where l.active and l.type in ('godown','home_store') and coalesce(x.d, '1900-01-01') < ist_business_date(now()) - coalesce(setting_num('store_count_days'), 31)::int
+    union all
+    select 2, 'indent_waiting', i.to_location_id, p.name || ' is waiting for order ' || i.order_no || ' since ' || to_char(i.created_at at time zone 'Asia/Kolkata', 'DD Mon'), i.id::text
+      from indents i join parties p on p.id = i.party_id where i.status = 'open' and (i.needed_on < ist_business_date(now()) or i.created_at < now() - interval '2 days')
+  ) z (severity, kind, location_id, message, ref) order by 1, 2
+$$;
+
+-- ---------- access ----------
+alter table cash_closings enable row level security;
+alter table cash_deposits enable row level security;
+drop policy if exists loc_read on cash_closings;
+create policy loc_read on cash_closings for select to authenticated using (public.can_see_location(location_id));
+drop policy if exists loc_read on cash_deposits;
+create policy loc_read on cash_deposits for select to authenticated using (public.can_see_location(location_id));
+revoke all on cash_closings, cash_deposits, cash_day, cash_with_shop from anon, public;
+grant select on cash_closings, cash_deposits, cash_day, cash_with_shop to authenticated;
+
+revoke all on function submit_cash(uuid, date, bigint, jsonb, bigint, bigint, text, bigint, bigint, text[], text), record_deposit(uuid, bigint, date, text, text, text[], text),
+  check_deposit(uuid, boolean, text), pay_bucket(text, text), ideal_use(date, date, uuid), slippage_days(date, date, uuid), item_use(uuid, date, date), money_board(date, date),
+  item_trail(uuid, uuid, date, date), alerts(date), alerts_bills(date) from public, anon;
+grant execute on function submit_cash(uuid, date, bigint, jsonb, bigint, bigint, text, bigint, bigint, text[], text), record_deposit(uuid, bigint, date, text, text, text[], text),
+  check_deposit(uuid, boolean, text), pay_bucket(text, text), ideal_use(date, date, uuid), slippage_days(date, date, uuid), item_use(uuid, date, date), money_board(date, date),
+  item_trail(uuid, uuid, date, date), alerts(date), alerts_bills(date) to authenticated;
+do $$ declare f text; begin
+  foreach f in array array['ideal_use(date,date,uuid)','slippage_days(date,date,uuid)','item_use(uuid,date,date)','money_board(date,date)','item_trail(uuid,uuid,date,date)','alerts(date)','alerts_bills(date)','vendor_items(uuid)','item_prices(uuid)'] loop
+    execute 'alter function ' || f || ' set jit = off';
+  end loop;
+end $$;
+
+-- open screens refresh by themselves
+do $$ declare t text; begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach t in array array['receipts','payment_requests','payments','purchase_orders','indents','cash_closings','cash_deposits'] loop
+      if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+        execute format('alter publication supabase_realtime add table public.%I', t);
+      end if;
+    end loop;
+  end if;
+end $$;
+
+-- ######## migrations/0016_fast_access.sql ########
+-- Tharunam Ops 0016: the same access rules, read once per query instead of once per row. Run after 0015.
+-- can_see_location(x) is "sees_all() or x is one of my places". Wrapped in (select …), Postgres works out who is asking
+-- once and then only compares ids. Nobody sees more or less than before.
+
+create or replace function my_places() returns uuid[] language sql stable security definer set search_path = public as $$
+  select coalesce((select location_ids from profiles where id = auth.uid() and active), '{}')
+$$;
+revoke all on function my_places() from public, anon;
+grant execute on function my_places() to authenticated;
+
+do $$
+declare
+  r record; t text;
+  see text := '((select public.sees_all()) or %s = any ((select public.my_places())::uuid[]))';
+begin
+  -- rows that carry their own place
+  foreach t in array array['sales_orders','sales_day_totals','stock_moves','stock_counts','receipts','wastage','delivery_events','purchase_orders','cash_closings','cash_deposits'] loop
+    execute format('alter policy loc_read on public.%I using (' || format(see, 'location_id') || ')', t);
+  end loop;
+  execute 'alter policy loc_read on public.purchase_bills using (' || format(see, 'location_id') || ')';
+  execute 'alter policy loc_read on public.claims using (' || format(see, 'location_id') || ' or owner_id = (select auth.uid()))';
+  execute 'alter policy loc_read on public.transfers using (' || format(see, 'from_location_id') || ' or ' || format(see, '(select p.location_id from public.parties p where p.id = party_id)') || ')';
+  execute 'alter policy loc_read on public.indents using (' || format(see, 'to_location_id') || ' or ' || format(see, '(select p.location_id from public.parties p where p.id = party_id)') || ')';
+  -- rules on role alone
+  for r in select tablename, policyname, qual from pg_policies where schemaname = 'public' and cmd = 'SELECT' and policyname in ('staff_read','money_read') loop
+    execute format('alter policy %I on public.%I using (%s)', r.policyname, r.tablename,
+      case r.policyname when 'staff_read' then '(select public.is_staff())' else '(select public.my_role()) in (''owner'',''finance'',''admin'')' end);
+  end loop;
+end $$;
+
+-- lines follow their document: whoever can read the document can read its lines
+alter policy loc_read on sales_lines using (exists (select 1 from public.sales_orders o where o.id = order_id));
+alter policy loc_read on stock_count_lines using (exists (select 1 from public.stock_counts c where c.id = count_id));
+alter policy loc_read on receipt_lines using (exists (select 1 from public.receipts r where r.id = receipt_id));
+alter policy loc_read on transfer_lines using (exists (select 1 from public.transfers t where t.id = transfer_id));
+alter policy loc_read on purchase_bill_lines using (exists (select 1 from public.purchase_bills b where b.id = bill_id));
+alter policy loc_read on purchase_order_lines using (exists (select 1 from public.purchase_orders p where p.id = po_id));
+alter policy loc_read on bill_issues using (exists (select 1 from public.purchase_bills b where b.id = bill_id));
+alter policy loc_read on bill_notes using (exists (select 1 from public.purchase_bills b where b.id = bill_id));
+alter policy loc_read on claim_notes using (exists (select 1 from public.claims c where c.id = claim_id));
+
+create index if not exists stock_count_lines_count on stock_count_lines (count_id);
+create index if not exists sales_lines_order on sales_lines (order_id);
+
 commit;

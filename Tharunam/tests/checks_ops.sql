@@ -1,0 +1,217 @@
+-- Goods in, payments, orders, cash and the main dashboard (migrations 0012-0015).
+create table t.o as select
+  '00000000-0000-0000-0000-0000000000a1'::uuid own, '00000000-0000-0000-0000-0000000000a2'::uuid shop, '00000000-0000-0000-0000-0000000000a3'::uuid gdn,
+  '00000000-0000-0000-0000-0000000000a4'::uuid naw, '00000000-0000-0000-0000-0000000000a5'::uuid acc;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a5', 'acc@t.local');
+insert into profiles (id, full_name, login, role, location_ids) values ('00000000-0000-0000-0000-0000000000a5', 'Accounts', 'acc', 'finance', '{}');
+insert into vendors (name, cycle) values ('TEST Vendor', 'weekly');
+create table t.w as select (select id from vendors where name = 'TEST Vendor') v;
+grant select on t.o, t.w to authenticated;
+create function t.fails(name text, sql text, why text) returns void language plpgsql as $$
+begin
+  begin execute sql; exception when others then
+    if sqlerrm ilike why then raise notice 'pass: %', name; return; end if;
+    raise exception 'FAIL: % (said: %)', name, sqlerrm;
+  end;
+  raise exception 'FAIL: % (was allowed)', name;
+end $$;
+-- a bill photographed at a place, lines [milk qty rate, sugar qty rate] in ₹
+create function t.mk(loc uuid, mq numeric, mr numeric, sq numeric, sr numeric, po uuid default null) returns uuid language plpgsql as $$
+declare b uuid;
+begin
+  b := create_delivery(loc, (select v from t.w), null, array['x/bill.jpg'], po);
+  perform save_bill(b, jsonb_build_object('bill_no', 'T' || floor(random() * 1e9), 'bill_date', ist_business_date(now())::text, 'printed_total_p', ((mq * mr + sq * sr) * 100)::bigint),
+    jsonb_build_array(jsonb_build_object('item_id', (select milk from t.ids), 'item_text', 'Milk', 'unit', 'l', 'qty', mq, 'rate_p', (mr * 100)::bigint, 'amount_p', (mq * mr * 100)::bigint),
+                      jsonb_build_object('item_id', (select sugar from t.ids), 'item_text', 'Sugar', 'unit', 'kg', 'qty', sq, 'rate_p', (sr * 100)::bigint, 'amount_p', (sq * sr * 100)::bigint)));
+  return b;
+end $$;
+-- received lines: milk as given, sugar as given
+create function t.ln(b uuid, mc text, mq numeric, sc text, sq numeric) returns jsonb language sql as $$
+  select jsonb_agg(jsonb_build_object('bill_line_id', id, 'condition', case line_no when 1 then mc else sc end, 'qty_received', case line_no when 1 then mq else sq end)) from purchase_bill_lines where bill_id = b
+$$;
+create function t.stock(loc uuid, it uuid) returns numeric language sql as $$ select coalesce(sum(qty_base), 0) from stock_moves where location_id = loc and item_id = it $$;
+
+-- ---------------------------------------------------------------- delivery notes
+select t.act((select shop from t.o)); set role authenticated;
+create table t.b1 as select t.mk(mchk, 10, 60, 5, 50) id from t.ids;
+select t.fails('note: no signature, no note', format('select receive_delivery(%L, t.ln(%L, ''ok'', 10, ''ok'', 5), array[''lot.jpg''], ''Ravi'', '''')', id, id), '%signature%') from t.b1;
+select t.fails('note: goods came, so a photo of the lot is needed', format('select receive_delivery(%L, t.ln(%L, ''ok'', 10, ''ok'', 5), ''{}'', ''Ravi'', ''sig.png'')', id, id), '%photo%') from t.b1;
+create table t.r1 as select receive_delivery(id, t.ln(id, 'ok', 10, 'short', 3), array['lot.jpg'], 'Ravi', 'sig.png') x from t.b1;
+select t.ok('note: signed at the shop it waits for the office', (select x ->> 'review' from t.r1) = 'waiting' and (select (x ->> 'claims')::int from t.r1) = 1);
+select t.ok('note: lists who signed, from whom, and the short line', (select signed_name = 'Ravi' and from_name = 'TEST Vendor' and problems_n = 1 and open_claims_n = 1 and photos_n = 1
+  from delivery_notes where id = (select (x ->> 'receipt_id')::uuid from t.r1)));
+select t.fails('note: the shop cannot approve its own', format('select review_delivery(%L, ''approved'')', (select x ->> 'receipt_id' from t.r1)), 'Not allowed%');
+reset role;
+select t.act((select naw from t.o)); set role authenticated;
+select t.ok('nawaaz: has admin rights', my_role() = 'admin' and is_office());
+select t.ok('nawaaz: is told a delivery note is waiting', exists (select 1 from alerts() where kind = 'delivery_review'));
+select t.fails('note: sending it back needs a reason', format('select review_delivery(%L, ''denied'')', (select x ->> 'receipt_id' from t.r1)), 'Say what%');
+select review_delivery((select (x ->> 'receipt_id')::uuid from t.r1), 'denied', 'milk was 9, count again');
+reset role;
+select t.act((select shop from t.o)); set role authenticated;
+create table t.r2 as select correct_delivery((select (x ->> 'receipt_id')::uuid from t.r1), t.ln(id, 'short', 9, 'short', 4), '{}', 'Ravi', 'sig2.png') x from t.b1;
+select t.ok('note: signed again under the same number, waiting again', (select y.x ->> 'note_no' = z.x ->> 'note_no' and y.x ->> 'review' = 'waiting' from t.r2 y, t.r1 z)
+  and (select version from receipts where id = (select (x ->> 'receipt_id')::uuid from t.r2)) = 2);
+select t.ok('note: stock and claims are from the second signing only', t.stock(mchk, milk) = 9 and t.stock(mchk, sugar) = 4) from t.ids;
+select t.ok('note: one claim per short line, 1 l and 1 kg', (select count(*) = 2 and sum(qty_short) = 2 from claims where location_id = (select mchk from t.ids)));
+select t.ok('note: the first signing is kept', (select snapshot -> 'lines' is not null from delivery_events where snapshot is not null limit 1));
+
+-- ---------------------------------------------------------------- following up what did not come
+create table t.c as select id, item_id from claims;
+select claim_note((select c.id from t.c, t.ids where item_id = sugar), 'Called, coming tomorrow', ist_business_date(now()) + 1);
+select t.fails('claim: more than was missing cannot come later', format('select claim_arrived(%L, 5)', (select c.id from t.c c, t.ids where item_id = sugar)), 'Only%');
+select claim_arrived((select c.id from t.c c, t.ids where item_id = sugar), 0.4);
+select t.ok('claim: part came later, the rest stays open', (select status = 'open' and qty_short = 0.6 and value_p = 3000 from claims where id = (select c.id from t.c c, t.ids where item_id = sugar))
+  and t.stock((select mchk from t.ids), (select sugar from t.ids)) = 4.4);
+select claim_arrived((select c.id from t.c c, t.ids where item_id = sugar), 0.6);
+select t.ok('claim: the rest came, closed without a credit', (select status from claims where id = (select c.id from t.c c, t.ids where item_id = sugar)) = 'received'
+  and t.stock((select mchk from t.ids), (select sugar from t.ids)) = 5);
+select t.fails('note: cannot be redone once a missing item was settled', format('select correct_delivery(%L, t.ln(%L, ''ok'', 10, ''ok'', 5), ''{}'', ''R'', ''s'')', (select x ->> 'receipt_id' from t.r2), (select id from t.b1)), '%already taken up%');
+create table t.ret as select return_goods((select rl.id from receipt_lines rl join purchase_bill_lines l on l.id = rl.bill_line_id where l.bill_id = (select id from t.b1) and l.line_no = 1), 2, 'damaged', array['bad.jpg'], 'sour') id;
+select t.ok('return: found bad later: off the stock, claimed from the vendor', t.stock((select mchk from t.ids), (select milk from t.ids)) = 7
+  and (select against = 'vendor' and qty_short = 2 and value_p = 12000 from claims where id = (select id from t.ret)));
+select claim_returned((select id from t.ret), '{}', 'driver took it');
+select t.ok('return: marked as sent back, still open until credited', (select returned_at is not null and status = 'open' from claims where id = (select id from t.ret)));
+select t.ok('return: comes off food bought', (select food_cost_p from location_day where location_id = (select mchk from t.ids)) = 7 * 6000 + 5 * 5000);
+reset role;
+
+-- ---------------------------------------------------------------- paper bills and payments
+select t.act((select shop from t.o)); set role authenticated;
+select t.ok('money: a shop sees no payments or requests', (select count(*) from payment_requests) = 0 and (select count(*) from payments) = 0);
+select t.fails('paper: the shop cannot tick the paper bill', format('select set_paper(array[%L::uuid], true)', (select id from t.b1)), 'Not allowed%');
+reset role;
+select t.act((select acc from t.o)); set role authenticated;
+select t.ok('paper: a new bill is missing its paper', (select paper_at is null and due_p > 0 from bill_recon where bill_id = (select id from t.b1)) and bill_holds((select id from t.b1)) = array['NO_PAPER']);
+create table t.p1 as select pay_vendor((select v from t.w), 85000, ist_business_date(now()), 'upi', 'U1', array[(select id from t.b1)], '{}') x;
+select t.ok('pay: without the paper bill it waits for approval, nothing is paid', (select x ->> 'status' = 'waiting' and x -> 'reasons' ? 'NO_PAPER' from t.p1) and (select count(*) from payments) = 0);
+select t.fails('pay: the accountant cannot override', format('select decide_payment(%L, true, ''x'')', (select x ->> 'request_id' from t.p1)), 'Not allowed%');
+select t.ok('pay: an override reason from the accountant is not enough', (pay_vendor((select v from t.w), 85000, ist_business_date(now()), 'upi', 'U1', array[(select id from t.b1)], '{}', null, 'please') ->> 'status') = 'waiting');
+select t.ok('pay: money on account does not get around a held bill', (pay_vendor((select v from t.w), 85000, ist_business_date(now()), 'upi', 'U1', '{}', '{}') -> 'reasons') ? 'ON_ACCOUNT');
+select t.fails('pay: an unapproved request cannot be paid', format('select pay_request(%L, ist_business_date(now()), ''upi'')', (select x ->> 'request_id' from t.p1)), 'Still waiting%');
+reset role;
+select t.act((select naw from t.o)); set role authenticated;
+select t.fails('approve: a missing paper bill needs a reason', format('select decide_payment(%L, true)', (select x ->> 'request_id' from t.p1)), 'Give a reason');
+select decide_payment((select (x ->> 'request_id')::uuid from t.p1), true, 'vendor will send a copy');
+reset role;
+select t.act((select acc from t.o)); set role authenticated;
+select pay_request((select (x ->> 'request_id')::uuid from t.p1), ist_business_date(now()), 'bank', 'UTR9');
+select t.ok('pay: approved, paid, and who authorised it is on the payment', (select authorised_by = (select naw from t.o) and authorised_note = 'vendor will send a copy' and amount_p = 85000 from payments)
+  and (select paid from bill_recon where bill_id = (select id from t.b1)));
+create table t.b2 as select t.mk(gd, 10, 60, 0.001, 0) id from t.ids; 
+reset role;
+select t.act((select naw from t.o)); set role authenticated;
+create table t.r3 as select receive_delivery(id, t.ln(id, 'ok', 10, 'ok', 0.001), array['lot.jpg'], 'Nawaz', 's') x from t.b2;
+select t.ok('note: signed by the office it is approved at once', (select x ->> 'review' from t.r3) = 'approved');
+reset role;
+select t.act((select acc from t.o)); set role authenticated;
+select t.ok('paper: ticked once', set_paper(array[(select id from t.b2)], true, 'File 3') = 1 and set_paper(array[(select id from t.b2)], true) = 0);
+select t.ok('pay: with the paper in hand it is paid at once, in part', (pay_vendor((select v from t.w), 20000, ist_business_date(now()), 'cash', null, array[(select id from t.b2)], '{}') ->> 'status') = 'paid');
+select t.ok('pay: a part payment leaves the rest due', (select due_p = 40000 and paid_p = 20000 and not paid from bill_due where bill_id = (select id from t.b2)) and not (select paid from bill_recon where bill_id = (select id from t.b2)));
+reset role;
+update settings set value = '50000' where key = 'payment_approval_over_p';
+select t.act((select acc from t.o)); set role authenticated;
+create table t.p2 as select pay_vendor((select v from t.w), 40000, ist_business_date(now()), 'upi', 'U2', array[(select id from t.b2)], '{}') x;
+select t.ok('limit: two payments on one day count together', (select x -> 'reasons' = '["OVER_LIMIT"]' from t.p2));
+reset role;
+select t.act((select naw from t.o)); set role authenticated;
+select t.fails('limit: only an owner approves above it', format('select decide_payment(%L, true, ''x'')', (select x ->> 'request_id' from t.p2)), '%only an owner%');
+reset role;
+select t.act((select own from t.o)); set role authenticated;
+select t.ok('limit: the owner is told', exists (select 1 from alerts() where kind = 'payment_approval'));
+select decide_payment((select (x ->> 'request_id')::uuid from t.p2), true);
+select pay_request((select (x ->> 'request_id')::uuid from t.p2), ist_business_date(now()), 'upi', 'U2');
+select t.ok('pay: the bill is now paid in full', (select paid from bill_due where bill_id = (select id from t.b2)));
+select remove_payment((select id from payments where reference = 'U2'), 'typed twice');
+select t.ok('pay: a payment removed leaves the bill due again', (select due_p from bill_due where bill_id = (select id from t.b2)) = 40000);
+reset role;
+update settings set value = '5000000' where key = 'payment_approval_over_p';
+
+-- ---------------------------------------------------------------- orders
+select t.act((select shop from t.o)); set role authenticated;
+create table t.i1 as select create_indent(p_mchk, gd, jsonb_build_array(jsonb_build_object('item_id', milk, 'qty', 6), jsonb_build_object('item_id', sugar, 'qty', 2))) id from t.ids;
+select t.fails('order: a shop cannot order for another shop', format('select create_indent((select id from parties where name = ''MCH Avenue''), %L, ''[]'')', (select gd from t.ids)), 'You are not%');
+reset role;
+select set_transfer_price(milk, null, 7000, d0, 'test') from t.ids, lateral (select t.act((select own from t.o))) x;
+select t.act((select gdn from t.o)); set role authenticated;
+create table t.t1 as select send_indent((select id from t.i1), jsonb_build_array(jsonb_build_object('item_id', milk, 'qty', 5))) id from t.ids;
+select t.ok('order: the godown sends it as a transfer at the fixed price', (select status = 'sent' and transfer_id = (select id from t.t1) from indents where id = (select id from t.i1))
+  and (select price_p = 7000 and qty = 5 from transfer_lines where transfer_id = (select id from t.t1)));
+select t.fails('order: is sent once', format('select send_indent(%L, ''[]'')', (select id from t.i1)), '%already sent%');
+reset role;
+select t.act((select shop from t.o)); set role authenticated;
+select t.ok('transfer: arrives with a signed note too', (receive_transfer((select id from t.t1), (select jsonb_agg(jsonb_build_object('transfer_line_id', id, 'qty_received', 4)) from transfer_lines where transfer_id = (select id from t.t1)),
+  array['lot.jpg'], 'Ravi', 's') ->> 'review') = 'waiting');
+select t.ok('transfer: stock came up by 4 and 1 is claimed', t.stock((select mchk from t.ids), (select milk from t.ids)) = 11 and (select count(*) from claims where against = 'godown' and qty_short = 1) = 1);
+select claim_arrived((select id from claims where against = 'godown'), 1);
+select t.ok('transfer: the missing litre came, the transfer closes', (select status from transfers where id = (select id from t.t1)) = 'closed');
+reset role;
+select t.act((select own from t.o)); set role authenticated;
+select set_purchase_price((select v from t.w), milk, 'l', 6000, d0, 'agreed') from t.ids;
+reset role;
+select t.act((select gdn from t.o)); set role authenticated;
+select t.fails('po: godown staff cannot type over the price list', format('select create_po(%L, %L, %L)', (select v from t.w), gd, jsonb_build_array(jsonb_build_object('item_id', milk, 'unit', 'l', 'qty', 10, 'price_p', 5000))), 'Only an owner%') from t.ids;
+create table t.po as select create_po((select v from t.w), gd, jsonb_build_array(jsonb_build_object('item_id', milk, 'unit', '3l pkt', 'qty', 10), jsonb_build_object('item_id', sugar, 'unit', 'kg', 'qty', 5))) x from t.ids;
+select t.ok('po: prices come from the list, for the pack ordered; else the last bill', (select x ->> 'status' = 'approved' and (x ->> 'total_p')::int = 10 * 18000 + 5 * 5000 from t.po));
+create table t.po2 as select create_po((select v from t.w), gd, jsonb_build_array(jsonb_build_object('item_id', milk, 'unit', 'l', 'qty', 1000))) x from t.ids;
+select t.ok('po: above the limit it waits for the owner', (select x ->> 'status' from t.po2) = 'waiting');
+create table t.b3 as select t.mk(gd, 30, 63, 6, 50, (select (x ->> 'po_id')::uuid from t.po)) id from t.ids;
+select t.ok('po: a dearer price and more than ordered are flagged on the bill', (select flags @> array['OVER_ORDER'] and flags && array['ORDER_PRICE','PRICE_UP','ABOVE_PRICE_LIST','RATE_DRIFT'] from purchase_bills where id = (select id from t.b3)));
+select t.ok('po: the flag is a check to settle with the vendor', exists (select 1 from bill_issues where bill_id = (select id from t.b3) and code = 'OVER_ORDER' and side = 'vendor'));
+select receive_delivery((select id from t.b3), t.ln((select id from t.b3), 'short', 12, 'ok', 6), array['l'], 'G', 's');
+select t.ok('po: part received', (select status from purchase_orders where id = (select (x ->> 'po_id')::uuid from t.po)) = 'part');
+select claim_arrived((select id from claims where bill_line_id in (select id from purchase_bill_lines where bill_id = (select id from t.b3))), 18);
+select t.ok('po: received once the rest came', (select status from purchase_orders where id = (select (x ->> 'po_id')::uuid from t.po)) = 'received');
+reset role;
+select t.act((select naw from t.o)); set role authenticated;
+select t.fails('po: only an owner approves above the limit', format('select decide_po(%L, true)', (select x ->> 'po_id' from t.po2)), '%only an owner%');
+select t.ok('price ledger: every price is kept, old and new, with the change', (select count(*) filter (where kind = 'bill') >= 3 and count(*) filter (where kind = 'list') = 1 and count(*) filter (where kind = 'transfer') = 1
+  and bool_or(kind = 'bill' and rate_p = 6300 and change_pct = 5.0) from item_prices((select milk from t.ids))));
+reset role;
+
+-- ---------------------------------------------------------------- cash
+select t.ok('pay types: Petpooja words land in the right place', pay_bucket('Cash', null) = 'cash' and pay_bucket('Google Pay', 'POS') = 'upi' and pay_bucket('Card', null) = 'card'
+  and pay_bucket('Online', 'Zomato') = 'online' and pay_bucket('Cash', 'Swiggy') = 'online' and pay_bucket('Part Payment', null) = 'other' and pay_bucket(null, null) = 'other');
+insert into sales_orders (location_id, source, external_id, business_date, gross_p, tax_p, total_p, payment_type, order_from)
+  select mchk, 'manual', 'c' || n, d0, a, 0, a, pt, null from t.ids, (values (1, 100000, 'Cash'), (2, 50000, 'UPI'), (3, 30000, 'Card')) v(n, a, pt);
+select t.act((select shop from t.o)); set role authenticated;
+select submit_cash(mchk, d0 - 1, 60000, '{}', 50000) from t.ids;
+select t.fails('cash: money paid out needs a reason', format('select submit_cash(%L, %L, 100000, ''{}'', 0, 5000)', mchk, d0), 'What was%') from t.ids;
+select submit_cash(mchk, d0, 135000, '{"500": 2}', 50000, 5000, 'gas') from t.ids;
+select t.ok('cash: counted against Petpooja, float and cash paid out', (select opening_p = 50000 and diff_p = -10000 and to_bank_p = 85000 and total_p = 180000 and cash_p = 100000 and upi_p = 50000
+  from cash_day where location_id = (select mchk from t.ids) and business_date = (select d0 from t.ids)));
+select t.fails('cash: a bank deposit needs the slip', format('select record_deposit(%L, 95000, null)', (select mchk from t.ids)), '%slip%');
+select record_deposit(mchk, 90000, d1, 'bank', 'SL1', array['slip.jpg']) from t.ids;
+select t.ok('cash: what is still with the shop', (select waiting_p = 5000 and unchecked_n = 1 from cash_with_shop));
+select t.fails('cash: a shop cannot confirm its own deposit', format('select check_deposit(%L, true)', (select id from cash_deposits)), 'Not allowed%');
+reset role;
+
+-- ---------------------------------------------------------------- dashboard: the same numbers all the way down
+insert into recipes (menu_item_id, valid_from) select fc, d0 - 30 from t.ids;
+insert into recipe_lines (recipe_id, item_id, qty_base) select r.id, milk, 0.1 from recipes r, t.ids where r.menu_item_id = fc;
+insert into sales_lines (order_id, menu_item_id, name, qty, price_p, total_p) select o.id, fc, 'Filter Coffee', 20, 2000, 40000 from sales_orders o, t.ids where o.external_id = 'c1';
+insert into stock_moves (location_id, item_id, business_date, qty_base, cost_p, kind) select mchk, milk, d0, 10, 60000, 'opening' from t.ids;
+insert into stock_moves (location_id, item_id, business_date, qty_base, cost_p, kind) select mchk, milk, d0, -1, -6000, 'wastage' from t.ids;
+insert into stock_counts (location_id, kind, business_date, submitted_at) select mchk, 'nightly', d, d + time '23:00' from t.ids, (values ((select d0 - 1 from t.ids)), ((select d0 from t.ids))) v(d);
+insert into stock_count_lines (count_id, item_id, qty) select c.id, milk, case when c.business_date = d0 then 11 else 5 end from stock_counts c, t.ids where c.location_id = mchk;
+select t.act((select own from t.o)); set role authenticated;
+-- 5 + 10 in − 11 left = 4 used; sales say 2; 1 wasted; 1 unexplained
+select t.ok('slippage: used 4, sales say 2, wasted 1, slipped 1', (select used = 4 and ideal = 2 and wasted = 1 and slip = 1 from slippage_days((select d0 from t.ids), (select d0 from t.ids))));
+select t.ok('slippage: agrees with the nightly report', (select s.unexplained_qty = x.slip and s.actual_use = x.used from slippage s, slippage_days(s.to_date, s.to_date) x where s.item_id = x.item_id and s.location_id = x.location_id));
+create table t.mb as select m.* from t.ids, money_board(d0, d0) m where m.location_id = mchk;
+select t.ok('dashboard: cash in by how it was paid', (select cash_in_p = 180000 and cash_p = 100000 and upi_p = 50000 and card_p = 30000 and cash_diff_p = -10000 and nights_closed = 1 from t.mb));
+select t.ok('dashboard: ideal, used and slippage are the items added up', (select m.ideal_p = i.ideal and m.slip_p = i.slip and m.slip_p > 0 and m.used_p = 4 * m.slip_p and m.nights_counted = 1
+  from t.mb m, (select sum(ideal_p) ideal, sum(slip_p) slip from t.ids, item_use(mchk, d0, d0)) i));
+select t.ok('dashboard: down to the documents: counts, stock in, waste and sales', (select array_agg(distinct kind) @> array['count','ideal','opening','wastage'] from t.ids, item_trail(mchk, milk, d0, d0)));
+select t.ok('alerts: cash short is listed, a store never counted is listed', exists (select 1 from alerts() where kind = 'cash_short') = false and exists (select 1 from alerts() where kind = 'store_count'));
+reset role;
+update settings set value = '5000' where key = 'cash_tolerance_p';
+select t.act((select own from t.o)); set role authenticated;
+select t.ok('alerts: beyond the tolerance, cash short is listed', exists (select 1 from alerts() where kind = 'cash_short'));
+reset role;
+select t.act((select shop from t.o)); set role authenticated;
+select t.ok('access: a shop sees only its own row and its own cash', (select count(*) from t.ids, money_board(d0, d0)) = 1 and (select count(distinct location_id) from cash_day) = 1);
+reset role;
+grant usage on schema t to anon; grant select on t.ids to anon;
+set role anon;
+select t.fails('access: signed out, nothing', 'select * from cash_closings', 'permission denied%');
+reset role;
