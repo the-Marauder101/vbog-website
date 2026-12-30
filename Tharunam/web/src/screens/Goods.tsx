@@ -26,7 +26,7 @@ function NoteCard({ n }: { n: Row }) {
   const m = useMasters();
   return (
     <a href={`#/note/${n.id}`} className="card link">
-      <span className="bill-card-top"><strong>{n.from_name ?? t("Unknown vendor")}</strong><span className="amt">{n.total_p != null ? rs0(n.total_p) : ""}</span></span>
+      <span className="bill-card-top"><strong>{n.from_name ?? t("Unknown vendor", "विक्रेता पता नहीं", "தெரியாத விற்பனையாளர்")}</strong><span className="amt">{n.total_p != null ? rs0(n.total_p) : ""}</span></span>
       <span className="muted small">{t("Note", "नोट", "குறிப்பு")} {n.note_no} · {m.byId.get(n.location_id)?.name} · {when(n.received_at)}{n.signed_name ? ` · ${n.signed_name}` : ""}</span>
       <span className="flagchips">
         <Chip tone={REVIEW[n.review]?.tone}>{t(...(REVIEW[n.review]?.label ?? [n.review]))}</Chip>
@@ -90,11 +90,11 @@ function Office({ tab }: { tab: string }) {
   useLive(["receipts"], reload);
   const check = (data ?? []).filter((n) => n.review === "waiting"), rest = (data ?? []).filter((n) => n.review !== "waiting");
   return (
-    <Page title={t("Goods in")} back="" right={isBoss(me.role) ? <a className="btn small" href="#/receive"><Icon name="photo_camera" size={20} /> {t("New")}</a> : undefined}>
-      <Tabs value={tab} onChange={(x) => go(`goods/${x}`)} tabs={[{ id: "check", label: t("To check"), badge: check.length || undefined }, { id: "missing", label: t("Missing & returns") }, { id: "all", label: t("All notes") }]} />
+    <Page title={t("Goods in", "माल आया", "சரக்கு வரவு")} back="" right={isBoss(me.role) ? <a className="btn small" href="#/receive"><Icon name="photo_camera" size={20} /> {t("New", "नया", "புதியது")}</a> : undefined}>
+      <Tabs value={tab} onChange={(x) => go(`goods/${x}`)} tabs={[{ id: "check", label: t("To check", "जाँचना है", "சரிபார்க்க வேண்டும்"), badge: check.length || undefined }, { id: "missing", label: t("Missing & returns") }, { id: "all", label: t("All notes") }]} />
       <Err error={error} />
       {tab === "check" && (!data ? <Loading /> : <>
-        {check.length ? <NoteCards rows={check} /> : <Empty>{t("Every signed delivery note is checked.")}</Empty>}
+        {check.length ? <NoteCards rows={check} /> : <Empty>{t("Every signed delivery note is checked.", "हर साइन किया डिलीवरी नोट जाँचा गया है।", "கையெழுத்திட்ட எல்லா டெலிவரி குறிப்பும் சரிபார்க்கப்பட்டது.")}</Empty>}
         {rest.length > 0 && <Section title={t("Flagged, or sent back to the shop")}><NoteCards rows={rest} /></Section>}
       </>)}
       {tab === "missing" && <><ClaimList stats /><p><a href="#/claims">{t("Closed claims and CSV")}</a></p></>}
@@ -121,7 +121,7 @@ function AllNotes() {
       <div className="filters">
         <TextIn type="search" value={find} onValue={setFind} placeholder={t("Vendor, bill or note no.")} aria-label={t("Find")} />
         <Select value={place} onChange={setPlace} placeholder={t("Every place")} label={t("Place")} options={places.map((p) => ({ value: p.id, label: p.name }))} />
-        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t("From")} />
+        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t("From", "किससे", "யாரிடமிருந்து")} />
       </div>
       <Err error={error} />
       {!data ? <Loading /> : rows.length ? <NoteCards rows={rows} /> : <Empty>{t("No delivery notes for this.")}</Empty>}
@@ -158,7 +158,7 @@ export function Note({ id }: { id: string }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  if (error) return <Page title={t("Delivery note")} back="goods"><Err error={error} /></Page>;
+  if (error) return <Page title={t("Delivery note", "डिलीवरी नोट", "டெலிவரி குறிப்பு")} back="goods"><Err error={error} /></Page>;
   if (!data) return <Loading />;
   const { n, r, bill, lines } = data;
   const run = async (f: () => Promise<unknown>, msg: string) => {
@@ -175,7 +175,7 @@ export function Note({ id }: { id: string }) {
       {n.review === "denied" && !isBoss(me.role) && <Btn kind="primary" className="block" onClick={() => go(redo)}>{t("Check again and sign", "फिर जाँचें और हस्ताक्षर करें", "மீண்டும் சரிபார்த்து கையொப்பமிடு")}</Btn>}
       <KV rows={[
         [t("From", "किससे", "யாரிடமிருந்து"), n.from_name ?? "—"], [t("At", "कहाँ", "எங்கே"), m.byId.get(n.location_id)?.name],
-        [n.bill_id ? t("Bill", "बिल", "பில்") : t("Transfer", "ट्रांसफर", "பரிமாற்றம்"), n.bill_id ? <a href={`#/bill/${n.bill_id}`}>{n.ref_no ?? t("Open")}{n.total_p != null ? ` · ${rs(n.total_p)}` : ""}</a> : `#${n.ref_no}`],
+        [n.bill_id ? t("Bill", "बिल", "பில்") : t("Transfer", "ट्रांसफर", "பரிமாற்றம்"), n.bill_id ? <a href={`#/bill/${n.bill_id}`}>{n.ref_no ?? t("Open", "खुला", "திறந்துள்ளது")}{n.total_p != null ? ` · ${rs(n.total_p)}` : ""}</a> : `#${n.ref_no}`],
         [t("Received", "मिला", "பெறப்பட்டது"), when(n.received_at)],
       ]} />
       <Section title={t("What came", "क्या आया", "வந்தவை")}>
@@ -197,10 +197,10 @@ export function Note({ id }: { id: string }) {
         </ul>
         {n.open_claims_n > 0 && <p><Chip tone="bad">{n.open_claims_n} {t("still missing or to credit", "अभी बाकी", "இன்னும் பாக்கி")} · {rs(n.open_claims_p)}</Chip> <a href={seesAll(me.role) ? "#/goods/missing" : "#/goods"}>{t("Follow up", "पीछा करें", "தொடர்")}</a></p>}
       </Section>
-      {bill && <Section title={t("The bill", "बिल", "பில்")}>{bill.photos?.length ? <Photos paths={bill.photos} /> : <p className="muted">{t("No photo of the bill.")}</p>}</Section>}
-      <Section title={t("The goods", "माल", "பொருட்கள்")}>{r.photos?.length ? <Photos paths={r.photos} /> : <p className="muted">{t("No photos: nothing came, or it was received before delivery notes.")}</p>}</Section>
+      {bill && <Section title={t("The bill", "बिल", "பில்")}>{bill.photos?.length ? <Photos paths={bill.photos} /> : <p className="muted">{t("No photo of the bill.", "बिल की फ़ोटो नहीं है।", "பில் படம் இல்லை.")}</p>}</Section>}
+      <Section title={t("The goods", "माल", "பொருட்கள்")}>{r.photos?.length ? <Photos paths={r.photos} /> : <p className="muted">{t("No photos: nothing came, or it was received before delivery notes.", "फ़ोटो नहीं: कुछ नहीं आया, या डिलीवरी नोट से पहले आया था।", "படங்கள் இல்லை: எதுவும் வரவில்லை, அல்லது டெலிவரி குறிப்புக்கு முன் வந்தது.")}</p>}</Section>
       <Section title={t("Signed by", "हस्ताक्षर", "கையொப்பமிட்டவர்")}>
-        {r.signature ? <figure className="signature"><Sig path={r.signature} /><figcaption>{n.signed_name} · {when(n.received_at)}</figcaption></figure> : <p className="muted">{t("Received before delivery notes were signed.")}</p>}
+        {r.signature ? <figure className="signature"><Sig path={r.signature} /><figcaption>{n.signed_name} · {when(n.received_at)}</figcaption></figure> : <p className="muted">{t("Received before delivery notes were signed.", "डिलीवरी नोट शुरू होने से पहले मिला।", "டெலிவரி குறிப்பு தொடங்கும் முன் பெறப்பட்டது.")}</p>}
         {r.note && <p>“{r.note}”</p>}
       </Section>
       {isBoss(me.role) && n.review !== "approved" && (
@@ -212,12 +212,12 @@ export function Note({ id }: { id: string }) {
       )}
       <Err error={sheet ? "" : err} />
       <Section title={t("What happened", "क्या हुआ", "நடந்தவை")}>
-        <div className="note-add"><TextIn value={sheet ? "" : text} onValue={setText} placeholder={t("Write a note…", "नोट लिखें…", "குறிப்பு எழுது…")} aria-label={t("Note")} />
+        <div className="note-add"><TextIn value={sheet ? "" : text} onValue={setText} placeholder={t("Write a note…", "नोट लिखें…", "குறிப்பு எழுது…")} aria-label={t("Note", "नोट", "குறிப்பு")} />
           <Btn small disabled={busy || !text.trim() || !!sheet} onClick={() => run(() => rpc("add_delivery_comment", { p_receipt: id, p_note: text }), t("Saved", "सेव हुआ", "சேமிக்கப்பட்டது"))}>{t("Add", "जोड़ें", "சேர்")}</Btn></div>
         <ul className="timeline">{data.ev.map((e) => <li key={e.id}><span><strong>{e.kind === "note" ? t("Note", "नोट", "குறிப்பு") : e.kind === "signed" ? t("Signed", "हस्ताक्षर", "கையொப்பம்") : t(...(REVIEW[e.kind]?.label ?? [e.kind]))}</strong>{e.note ? ` · ${e.note}` : ""}</span>
           <span className="muted small">{data.who.get(e.by_user) ?? ""} · {when(e.at)}</span></li>)}</ul>
       </Section>
-      {isBoss(me.role) && <p><Btn small onClick={() => go(redo)}>{t("Correct this note")}</Btn> <Btn small onClick={() => window.print()}>{t("Print")}</Btn></p>}
+      {isBoss(me.role) && <p><Btn small onClick={() => go(redo)}>{t("Correct this note")}</Btn> <Btn small onClick={() => window.print()}>{t("Print", "प्रिंट", "அச்சிடு")}</Btn></p>}
       {sheet && (
         <Sheet title={sheet === "denied" ? t("Send back to the shop") : t("Flag this delivery")} onClose={() => setSheet("")}
                footer={<Btn kind="primary" className="block" disabled={busy || !text.trim()} onClick={() => decide(sheet)}>{sheet === "denied" ? t("Send back") : t("Flag")}</Btn>}>
@@ -250,7 +250,7 @@ function Return({ line, place, unit, onClose, onDone }: { line: Row; place: stri
     setBusy(true); setError("");
     try {
       const up = (await Promise.all(files.map((f) => shrinkImage(f)))).map((f) => ({ path: photoPath(place, f.name), blob: f as Blob }));
-      await send(t("Return"), "return_goods", { p_receipt_line: line.id, p_qty: Number(n), p_reason: why, p_photos: up.map((x) => x.path), p_note: note || null }, up);
+      await send(t("Return", "वापसी", "திருப்பி அனுப்பு"), "return_goods", { p_receipt_line: line.id, p_qty: Number(n), p_reason: why, p_photos: up.map((x) => x.path), p_note: note || null }, up);
       toast(t("Saved. It is on the follow-up list.", "सेव हुआ।", "சேமிக்கப்பட்டது.")); onDone();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
@@ -259,7 +259,7 @@ function Return({ line, place, unit, onClose, onDone }: { line: Row; place: stri
            footer={<Btn kind="primary" className="block" disabled={busy || !(Number(n) > 0)} onClick={save}>{busy ? "…" : t("Save", "सेव करें", "சேமி")}</Btn>}>
       <Field label={t("How much is bad", "कितना खराब है", "எவ்வளவு கெட்டது")}><NumIn value={n} onChange={setN} suffix={unit} /></Field>
       <Field label={t("Why", "क्यों", "ஏன்")}><Choice value={why} onChange={setWhy} options={[{ value: "damaged", label: t(...REASON.damaged) }, { value: "wrong_item", label: t(...REASON.wrong_item) }]} /></Field>
-      <CameraBtn kind="" label={files.length ? `${files.length} ${t("photo(s)")}` : t("Photo", "फोटो", "புகைப்படம்")} onFiles={(f) => setFiles([...files, ...f])} />
+      <CameraBtn kind="" label={files.length ? `${files.length} ${t("photo(s)", "फ़ोटो", "படங்கள்")}` : t("Photo", "फोटो", "புகைப்படம்")} onFiles={(f) => setFiles([...files, ...f])} />
       <Field label={t("Note (optional)", "नोट", "குறிப்பு")}><TextIn value={note} onValue={setNote} /></Field>
       <Err error={error} />
     </Sheet>

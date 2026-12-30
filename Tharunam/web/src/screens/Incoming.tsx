@@ -65,7 +65,7 @@ function One({ id, redo }: { id: string; redo: boolean }) {
   useEffect(() => { if (again) setGot(Object.fromEntries(data!.lines.filter((l) => l.qty_received != null && Number(l.qty_received) !== Number(l.qty)).map((l) => [l.id, String(Number(l.qty_received))]))); }, [again]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  if (error) return <Page title={t("Transfer")} back="incoming"><Err error={error} /></Page>;
+  if (error) return <Page title={t("Transfer", "ट्रांसफ़र", "டிரான்ஸ்ஃபர்")} back="incoming"><Err error={error} /></Page>;
   if (!data) return <Loading />;
   const { tr, lines } = data;
   const isOpen = tr.status === "dispatched" || again;
@@ -81,7 +81,7 @@ function One({ id, redo }: { id: string; redo: boolean }) {
         return { transfer_line_id: l.id, qty_received: n, condition: n === 0 ? "not_received" : n < Number(l.qty) ? "short" : "ok", note: notes[l.id] || null };
       });
       const s = await signArgs(place, sign);
-      const r = await send(`${t("Godown transfer")} #${tr.transfer_no}`, again ? "correct_delivery" : "receive_transfer", { ...(again ? { p_receipt: data.rec!.id } : { p_transfer: id }), p_lines: p, ...s.args }, s.files);
+      const r = await send(`${t("Godown transfer", "गोदाम से माल", "கிடங்கு சரக்கு")} #${tr.transfer_no}`, again ? "correct_delivery" : "receive_transfer", { ...(again ? { p_receipt: data.rec!.id } : { p_transfer: id }), p_lines: p, ...s.args }, s.files);
       toast(r.queued ? t("Saved on this phone; will send when online.", "फोन में सेव; नेटवर्क आने पर भेजा जाएगा।", "சேமிக்கப்பட்டது; இணைப்பு வந்ததும் அனுப்பப்படும்.")
                      : t("Confirmed", "पक्का हुआ", "உறுதிசெய்யப்பட்டது"), r.queued ? "wait" : "ok");
       go(r.queued ? "goods" : `note/${(r.data as Row).receipt_id}`);

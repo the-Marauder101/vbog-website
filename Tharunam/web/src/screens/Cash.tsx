@@ -46,13 +46,13 @@ function Close({ back }: { back: string }) {
     setBusy(true); setError("");
     try {
       const up = (await Promise.all(files.map((f) => shrinkImage(f)))).map((f) => ({ path: photoPath(place, f.name), blob: f as Blob }));
-      const r = await send(t("Cash count"), "submit_cash", { p_location: place, p_date: d, p_cash_p: total, p_notes: { ...Object.fromEntries(NOTES.filter((n) => Number(notes[n]) > 0).map((n) => [n, Number(notes[n])])), ...(p0(coins) ? { coins: p0(coins) / 100 } : {}) },
+      const r = await send(t("Cash count", "कैश गिनती", "பண எண்ணிக்கை"), "submit_cash", { p_location: place, p_date: d, p_cash_p: total, p_notes: { ...Object.fromEntries(NOTES.filter((n) => Number(notes[n]) > 0).map((n) => [n, Number(notes[n])])), ...(p0(coins) ? { coins: p0(coins) / 100 } : {}) },
         p_kept_p: p0(kept), p_paid_out_p: p0(out), p_paid_out_note: outFor || null, p_card_p: toPaise(card), p_upi_p: toPaise(upi), p_photos: up.map((x) => x.path), p_note: null }, up);
       toast(r.queued ? t("Saved on this phone; will send when online.", "फोन में सेव; बाद में भेजा जाएगा।", "சேமிக்கப்பட்டது; பின்னர் அனுப்பப்படும்.") : t("Cash saved", "कैश सेव हुआ", "பணம் சேமிக்கப்பட்டது"), r.queued ? "wait" : "ok");
       setNotes({}); setCoins(""); setKept(""); setOut(""); setOutFor(""); setCard(""); setUpi(""); setFiles([]); reload(); window.scrollTo(0, 0);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
-  const bad = p0(kept) > total ? t("The float cannot be more than the cash counted.") : p0(out) > 0 && !outFor.trim() ? t("Write what the cash was paid for.", "कैश किसके लिए दिया, लिखें।", "எதற்குக் கொடுத்தது என்று எழுதவும்.") : "";
+  const bad = p0(kept) > total ? t("The float cannot be more than the cash counted.", "छोड़ी रकम गिने कैश से ज़्यादा नहीं हो सकती।", "வைக்கும் பணம் எண்ணிய பணத்தை விட அதிகமாக இருக்க முடியாது.") : p0(out) > 0 && !outFor.trim() ? t("Write what the cash was paid for.", "कैश किसके लिए दिया, लिखें।", "எதற்குக் கொடுத்தது என்று எழுதவும்.") : "";
   return (
     <Page title={t("Cash count", "कैश गिनती", "பண எண்ணிக்கை")} back={back}>
       <PlacePicker value={place} onChange={setPlace} places={places} />
@@ -61,7 +61,7 @@ function Close({ back }: { back: string }) {
       <Section title={t("Cash in the drawer", "दराज़ में कैश", "டிராயரில் உள்ள பணம்")}>
         <ul className="count cash">{NOTES.map((n) => (
           <li key={n}><span className="count-name">₹{n} <span className="muted">×</span></span><NumIn value={notes[n] ?? ""} onChange={(v) => setNotes({ ...notes, [n]: v })} label={`₹${n}`} /><span className="amt">{rs0(n * 100 * Number(notes[n] || 0))}</span></li>))}
-          <li><span className="count-name">{t("Coins ₹", "सिक्के ₹", "நாணயங்கள் ₹")}</span><NumIn value={coins} onChange={setCoins} label={t("Coins ₹")} /><span className="amt">{rs0(p0(coins))}</span></li>
+          <li><span className="count-name">{t("Coins ₹", "सिक्के ₹", "சில்லறை ₹")}</span><NumIn value={coins} onChange={setCoins} label={t("Coins ₹", "सिक्के ₹", "நாணயங்கள் ₹")} /><span className="amt">{rs0(p0(coins))}</span></li>
         </ul>
         <p className="total">{t("Total", "कुल", "மொத்தம்")}: <strong>{rs(total)}</strong></p>
       </Section>
@@ -109,7 +109,7 @@ function Deposit({ place, max, onClose, onDone }: { place: string; max?: number;
     setBusy(true); setError("");
     try {
       const up = (await Promise.all(files.map((f) => shrinkImage(f)))).map((f) => ({ path: photoPath(place, f.name), blob: f as Blob }));
-      await send(t("Bank deposit"), "record_deposit", { p_location: place, p_amount_p: p0(amt), p_on: on, p_how: how, p_ref: ref || null, p_photos: up.map((x) => x.path), p_note: null }, up);
+      await send(t("Bank deposit", "बैंक में जमा", "வங்கி டெபாசிட்"), "record_deposit", { p_location: place, p_amount_p: p0(amt), p_on: on, p_how: how, p_ref: ref || null, p_photos: up.map((x) => x.path), p_note: null }, up);
       toast(t("Saved", "सेव हुआ", "சேமிக்கப்பட்டது")); onDone();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
@@ -148,27 +148,27 @@ function Office({ tab }: { tab: string }) {
   const waiting = (data?.wait ?? []).reduce((s, r) => s + Number(r.waiting_p), 0), check = (data?.deps ?? []).filter((x) => !x.confirmed_at).length;
   const r2 = (v: unknown) => (v == null ? "" : Number(v) / 100);
   return (
-    <Page title={t("Cash")} back="" right={<a className="btn small" href="#/cash/count">{t("Count")}</a>}>
-      <Tabs value={tab} onChange={(x) => go(`cash/${x}`)} tabs={[{ id: "days", label: t("Day by day") }, { id: "bank", label: t("Cash to the bank"), badge: check || undefined }]} />
+    <Page title={t("Cash", "कैश", "பணம்")} back="" right={<a className="btn small" href="#/cash/count">{t("Count", "गिनती", "எண்ணிக்கை")}</a>}>
+      <Tabs value={tab} onChange={(x) => go(`cash/${x}`)} tabs={[{ id: "days", label: t("Day by day") }, { id: "bank", label: t("Cash to the bank", "बैंक में कैश", "வங்கிக்குப் பணம்"), badge: check || undefined }]} />
       <Err error={error} />
       {!data ? <Loading /> : tab === "days" ? <>
-        <div className="form-grid"><Field label={t("From")}><input type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></Field><Field label={t("To")}><input type="date" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} /></Field></div>
+        <div className="form-grid"><Field label={t("From", "किससे", "யாரிடமிருந்து")}><input type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></Field><Field label={t("To")}><input type="date" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} /></Field></div>
         <div className="stats">
           <Stat label={t("Money in, Petpooja")} value={rs0(sum("total_p"))} sub={`${t("cash")} ${rs0(sum("cash_p"))} · ${t("card")} ${rs0(sum("card_p"))} · UPI ${rs0(sum("upi_p"))} · ${t("online")} ${rs0(sum("online_p"))}`} />
           <Stat label={t("Counted against Petpooja cash")} value={rs0(sum("diff_p"))} sub={t("minus = short, plus = over")} tone={sum("diff_p") < -data.tol ? "bad" : undefined} />
         </div>
         <Table rows={data.days} onRow={(r) => r.closing_id && setSee(r)} empty={t("No sales or cash counts in these days.")} cols={[
-          { k: "business_date", h: t("Day"), f: (v) => day(v) }, { k: "location_id", h: t("Shop"), f: (v) => m.byId.get(String(v))?.name },
+          { k: "business_date", h: t("Day", "दिन", "நாள்"), f: (v) => day(v) }, { k: "location_id", h: t("Shop", "दुकान", "கடை"), f: (v) => m.byId.get(String(v))?.name },
           { k: "cash_p", h: t("Cash sales"), cls: "n", f: (v) => rs0(v) },
-          { k: "counted_p", h: t("Counted"), cls: "n", f: (v) => (v == null ? <Chip tone="bad">{t("not counted")}</Chip> : rs0(v)) },
-          { k: "diff_p", h: t("Difference"), cls: "n", f: (v) => <span className={diffTone(v, data.tol)}>{v == null ? "—" : rs0(v)}</span> },
-          { k: "card_p", h: t("Card"), cls: "n", f: (v) => rs0(v) }, { k: "upi_p", h: "UPI", cls: "n", f: (v) => rs0(v) },
+          { k: "counted_p", h: t("Counted", "गिना गया", "எண்ணப்பட்டது"), cls: "n", f: (v) => (v == null ? <Chip tone="bad">{t("not counted")}</Chip> : rs0(v)) },
+          { k: "diff_p", h: t("Difference", "फ़र्क", "வித்தியாசம்"), cls: "n", f: (v) => <span className={diffTone(v, data.tol)}>{v == null ? "—" : rs0(v)}</span> },
+          { k: "card_p", h: t("Card", "कार्ड", "கார்டு"), cls: "n", f: (v) => rs0(v) }, { k: "upi_p", h: "UPI", cls: "n", f: (v) => rs0(v) },
           { k: "online_p", h: t("Online"), cls: "n", f: (v) => rs0(v) }, { k: "total_p", h: t("All sales"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }]} />
         <p><Btn small disabled={!data.days.length} onClick={() => download(`cash-${from}-${to}.csv`, csv(data.days, [["business_date", "Day"], ["location_id", "Shop", (v) => m.byId.get(String(v))?.name ?? ""], ...(["cash_p", "card_p", "upi_p", "online_p", "other_p", "total_p", "opening_p", "counted_p", "kept_p", "paid_out_p", "diff_p", "counted_card_p", "counted_upi_p"].map((k) => [k, `${k.replace(/_p$/, "").replace(/_/g, " ")} ₹`, r2]) as [string, string, (v: unknown) => unknown][]), ["paid_out_note", "paid for"]]))}><Icon name="download" size={20} /> CSV</Btn></p>
       </> : <>
         <div className="stats"><Stat label={t("Cash still at the shops")} value={rs0(waiting)} tone={waiting > 0 ? "wait" : "ok"} /><Stat label={t("Deposits to check")} value={check} tone={check ? "wait" : "ok"} /></div>
-        <Table rows={data.wait} empty={t("No shop has counted cash yet.")} cols={[{ k: "name", h: t("Shop") }, { k: "waiting_p", h: t("Still there"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }, { k: "last_deposit", h: t("Last handed on"), f: (v) => (v ? day(v) : t("never")) }]} />
-        <Section title={t("Handed on")}>{data.deps.length ? <Deposits rows={data.deps} onPick={setPick} /> : <Empty>{t("Nothing yet.")}</Empty>}</Section>
+        <Table rows={data.wait} empty={t("No shop has counted cash yet.")} cols={[{ k: "name", h: t("Shop", "दुकान", "கடை") }, { k: "waiting_p", h: t("Still there"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }, { k: "last_deposit", h: t("Last handed on"), f: (v) => (v ? day(v) : t("never")) }]} />
+        <Section title={t("Handed on", "आगे दिया", "ஒப்படைத்தது")}>{data.deps.length ? <Deposits rows={data.deps} onPick={setPick} /> : <Empty>{t("Nothing yet.", "अभी कुछ नहीं।", "இன்னும் எதுவும் இல்லை.")}</Empty>}</Section>
       </>}
       {pick && <CheckDeposit r={pick} onClose={() => setPick(null)} onDone={() => { setPick(null); reload(); }} />}
       {see && <Counted r={see} onClose={() => setSee(null)} />}
@@ -182,13 +182,13 @@ function CheckDeposit({ r, onClose, onDone }: { r: Row; onClose: () => void; onD
   const me = useMe();
   const [why, setWhy] = useState("");
   const [error, setError] = useState("");
-  const run = async (ok: boolean) => { try { await rpc("check_deposit", { p_deposit: r.id, p_ok: ok, p_reason: why || null }); toast(ok ? t("Confirmed") : t("Removed")); onDone(); } catch (e) { setError((e as Error).message); } };
+  const run = async (ok: boolean) => { try { await rpc("check_deposit", { p_deposit: r.id, p_ok: ok, p_reason: why || null }); toast(ok ? t("Confirmed", "पक्का हुआ", "உறுதி செய்யப்பட்டது") : t("Removed", "हटाया", "நீக்கப்பட்டது")); onDone(); } catch (e) { setError((e as Error).message); } };
   const may = ["owner", "admin", "finance"].includes(me.role);
   return (
     <Sheet title={`${m.byId.get(r.location_id)?.name} · ${rs(r.amount_p)}`} onClose={onClose} footer={may && <Btn kind="primary" className="block" onClick={() => run(true)}>{r.how === "bank" ? t("It is in the bank") : t("The cash is here")}</Btn>}>
-      <KV rows={[[t("Date"), day(r.deposited_on)], [r.how === "bank" ? t("Slip number") : t("Given to"), r.reference ?? "—"]]} />
+      <KV rows={[[t("Date", "तारीख", "தேதி"), day(r.deposited_on)], [r.how === "bank" ? t("Slip number", "पर्ची नंबर", "சீட்டு எண்") : t("Given to", "किसे दिया", "யாரிடம் கொடுத்தது"), r.reference ?? "—"]]} />
       <Photos paths={r.photos} />
-      {may && <><Field label={t("Not there? Say why, and it goes back to the shop's cash")}><TextIn value={why} onValue={setWhy} /></Field><Btn disabled={!why.trim()} onClick={() => run(false)}>{t("Not received")}</Btn></>}
+      {may && <><Field label={t("Not there? Say why, and it goes back to the shop's cash")}><TextIn value={why} onValue={setWhy} /></Field><Btn disabled={!why.trim()} onClick={() => run(false)}>{t("Not received", "नहीं मिला", "கிடைக்கவில்லை")}</Btn></>}
       <Err error={error} />
     </Sheet>
   );
@@ -202,11 +202,11 @@ function Counted({ r, onClose }: { r: Row; onClose: () => void }) {
     <Sheet title={`${m.byId.get(r.location_id)?.name} · ${day(r.business_date)}`} onClose={onClose}>
       {!c ? <Loading /> : <>
         <KV rows={[[t("In the drawer from the night before"), rs(c.opening_p)], [t("+ Cash sales, Petpooja"), rs(r.cash_p)], [t("− Paid out"), `${rs(c.paid_out_p)}${c.paid_out_note ? ` (${c.paid_out_note})` : ""}`],
-          [t("= Should be in the drawer"), rs(Number(c.opening_p) + Number(r.cash_p) - Number(c.paid_out_p))], [t("Counted"), <strong key="c">{rs(c.cash_p)}</strong>], [t("Difference"), r.diff_p == null ? t("no sales from Petpooja that day") : rs(r.diff_p)],
-          [t("Left for the next day"), rs(c.kept_p)], [t("Card: machine / Petpooja"), `${rs0(c.card_p)} / ${rs0(r.card_p)}`], [t("UPI: app / Petpooja"), `${rs0(c.upi_p)} / ${rs0(r.upi_p)}`]]} />
-        <p className="muted small">{Object.entries(c.notes as Record<string, number>).map(([k, v]) => (k === "coins" ? `${t("coins")} ₹${v}` : `₹${k} × ${v}`)).join(" · ")}</p>
+          [t("= Should be in the drawer"), rs(Number(c.opening_p) + Number(r.cash_p) - Number(c.paid_out_p))], [t("Counted", "गिना गया", "எண்ணப்பட்டது"), <strong key="c">{rs(c.cash_p)}</strong>], [t("Difference", "फ़र्क", "வித்தியாசம்"), r.diff_p == null ? t("no sales from Petpooja that day") : rs(r.diff_p)],
+          [t("Left for the next day", "अगले दिन के लिए छोड़ा", "அடுத்த நாளுக்கு வைத்தது"), rs(c.kept_p)], [t("Card: machine / Petpooja"), `${rs0(c.card_p)} / ${rs0(r.card_p)}`], [t("UPI: app / Petpooja"), `${rs0(c.upi_p)} / ${rs0(r.upi_p)}`]]} />
+        <p className="muted small">{Object.entries(c.notes as Record<string, number>).map(([k, v]) => (k === "coins" ? `${t("coins", "सिक्के", "சில்லறை")} ₹${v}` : `₹${k} × ${v}`)).join(" · ")}</p>
         <Photos paths={c.photos} />
-        <p className="muted small">{t("Counted")} {when(c.submitted_at)}</p></>}
+        <p className="muted small">{t("Counted", "गिना गया", "எண்ணப்பட்டது")} {when(c.submitted_at)}</p></>}
     </Sheet>
   );
 }

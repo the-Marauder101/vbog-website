@@ -49,7 +49,7 @@ function Capture({ po: startPo }: { po?: string }) {
       const args = {
         p_location: place, p_vendor: vendor || null, p_vendor_text: vendor ? null : vendorText || null, p_photos: paths, p_po: order || null,
       };
-      const r = await send(t("Delivery photo"), "create_delivery", args, shrunk.map((f, i) => ({ path: paths[i], blob: f })));
+      const r = await send(t("Delivery photo", "डिलीवरी की फ़ोटो", "டெலிவரி படம்"), "create_delivery", args, shrunk.map((f, i) => ({ path: paths[i], blob: f })));
       if (r.queued) {
         toast(t("No signal. Photo saved on this phone; it will be sent later.", "नेटवर्क नहीं। फोटो फोन में सेव है, बाद में भेजी जाएगी।", "இணைப்பு இல்லை. புகைப்படம் சேமிக்கப்பட்டது; பின்னர் அனுப்பப்படும்."), "wait");
         go("");
@@ -135,7 +135,7 @@ function Tick({ billId, redo }: { billId: string; redo: boolean }) {
   const [err, setErr] = useState("");
   const [result, setResult] = useState<Row | null>(null);
 
-  if (error) return <Page title={t("Delivery")} back="receive"><Err error={error} /></Page>;
+  if (error) return <Page title={t("Delivery", "डिलीवरी", "டெலிவரி")} back="receive"><Err error={error} /></Page>;
   if (!data) return <Loading />;
   const { bill, lines, rec, po } = data;
   const received = !!rec && !again;
@@ -150,7 +150,7 @@ function Tick({ billId, redo }: { billId: string; redo: boolean }) {
         return { bill_line_id: l.id, condition: k.cond, qty_received: k.cond === "short" || k.cond === "damaged" ? k.qty : null, note: k.note || null };
       });
       const s = await signArgs(bill.location_id, sign);
-      const r = await send(`${t("Delivery note")} ${bill.bill_no ?? ""}`, again ? "correct_delivery" : "receive_delivery",
+      const r = await send(`${t("Delivery note", "डिलीवरी नोट", "டெலிவரி குறிப்பு")} ${bill.bill_no ?? ""}`, again ? "correct_delivery" : "receive_delivery",
         { ...(again ? { p_receipt: rec!.id } : { p_bill: billId }), p_lines: payload, ...s.args }, s.files);
       if (r.queued) { toast(t("Saved on this phone; will send when online.", "फोन में सेव; बाद में भेजा जाएगा।", "சேமிக்கப்பட்டது; பின்னர் அனுப்பப்படும்."), "wait"); go("goods"); return; }
       setResult(r.data as Row);
@@ -204,7 +204,7 @@ function Tick({ billId, redo }: { billId: string; redo: boolean }) {
                     <button type="button" className="link" onClick={() => setEdit(l)}>{t("Fix", "ठीक करें", "திருத்து")}</button>
                     {!l.item_id && <Chip tone="wait">{t("new item", "नया सामान", "புதிய பொருள்")}</Chip>}
                   </div>
-                  <div className="seg" role="radiogroup" aria-label={t("What came")}>
+                  <div className="seg" role="radiogroup" aria-label={t("What came", "क्या आया", "என்ன வந்தது")}>
                     {([["ok", t("Came", "आया", "வந்தது")], ["short", t("Less", "कम", "குறைவு")], ["not_received", t("Not came", "नहीं आया", "வரவில்லை")],
                        ["damaged", t("Damaged", "खराब", "சேதம்")], ["wrong_item", t("Wrong", "गलत", "தவறு")]] as const).map(([c, label]) => (
                       <button key={c} type="button" role="radio" aria-checked={k.cond === c} className={k.cond === c ? "on" : ""} onClick={() => setMark(l.id, { cond: c })}>{label}</button>
@@ -268,7 +268,7 @@ function EditLine({ bill, lines, line, onClose, onSaved }: { bill: Row; lines: R
              <Btn kind="primary" className="block" disabled={busy || !qn || (!item && !text)} onClick={() => save()}>{line.id ? t("Save", "सेव करें", "சேமி") : t("Add", "जोड़ें", "சேர்")}</Btn>
              {line.id && <Btn kind="danger" className="block" disabled={busy} onClick={() => save(true)}>{t("Not on the bill: remove", "बिल पर नहीं है: हटाएँ", "பில்லில் இல்லை: நீக்கு")}</Btn>}
            </>}>
-      {item ? <p><strong>{nm(lang, item)}</strong> <button type="button" className="link" onClick={() => setItem(null)}>{t("change")}</button></p>
+      {item ? <p><strong>{nm(lang, item)}</strong> <button type="button" className="link" onClick={() => setItem(null)}>{t("change", "बदलें", "மாற்று")}</button></p>
             : <><ItemPicker items={m.items} onPick={setItem} autoFocus />
                 <Field label={t("Or the name as written", "या जैसा लिखा है", "அல்லது எழுதியபடி")}><TextIn value={text} onValue={setText} /></Field></>}
       <Field label={t("Quantity", "मात्रा", "அளவு")}><NumIn value={qn} onChange={setQn} suffix={line.unit || item?.base_unit} /></Field>

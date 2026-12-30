@@ -16,7 +16,7 @@ export default function Outbox() {
         {items.map((x) => (
           <li key={x.id} className="card">
             <strong>{x.label}</strong>
-            <span className="muted">{when(x.created)} · {x.files.length ? `${x.files.length} ${t("photo(s)")}` : ""}</span>
+            <span className="muted">{when(x.created)} · {x.files.length ? `${x.files.length} ${t("photo(s)", "फ़ोटो", "படங்கள்")}` : ""}</span>
             {x.error ? <><Chip tone="bad">{t("Refused", "अस्वीकार", "மறுக்கப்பட்டது")}</Chip> <span className="error">{x.error}</span>
               <div className="row-btns"><Btn small onClick={() => retryOut(x)}>{t("Try again", "फिर से", "மீண்டும்")}</Btn>
                 <Btn small kind="danger" onClick={() => { if (confirm(t("Delete this from the phone?"))) removeOut(x.id); }}>{t("Delete", "हटाएँ", "நீக்கு")}</Btn></div></>

@@ -317,8 +317,8 @@ export function PhotoViewer({ urls, start, onClose }: { urls: string[]; start: n
       <div ref={stage} className="viewer-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
         <img src={urls[i]} alt={`${t("Bill photo", "बिल की फोटो", "பில் படம்")} ${i + 1}`} draggable={false} className={side ? "side" : ""}
              style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.s}) rotate(${v.r}deg)` }} />
-        {many && <button type="button" className="viewer-btn viewer-prev" onClick={() => go(-1)} aria-label={t("Previous photo")}><Icon name="chevron_left" /></button>}
-        {many && <button type="button" className="viewer-btn viewer-next" onClick={() => go(1)} aria-label={t("Next photo")}><Icon name="chevron_right" /></button>}
+        {many && <button type="button" className="viewer-btn viewer-prev" onClick={() => go(-1)} aria-label={t("Previous photo", "पिछली फ़ोटो", "முந்தைய படம்")}><Icon name="chevron_left" /></button>}
+        {many && <button type="button" className="viewer-btn viewer-next" onClick={() => go(1)} aria-label={t("Next photo", "अगली फ़ोटो", "அடுத்த படம்")}><Icon name="chevron_right" /></button>}
       </div>
       <div className="viewer-bar viewer-tools">
         <button type="button" className="viewer-btn" disabled={v.s <= 1} onClick={() => zoomBy(1 / 1.5)} aria-label={t("Zoom out", "छोटा करें", "சிறிதாக்கு")}><Icon name="zoom_out" /></button>

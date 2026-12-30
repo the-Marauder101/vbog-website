@@ -53,7 +53,7 @@ export function SignOff({ value, onChange, keepPhotos }: { value: Signed; onChan
       <h2>{t("Sign the delivery note", "डिलीवरी नोट पर हस्ताक्षर", "டெலிவரி குறிப்பில் கையொப்பம்")}</h2>
       <CameraBtn kind="" label={value.lot.length ? t("Add another photo", "एक और फोटो", "இன்னொரு புகைப்படம்") : t("Photo of the goods", "माल की फोटो", "பொருட்களின் புகைப்படம்")}
                  onFiles={(f) => set({ lot: [...value.lot, ...f] })} />
-      {keepPhotos && !value.lot.length && <p className="muted small">{t("The photos already taken are kept unless you take new ones.")}</p>}
+      {keepPhotos && !value.lot.length && <p className="muted small">{t("The photos already taken are kept unless you take new ones.", "नई फ़ोटो न लें तो पुरानी फ़ोटो बनी रहेंगी।", "புதிய படம் எடுக்காவிட்டால் பழைய படங்கள் இருக்கும்.")}</p>}
       {value.lot.length > 0 && (
         <ul className="files">{value.lot.map((_, i) => (
           <li key={i}>{t("Photo", "फोटो", "புகைப்படம்")} {i + 1} <button type="button" className="link" onClick={() => set({ lot: value.lot.filter((_, j) => j !== i) })}>{t("Remove", "हटाएँ", "நீக்கு")}</button></li>))}</ul>

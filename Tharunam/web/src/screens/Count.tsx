@@ -37,7 +37,7 @@ export default function Count() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  if (error) return <Page title={t("Night count")} back=""><Err error={error} /></Page>;
+  if (error) return <Page title={t("Night count", "रात की गिनती", "இரவு எண்ணிக்கை")} back=""><Err error={error} /></Page>;
   if (!data) return <Loading />;
   const listed = data.list.map((x) => m.byId.get(x.item_id)).filter(Boolean) as Row[];
   const more = [...extra, ...Object.keys(vals).map((id) => m.byId.get(id)).filter((i): i is Row => !!i)].filter((i, n, l) => l.findIndex((y) => y.id === i.id) === n && !listed.some((y) => y.id === i.id));
@@ -62,7 +62,7 @@ export default function Count() {
           }
         } catch { /* no check possible: submit as is */ }
       }
-      const r = await send(`${t("Count")} ${loc?.name ?? ""}`, "submit_count", { p_location: place, p_kind: kind, p_lines: lines, p_date: d, p_note: null });
+      const r = await send(`${t("Count", "गिनती", "எண்ணிக்கை")} ${loc?.name ?? ""}`, "submit_count", { p_location: place, p_kind: kind, p_lines: lines, p_date: d, p_note: null });
       toast(r.queued ? t("Saved on this phone; will send when online.", "फोन में सेव; बाद में भेजा जाएगा।", "சேமிக்கப்பட்டது; பின்னர் அனுப்பப்படும்.") : t("Count saved", "गिनती सेव हुई", "எண்ணிக்கை சேமிக்கப்பட்டது"), r.queued ? "wait" : "ok");
       setVals({}); setRecount({});
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
@@ -71,13 +71,13 @@ export default function Count() {
   return (
     <Page title={store ? t("Stock count", "स्टॉक गिनती", "இருப்பு எண்ணிக்கை") : t("Night count", "रात की गिनती", "இரவு எண்ணிக்கை")} back="">
       <PlacePicker value={place} onChange={setPlace} places={places} />
-      <Field label={t("Count type")}>
+      <Field label={t("Count type", "गिनती का प्रकार", "எண்ணிக்கை வகை")}>
         <Choice value={kind} onChange={setKind} cols={3} options={[
           { value: "nightly", label: t("Tonight", "आज रात", "இன்றிரவு") }, { value: "weekly_full", label: t("Full (weekly)", "पूरी (हफ़्ता)", "முழு (வாரம்)") },
           { value: "monthly_godown", label: t("Godown (monthly)", "गोदाम (महीना)", "கிடங்கு (மாதம்)") }]} />
       </Field>
       {data.prev && <p><Chip tone={data.prev.late ? "wait" : "ok"}>{data.prev.late ? t("Saved late", "देर से", "தாமதமாக") : t("Done", "हो गई", "முடிந்தது")}</Chip> {t("Saving again replaces tonight's numbers.", "दोबारा सेव करने पर आज की गिनती बदल जाएगी।", "மீண்டும் சேமித்தால் இன்றைய எண்கள் மாறும்.")}</p>}
-      {items.length === 0 && <p className="muted">{t("No count list for this place yet. Add items below; the owner can set the list in Set-up.")}</p>}
+      {items.length === 0 && <p className="muted">{t("No count list for this place yet. Add items below; the owner can set the list in Set-up.", "इस जगह की गिनती सूची अभी नहीं है। नीचे सामान जोड़ें; मालिक Set-up में सूची बना सकते हैं।", "இந்த இடத்திற்கு எண்ணிக்கைப் பட்டியல் இல்லை. கீழே பொருட்களைச் சேர்க்கவும்; உரிமையாளர் Set-up இல் பட்டியலை அமைக்கலாம்.")}</p>}
       <ul className="count">
         {items.map((i) => (
           <li key={i.id} className={recount[i.id] !== undefined ? "recount" : ""}>

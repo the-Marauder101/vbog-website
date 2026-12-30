@@ -11,7 +11,8 @@ export const REASON: Record<string, [string, string?, string?]> = {
   short: ["Less came", "कम आया", "குறைவாக வந்தது"], not_received: ["Did not come", "नहीं आया", "வரவில்லை"], wrong_item: ["Wrong item", "गलत सामान", "தவறான பொருள்"],
   damaged: ["Damaged", "खराब", "சேதம்"], overbilled: ["Overbilled"], price_mismatch: ["Price difference"] };
 export const CLAIM_SELECT = "*, purchase_bills(bill_no, bill_date, photos), purchase_bill_lines(bill_id, purchase_bills(bill_no, bill_date, photos)), transfer_lines(transfer_id, transfers(transfer_no, transfer_date))";
-const STATUS: Record<string, [string, Tone]> = { open: ["Open", "wait"], sent: ["Asked", "info"], received: ["Came later", "ok"], credited: ["Credited", "ok"], written_off: ["Written off", "none"] };
+const STATUS: Record<string, [string, Tone, string, string]> = { open: ["Open", "wait", "खुला", "திறந்துள்ளது"], sent: ["Asked", "info", "पूछा है", "கேட்டுள்ளோம்"],
+  received: ["Came later", "ok", "बाद में आया", "பின்னர் வந்தது"], credited: ["Credited", "ok", "पैसा वापस मिला", "வரவு வைக்கப்பட்டது"], written_off: ["Written off", "none", "छोड़ दिया", "கைவிடப்பட்டது"] };
 export const canSettle = (me: Me) => ["owner", "admin", "finance"].includes(me.role);
 const billOf = (c: Row): Row | null => c.purchase_bill_lines?.purchase_bills ?? c.purchase_bills ?? null;
 
@@ -20,15 +21,16 @@ export function ClaimCard({ c, onPick, late }: { c: Row; onPick: () => void; lat
   const lang = useLang();
   const m = useMasters();
   const it = m.byId.get(c.item_id);
-  const [word, tone] = STATUS[c.status] ?? [c.status, "none" as Tone];
+  const [en, tone, hi, ta] = STATUS[c.status] ?? [c.status, "none" as Tone];
+  const word = t(en, hi, ta);
   const overdue = late || (c.due_on && ["open", "sent"].includes(c.status) && c.due_on < new Date().toISOString().slice(0, 10));
   return (
     <button type="button" className="card link" onClick={onPick}>
-      <span className="bill-card-top"><strong>{it ? nm(lang, it) : t("Whole bill")}{Number(c.qty_short) > 0 ? ` · ${qty(c.qty_short, it?.base_unit)}` : ""}</strong><span className="amt">{rs(c.value_p)}</span></span>
+      <span className="bill-card-top"><strong>{it ? nm(lang, it) : t("Whole bill", "पूरा बिल", "முழு பில்")}{Number(c.qty_short) > 0 ? ` · ${qty(c.qty_short, it?.base_unit)}` : ""}</strong><span className="amt">{rs(c.value_p)}</span></span>
       <span className="muted">{c.against === "vendor" ? `${m.byId.get(c.vendor_id)?.name ?? "?"} · ${t("bill", "बिल", "பில்")} ${billOf(c)?.bill_no ?? "—"}` : `${t("Godown", "गोदाम", "கிடங்கு")} · #${c.transfer_lines?.transfers?.transfer_no ?? ""}`}</span>
       <span className="muted small">{m.byId.get(c.location_id)?.name} · {when(c.raised_at)}</span>
       <span className="flagchips">
-        <Chip tone={overdue ? "bad" : tone}>{overdue && c.due_on ? `${t("Promised")} ${day(c.due_on)}` : late ? t("Open · late") : t(word)}</Chip>
+        <Chip tone={overdue ? "bad" : tone}>{overdue && c.due_on ? `${t("Promised", "वादा", "வாக்கு")} ${day(c.due_on)}` : late ? t("Open · late", "खुला · देर", "திறந்துள்ளது · தாமதம்") : word}</Chip>
         <Chip>{t(...(REASON[c.reason] ?? [c.reason]))}</Chip>
         {c.returned_at && <Chip tone="info">{t("Sent back", "लौटाया", "திருப்பி அனுப்பப்பட்டது")}</Chip>}
         {!overdue && c.due_on && ["open", "sent"].includes(c.status) && <Chip tone="info">{t("by", "तक", "க்குள்")} {day(c.due_on)}</Chip>}
@@ -65,7 +67,7 @@ export function ClaimSheet({ claim, onClose, onDone }: { claim: Row; onClose: ()
   const withPhotos = async (fn: string, args: Row) => {
     const small = await Promise.all(files.map((f) => shrinkImage(f)));
     const up = small.map((f) => ({ path: photoPath(claim.location_id, f.name), blob: f as Blob }));
-    await send(t("Missing item"), fn, { ...args, p_photos: up.map((u) => u.path), p_note: note || null }, up);
+    await send(t("Missing item", "जो सामान नहीं आया", "வராத பொருள்"), fn, { ...args, p_photos: up.map((u) => u.path), p_note: note || null }, up);
   };
   const setStatus = (s: string) => rpc("set_claim", { p_claim: claim.id, p_status: s, p_ref: ref || null, p_note: note || null });
 
@@ -89,11 +91,11 @@ export function ClaimSheet({ claim, onClose, onDone }: { claim: Row; onClose: ()
   };
 
   return (
-    <Sheet title={`${it ? nm(lang, it) : t("Whole bill")}${Number(claim.qty_short) > 0 ? ` · ${qty(claim.qty_short, it?.base_unit)}` : ""}`} onClose={onClose}>
+    <Sheet title={`${it ? nm(lang, it) : t("Whole bill", "पूरा बिल", "முழு பில்")}${Number(claim.qty_short) > 0 ? ` · ${qty(claim.qty_short, it?.base_unit)}` : ""}`} onClose={onClose}>
       <p>{rs(claim.value_p)} · {t(...(REASON[claim.reason] ?? [claim.reason]))} · {claim.against === "vendor" ? v?.name : t("Godown", "गोदाम", "கிடங்கு")}
         {billId && <> · <a href={`#/bill/${billId}`}>{t("Open the bill", "बिल खोलें", "பில்லைத் திற")}</a></>}</p>
       <Photos paths={[...(bill?.photos ?? []), ...(claim.photos ?? [])]} />
-      {!open && <p><Chip tone={STATUS[claim.status]?.[1]}>{t(STATUS[claim.status]?.[0] ?? claim.status)}</Chip> {claim.credit_note_ref} {day(claim.resolved_at)}</p>}
+      {!open && <p><Chip tone={STATUS[claim.status]?.[1]}>{t(STATUS[claim.status]?.[0] ?? claim.status, STATUS[claim.status]?.[2], STATUS[claim.status]?.[3])}</Chip> {claim.credit_note_ref} {day(claim.resolved_at)}</p>}
       {open && !mode && (
         <div className="stack">
           <Btn kind="primary" className="block" disabled={busy} onClick={tell}><Icon name="chat" size={20} /> {claim.against === "vendor" ? t("Message the vendor with the bill photo", "बिल की फोटो के साथ विक्रेता को मैसेज", "பில் படத்துடன் விற்பனையாளருக்குச் செய்தி") : t("Message the godown", "गोदाम को मैसेज", "கிடங்குக்குச் செய்தி")}</Btn>
@@ -109,15 +111,15 @@ export function ClaimSheet({ claim, onClose, onDone }: { claim: Row; onClose: ()
       </>}
       {mode === "arrived" && <>
         <Field label={t("How much came now", "अब कितना आया", "இப்போது எவ்வளவு வந்தது")}><NumIn value={n} onChange={setN} suffix={it?.base_unit} /></Field>
-        <CameraBtn kind="" label={files.length ? `${files.length} ${t("photo(s)")}` : t("Photo (optional)", "फोटो", "புகைப்படம்")} onFiles={(f) => setFiles([...files, ...f])} />
+        <CameraBtn kind="" label={files.length ? `${files.length} ${t("photo(s)", "फ़ोटो", "படங்கள்")}` : t("Photo (optional)", "फोटो", "புகைப்படம்")} onFiles={(f) => setFiles([...files, ...f])} />
       </>}
       {mode === "returned" && <>
-        <CameraBtn kind="" label={files.length ? `${files.length} ${t("photo(s)")}` : t("Photo of what went back", "वापस भेजे माल की फोटो", "திருப்பியதன் புகைப்படம்")} onFiles={(f) => setFiles([...files, ...f])} />
+        <CameraBtn kind="" label={files.length ? `${files.length} ${t("photo(s)", "फ़ोटो", "படங்கள்")}` : t("Photo of what went back", "वापस भेजे माल की फोटो", "திருப்பியதன் புகைப்படம்")} onFiles={(f) => setFiles([...files, ...f])} />
         <Field label={t("Who took it?", "कौन ले गया?", "யார் எடுத்தார்?")}><TextIn value={note} onValue={setNote} /></Field>
       </>}
       {mode === "close" && <>
         <Field label={t("Credit note number")}><TextIn value={ref} onValue={setRef} /></Field>
-        <Field label={t("Note")}><TextIn value={note} onValue={setNote} /></Field>
+        <Field label={t("Note", "नोट", "குறிப்பு")}><TextIn value={note} onValue={setNote} /></Field>
       </>}
       <Err error={error} />
       {mode && (
@@ -127,7 +129,7 @@ export function ClaimSheet({ claim, onClose, onDone }: { claim: Row; onClose: ()
           {mode === "arrived" && <Btn kind="primary" disabled={busy || !(Number(n) > 0)} onClick={() => run(() => withPhotos("claim_arrived", { p_claim: claim.id, p_qty: Number(n) }))}>{t("Add to stock", "स्टॉक में जोड़ें", "இருப்பில் சேர்")}</Btn>}
           {mode === "returned" && <Btn kind="primary" disabled={busy} onClick={() => run(() => withPhotos("claim_returned", { p_claim: claim.id }))}>{t("Save", "सेव करें", "சேமி")}</Btn>}
           {mode === "close" && <><Btn kind="danger" disabled={busy || !note.trim()} title={t("Give a note first")} onClick={() => run(() => setStatus("written_off"))}>{t("Write off")}</Btn>
-            <Btn kind="primary" disabled={busy || !ref.trim()} onClick={() => run(() => setStatus("credited"))}>{t("Credited")}</Btn></>}
+            <Btn kind="primary" disabled={busy || !ref.trim()} onClick={() => run(() => setStatus("credited"))}>{t("Credited", "पैसा वापस मिला", "வரவு வைக்கப்பட்டது")}</Btn></>}
         </div>
       )}
       {!open && canSettle(me) && claim.status !== "received" && <Btn disabled={busy} onClick={() => run(() => setStatus("open"))}>{t("Re-open")}</Btn>}

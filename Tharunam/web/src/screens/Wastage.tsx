@@ -28,8 +28,8 @@ export default function Wastage() {
     setBusy(true); setError("");
     try {
       const r = kind === "waste"
-        ? await send(t("Wastage"), "log_wastage", { p_location: place, p_item: item.id, p_qty: Number(qn), p_reason: reason, p_note: note || null })
-        : await send(t("Staff food"), "issue_staff", { p_location: place, p_item: item.id, p_qty: Number(qn), p_note: note || null });
+        ? await send(t("Wastage", "बर्बादी", "வீணானது"), "log_wastage", { p_location: place, p_item: item.id, p_qty: Number(qn), p_reason: reason, p_note: note || null })
+        : await send(t("Staff food", "स्टाफ़ का खाना", "ஊழியர் உணவு"), "issue_staff", { p_location: place, p_item: item.id, p_qty: Number(qn), p_note: note || null });
       toast(r.queued ? t("Saved on this phone; will send when online.", "फोन में सेव; बाद में भेजा जाएगा।", "சேமிக்கப்பட்டது; பின்னர் அனுப்பப்படும்.") : t("Logged", "दर्ज हुआ", "பதிவானது"), r.queued ? "wait" : "ok");
       setItem(null); setQn(""); setNote(""); reload();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }

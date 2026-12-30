@@ -94,7 +94,7 @@ function PoList() {
     <Page title={t("Orders to vendors", "विक्रेता ऑर्डर", "விற்பனையாளர் ஆர்டர்கள்")} back="" right={<a className="btn primary small" href="#/po/new"><Icon name="add" size={20} /> {t("New", "नया", "புதிது")}</a>}>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "open", label: t("To come", "आना बाकी", "வர வேண்டியவை") }, { id: "done", label: t("Done", "पूरे", "முடிந்தவை") }]} />
       <Err error={error} />
-      {!data ? <Loading /> : !data.length ? <Empty>{tab === "open" ? t("No orders waiting to come.", "कोई ऑर्डर बाकी नहीं।", "வர வேண்டிய ஆர்டர் இல்லை.") : t("None yet.")}</Empty> : (
+      {!data ? <Loading /> : !data.length ? <Empty>{tab === "open" ? t("No orders waiting to come.", "कोई ऑर्डर बाकी नहीं।", "வர வேண்டிய ஆர்டர் இல்லை.") : t("None yet.", "अभी कुछ नहीं।", "இன்னும் எதுவும் இல்லை.")}</Empty> : (
         <ul className="cards">{data.map((p) => { const [w, tone] = poState(p); return (
           <li key={p.id}><a href={`#/po/${p.id}`} className="card link"><span className="bill-card-top"><strong>{m.byId.get(p.vendor_id)?.name}</strong><span className="amt">{rs0(p.total_p)}</span></span>
             <span className="muted small">{t("Order", "ऑर्डर", "ஆர்டர்")} {p.po_no} · {m.byId.get(p.location_id)?.name} · {day(p.created_at)}{p.needed_on ? ` · ${t("for", "के लिए", "தேவை")} ${day(p.needed_on)}` : ""}</span>
@@ -154,18 +154,18 @@ function NewPo() {
         <ul className="count">{lines.map((l) => (
           <li key={l.item.id}>
             <span className="count-name order-name"><span>{nm(lang, l.item)}</span>
-              {l.price != null ? <small className="muted">{rs(l.price)} / {l.unit || l.item.base_unit} · {l.from === "list" ? t("price list") : t("last bill")}</small>
-                : isBoss(me.role) ? <NumIn value={l.typed} onChange={(v) => set(l.item.id, { typed: v })} placeholder="₹" suffix={`/ ${l.unit || l.item.base_unit}`} label={`${t("Price")} ${l.item.name}`} />
+              {l.price != null ? <small className="muted">{rs(l.price)} / {l.unit || l.item.base_unit} · {l.from === "list" ? t("price list", "दाम सूची", "விலைப் பட்டியல்") : t("last bill", "पिछला बिल", "கடைசி பில்")}</small>
+                : isBoss(me.role) ? <NumIn value={l.typed} onChange={(v) => set(l.item.id, { typed: v })} placeholder="₹" suffix={`/ ${l.unit || l.item.base_unit}`} label={`${t("Price", "दाम", "விலை")} ${l.item.name}`} />
                 : <Chip tone="wait">{t("No price: needs approval", "कीमत नहीं", "விலை இல்லை")}</Chip>}</span>
             <NumIn value={l.qty} onChange={(v) => set(l.item.id, { qty: v })} suffix={l.unit || l.item.base_unit} label={l.item.name} />
           </li>))}</ul>
-        {!lines.length && <p className="muted">{t("Nothing bought from this vendor yet. Add items above.")}</p>}
+        {!lines.length && <p className="muted">{t("Nothing bought from this vendor yet. Add items above.", "इस विक्रेता से अभी कुछ नहीं खरीदा। ऊपर सामान जोड़ें।", "இந்த விற்பனையாளரிடம் இன்னும் எதுவும் வாங்கவில்லை. மேலே பொருட்களைச் சேர்க்கவும்.")}</p>}
         <div className="form-grid">
           <Field label={t("Needed on (optional)", "कब चाहिए", "எப்போது வேண்டும்")}><input type="date" value={on} onChange={(e) => setOn(e.target.value)} /></Field>
           <Field label={t("Note (optional)", "नोट", "குறிப்பு")}><TextIn value={note} onValue={setNote} /></Field>
         </div>
         {chosen.length > 0 && <p className="total">{t("Total", "कुल", "மொத்தம்")}: <strong>{rs(Math.round(total))}</strong></p>}
-        {over && <p className="hint-box">{t("Above")} {rs0(lim?.value)}: {t("the owner approves it before it goes to the vendor.")}</p>}
+        {over && <p className="hint-box">{t("Above", "इससे ऊपर", "இதற்கு மேல்")} {rs0(lim?.value)}: {t("the owner approves it before it goes to the vendor.", "विक्रेता को भेजने से पहले मालिक मंज़ूरी देंगे।", "விற்பனையாளருக்கு அனுப்பும் முன் உரிமையாளர் ஒப்புதல் தருவார்.")}</p>}
         <Err error={error} />
         <Btn kind="primary" className="block" disabled={busy || !chosen.length || !place} onClick={save}>{busy ? "…" : t("Make the order", "ऑर्डर बनाएँ", "ஆர்டர் உருவாக்கு")}</Btn>
       </>}
@@ -190,7 +190,7 @@ function OnePo({ id }: { id: string }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  if (error) return <Page title={t("Order")} back="po"><Err error={error} /></Page>;
+  if (error) return <Page title={t("Order", "ऑर्डर", "ஆர்டர்")} back="po"><Err error={error} /></Page>;
   if (!data) return <Loading />;
   const { po, lines, bills } = data;
   const v = m.byId.get(po.vendor_id), loc = m.byId.get(po.location_id);
@@ -209,7 +209,7 @@ function OnePo({ id }: { id: string }) {
       {(po.decide_note || po.close_note) && <p className="hint-box">{po.close_note ?? po.decide_note}</p>}
       <ul className="lines">{lines.map((l) => { const it = m.byId.get(l.item_id); const u = l.unit || it?.base_unit; const got = Number(l.received_base) / Number(l.factor); return (
         <li key={l.line_id}><div className="line-main"><strong>{nm(lang, it)}</strong><span>{qty(l.qty, u)} × {l.price_p != null ? rs(l.price_p) : "—"}</span></div>
-          <span className="muted small">{l.price_from === "list" ? t("price list") : l.price_from === "last_bill" ? t("last bill price") : l.price_from === "typed" ? t("price typed in") : t("no price known")}
+          <span className="muted small">{l.price_from === "list" ? t("price list", "दाम सूची", "விலைப் பட்டியல்") : l.price_from === "last_bill" ? t("last bill price", "पिछले बिल का दाम", "கடைசி பில் விலை") : l.price_from === "typed" ? t("price typed in", "हाथ से लिखा दाम", "கையால் எழுதிய விலை") : t("no price known", "दाम पता नहीं", "விலை தெரியாது")}
             {got > 0 && <> · <strong className={got + 0.001 < Number(l.qty) ? "" : "ok"}>{t("Came", "आया", "வந்தது")} {qty(got, u)}</strong></>}</span>
           {" "}<a className="small" href={`#/item/${l.item_id}`}>{t("Prices", "दाम", "விலைகள்")}</a></li>); })}</ul>
       <Err error={why ? "" : err} />
@@ -218,9 +218,9 @@ function OnePo({ id }: { id: string }) {
         <a className={`btn block ${po.sent_at ? "" : "primary"}`} href={waLink(v?.phone, text)} target="_blank" rel="noreferrer" onClick={() => run(() => rpc("po_sent", { p_po: id }))}><Icon name="chat" size={20} /> {po.sent_at ? t("Send again on WhatsApp", "फिर WhatsApp पर भेजें", "மீண்டும் WhatsApp-இல் அனுப்பு") : t("Send on WhatsApp", "WhatsApp पर भेजें", "WhatsApp-இல் அனுப்பு")}</a>
         {mine.includes(po.location_id) && <Btn kind={po.sent_at ? "primary" : ""} className="block" onClick={() => go(`receive/po/${id}`)}><Icon name="photo_camera" size={20} /> {t("It came: photo of the bill", "आ गया: बिल की फोटो", "வந்தது: பில் புகைப்படம்")}</Btn>}
       </div>}
-      {bills.length > 0 && <Section title={t("Deliveries", "डिलीवरी", "வரவுகள்")}><ul className="list">{bills.map((b) => <li key={b.id}><a href={b.receipts?.[0] ? `#/note/${b.receipts[0].id}` : `#/receive/${b.id}`}>{t("Bill", "बिल", "பில்")} {b.bill_no ?? "—"} · {day(b.bill_date ?? b.created_at)} · {rs0(b.printed_total_p)}</a>{b.receipts?.[0] ? <Chip tone="ok">{t("Note")} {b.receipts[0].note_no}</Chip> : <Chip tone="wait">{t("To tick")}</Chip>}</li>)}</ul></Section>}
-      {["waiting", "approved", "part"].includes(po.status) && <Btn small onClick={() => setWhy("close")}>{po.status === "part" ? t("Close: the rest is not coming") : t("Cancel this order", "ऑर्डर रद्द करें", "ஆர்டரை ரத்து செய்")}</Btn>}
-      {why && <Sheet title={why === "refuse" ? t("Refuse this order") : t("Close this order")} onClose={() => setWhy("")} footer={<Btn kind="primary" className="block" disabled={busy || !note.trim()} onClick={() => run(() => (why === "refuse" ? rpc("decide_po", { p_po: id, p_approve: false, p_note: note }) : rpc("close_po", { p_po: id, p_reason: note })))}>{t("Save", "सेव करें", "சேமி")}</Btn>}>
+      {bills.length > 0 && <Section title={t("Deliveries", "डिलीवरी", "வரவுகள்")}><ul className="list">{bills.map((b) => <li key={b.id}><a href={b.receipts?.[0] ? `#/note/${b.receipts[0].id}` : `#/receive/${b.id}`}>{t("Bill", "बिल", "பில்")} {b.bill_no ?? "—"} · {day(b.bill_date ?? b.created_at)} · {rs0(b.printed_total_p)}</a>{b.receipts?.[0] ? <Chip tone="ok">{t("Note", "नोट", "குறிப்பு")} {b.receipts[0].note_no}</Chip> : <Chip tone="wait">{t("To tick", "टिक करना है", "டிக் செய்ய வேண்டும்")}</Chip>}</li>)}</ul></Section>}
+      {["waiting", "approved", "part"].includes(po.status) && <Btn small onClick={() => setWhy("close")}>{po.status === "part" ? t("Close: the rest is not coming", "बंद करें: बाकी नहीं आएगा", "மூடு: மீதி வராது") : t("Cancel this order", "ऑर्डर रद्द करें", "ஆர்டரை ரத்து செய்")}</Btn>}
+      {why && <Sheet title={why === "refuse" ? t("Refuse this order") : t("Close this order", "यह ऑर्डर बंद करें", "இந்த ஆர்டரை மூடு")} onClose={() => setWhy("")} footer={<Btn kind="primary" className="block" disabled={busy || !note.trim()} onClick={() => run(() => (why === "refuse" ? rpc("decide_po", { p_po: id, p_approve: false, p_note: note }) : rpc("close_po", { p_po: id, p_reason: note })))}>{t("Save", "सेव करें", "சேமி")}</Btn>}>
         <Field label={t("Why", "क्यों", "ஏன்")}><TextIn value={note} onValue={setNote} autoFocus /></Field><Err error={err} /></Sheet>}
     </Page>
   );

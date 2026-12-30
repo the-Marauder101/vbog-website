@@ -1,4 +1,4 @@
-// Opens every other office screen once as the owner: each must load clean at phone width.
+// Opens every other office screen once as the owner, and the staff screens in Tamil and Hindi: each must load clean at phone width.
 const { chromium, session, visit, finish } = require("./kit.cjs");
 (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -10,6 +10,13 @@ const { chromium, session, visit, finish } = require("./kit.cjs");
     ["reports/vendors", "owner-reports-vendors"], ["reports/missing", "owner-reports-missing"], ["reports/stock", "owner-reports-stock"],
     ["claims", "owner-claims"], ["goods/missing", "owner-goods-missing"], ["goods/all", "owner-goods-all"], ["money/paper", "owner-money-paper"], ["money/approvals", "owner-money-approvals"], ["money/files", "owner-money-files"], ["cash", "owner-cash"], ["cash/bank", "owner-cash-bank"], ["po", "owner-orders"], ["count", "owner-count"], ["send", "owner-send"], ["admin/shops", "owner-admin-shops"], ["admin/vendors", "owner-admin-vendors"],
     ["admin/expenses", "owner-admin-expenses"], ["admin/settings", "owner-admin-settings"], ["staff", "owner-staff"]]) await visit(p, h, n);
+  // Tamil and Hindi words run longer: the shop's and godown's screens must still fit
+  await Promise.all([["mchk", "739204", "ta"], ["mchk", "739204", "hi"], ["godown", "615380", "ta"]].map(async ([login, pin, lang]) => {
+    const { page, ctx } = await session(browser, login, pin);
+    await page.evaluate((l) => localStorage.setItem("th-lang", l), lang); await page.reload();
+    for (const h of ["", "goods", "receive", "order", "po", "po/new", "wastage", "count", ...(login === "mchk" ? ["cash"] : ["send"])]) await visit(page, h, `${login}-${lang}-${h || "home"}`);
+    await ctx.close();
+  }));
   await browser.close();
   finish("sweep");
 })().catch((e) => { console.error(e); process.exit(1); });
