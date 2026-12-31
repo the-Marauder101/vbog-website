@@ -62,7 +62,8 @@ export function PhotoButtons({ onFiles, big, quiet, label = "Photograph a bill" 
 }
 
 /** Photos, full size on tap. Give it blobs just taken or paths already saved. */
-export function Photos({ blobs = [], paths = [], onRemove }: { blobs?: Blob[]; paths?: string[]; onRemove?: (i: number) => void }) {
+const NONE: Blob[] = [];      // one empty list: a new one on every draw would load the photos again and again
+export function Photos({ blobs = NONE, paths = [], onRemove }: { blobs?: Blob[]; paths?: string[]; onRemove?: (i: number) => void }) {
   const [urls, setUrls] = useState<string[]>([]);
   const [open, setOpen] = useState("");
   useEffect(() => {

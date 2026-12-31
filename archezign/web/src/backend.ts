@@ -1,6 +1,9 @@
 // Where the entries live: the Archezign Supabase project, or, when none is configured, sample data in memory.
 import { createClient } from "@supabase/supabase-js";
-import type { Data, Mode, Line } from "./ledger";
+import type { Mode, Line } from "./ledger";
+import type { All, Doc, Kind, Process, Receipt, Report, Stage, Step } from "./plan";
+import { today } from "./lib";
+import { setUp } from "./plan";
 import { dropJob, flush, isNetworkError, jobs, putJob, type Job } from "./outbox";
 import { sampleBackend } from "./sample";
 
@@ -9,6 +12,12 @@ export type BillIn = {
   lines: Line[]; note: string; photos: string[]; marks: string[]; reading?: unknown; paid_mode: Mode | "";
 };
 export type VoucherIn = { id: string; voucher_date: string; site_id: string | null; is_vendor: boolean; paid_to: string; purpose: string; mode: Mode; amount_p: number; photos: string[] };
+export type SiteIn = { site_id: string; name: string; active: boolean; client: string; phone: string; address: string; kind: Kind; value_p: number; start_on: string; finish_on: string | null };
+export type StepIn = Pick<Step, "owner" | "days" | "alongside" | "skipped" | "started_on" | "done_on">;
+export type StageIn = Omit<Stage, "site_id">;
+export type ReceiptIn = Omit<Receipt, "created_by" | "created_at" | "cancelled_at" | "cancel_reason">;
+export type ReportIn = Omit<Report, "created_by" | "created_at">;
+export type DocIn = Omit<Doc, "created_by" | "created_at">;
 export type NewPhotos = { path: string; blob: Blob }[];
 export type Me = { id: string; name: string; role: string };
 /** queued: there was no signal, so it is waiting on the phone. */
@@ -19,18 +28,28 @@ export interface Backend {
   me(): Promise<Me | null>;                 // null: nobody signed in
   signIn(user: string, password: string): Promise<void>;
   signOut(): Promise<void>;
-  load(): Promise<Data>;
+  load(): Promise<All>;
   saveBill(b: BillIn, photos: NewPhotos): Promise<Saved>;
   saveVoucher(v: VoucherIn, photos: NewPhotos): Promise<Saved>;
   cancel(kind: "bill" | "voucher", id: string, reason: string): Promise<void>;
   addSite(id: string, name: string): Promise<void>;
-  editSite(id: string, p: { name: string; active: boolean }): Promise<void>;
+  /** first: set when the site gets its plan: the step under way now, and what the client has paid so far. */
+  saveSite(s: SiteIn, first: { at: number; received_p: number } | null): Promise<void>;
+  editStep(id: string, p: StepIn): Promise<void>;
+  signOff(id: string, ok: boolean): Promise<void>;
+  saveStages(siteId: string, stages: StageIn[]): Promise<void>;
+  saveReceipt(r: ReceiptIn, photos: NewPhotos): Promise<Saved>;
+  cancelReceipt(id: string, reason: string): Promise<void>;
+  saveReport(r: ReportIn, photos: NewPhotos): Promise<Saved>;
+  addDocs(d: DocIn[], photos: NewPhotos): Promise<void>;
   editVendor(id: string, p: { name: string; phone: string; gstin: string; opening_p: number }): Promise<void>;
   photoUrl(path: string): Promise<string>;
   waiting(): Promise<Job[]>;
   sendWaiting(): Promise<number>;
   retry(j: Job): Promise<void>;
   discard(id: string): Promise<void>;
+  viewAs?(role: "owner" | "engineer"): void;   // preview only
+  samplePhoto?(): Promise<Blob>;
 }
 
 const cfg = (window as unknown as { AZ_CONFIG?: { supabaseUrl: string; supabaseKey: string } }).AZ_CONFIG;
@@ -43,11 +62,14 @@ function supabaseBackend(url: string, key: string): Backend {
   const ok = async <T,>(p: PromiseLike<{ data: unknown; error: { message: string } | null }>) => { const { data, error } = await p; if (error) throw new Error(plain(error.message)); return data as T; };
   const plain = (m: string) => /sites_name|vendors_name/.test(m) ? "That name is already in the list" : /JWT|refresh token/i.test(m) ? "Sign in again" : m;
 
+  // Bills and payment proofs are in one private bucket, site photos and drawings in another that site engineers may also open.
+  const place = (path: string): [string, string] => (path.startsWith("sites/") ? ["sites", path.slice(6)] : ["bills", path]);
+  const upload = async (f: NewPhotos[0]) => {
+    const [bucket, path] = place(f.path), { error } = await sb.storage.from(bucket).upload(path, f.blob, { contentType: f.blob.type || "image/jpeg" });
+    if (error && !/exists|duplicate/i.test(error.message)) throw new Error(error.message);
+  };
   const deliver = async (j: Job) => {
-    for (const f of j.files) {
-      const { error } = await sb.storage.from("bills").upload(f.path, f.blob, { contentType: f.blob.type || "image/jpeg" });
-      if (error && !/exists|duplicate/i.test(error.message)) throw new Error(error.message);
-    }
+    for (const f of j.files) await upload(f);
     await ok(sb.rpc(j.fn, j.args));
   };
   const send = async (id: string, label: string, fn: string, args: Job["args"], files: NewPhotos): Promise<Saved> => {
@@ -57,10 +79,10 @@ function supabaseBackend(url: string, key: string): Backend {
     return { queued: true };
   };
   // Supabase returns at most 1,000 rows a request
-  const all = async <T,>(table: string, order: string) => {
+  const all = async <T,>(table: string, order: string, then = "id") => {
     const rows: T[] = [];
     for (;;) {
-      const page = await ok<T[]>(sb.from(table).select("*").order(order).order("id").range(rows.length, rows.length + 999));
+      const page = await ok<T[]>(sb.from(table).select("*").order(order).order(then).range(rows.length, rows.length + 999));
       rows.push(...page);
       if (page.length < 1000) return rows;
     }
@@ -89,8 +111,10 @@ function supabaseBackend(url: string, key: string): Backend {
     async signOut() { localStorage.removeItem(CACHE); localStorage.removeItem(ME); await sb.auth.signOut(); },
     async load() {
       try {
-        const [sites, vendors, bills, vouchers, members] = await Promise.all([all("sites", "name"), all("vendors", "name"), all("bills", "created_at"), all("vouchers", "created_at"), all("members", "name")]);
-        const data = { sites, vendors, bills, vouchers, members } as Data;
+        // the database gives each login only the rows it may see: a site engineer gets no bills, payments or budgets
+        const [sites, vendors, bills, vouchers, members, jobs, contracts, steps, stages, receipts, reports, docs, process] = await Promise.all([all("sites", "name"), all("vendors", "name"), all("bills", "created_at"), all("vouchers", "created_at"), all("members", "name"),
+          all("jobs", "site_id", "site_id"), all("contracts", "site_id", "site_id"), all("steps", "site_id"), all("stages", "site_id"), all("receipts", "created_at"), all("reports", "created_at"), all("docs", "created_at"), ok<{ body: Process }[]>(sb.from("process").select("body"))]);
+        const data = { sites, vendors, bills, vouchers, members, jobs, contracts, steps, stages, receipts, reports, docs, process: process[0]?.body ?? { steps: [], stages: [] } } as All;
         try { localStorage.setItem(CACHE, JSON.stringify(data)); } catch { /* full: no offline copy */ }
         return data;
       } catch (e) {
@@ -103,9 +127,20 @@ function supabaseBackend(url: string, key: string): Backend {
     saveVoucher: (v, photos) => send(v.id, `Voucher, ${v.paid_to}`, "save_voucher", { p: v }, photos),
     cancel: (kind, id, reason) => ok(sb.rpc("cancel_entry", { p_kind: kind, p_id: id, p_reason: reason })),
     addSite: (id, name) => ok(sb.from("sites").insert({ id, name: name.trim() })),
-    editSite: (id, p) => ok(sb.from("sites").update({ ...p, name: p.name.trim() }).eq("id", id)),
+    async saveSite(s, first) {
+      const { data: rows } = first ? await sb.from("process").select("body") : { data: null };
+      const made = first && setUp((rows?.[0]?.body as Process) ?? { steps: [], stages: [] }, s.site_id, s.start_on, first.at, today(), () => crypto.randomUUID());
+      await ok(sb.rpc("save_site", { p: { ...s, ...made, received_p: first?.received_p ?? 0 } }));
+    },
+    editStep: (id, p) => ok(sb.rpc("edit_step", { p_id: id, p })),
+    signOff: (id, yes) => ok(sb.rpc("sign_step", { p_id: id, p_ok: yes })),
+    saveStages: (id, stages) => ok(sb.rpc("save_stages", { p_site: id, p: stages })),
+    saveReceipt: (r, photos) => send(r.id, "Money from client", "save_receipt", { p: r }, photos),
+    cancelReceipt: (id, reason) => ok(sb.rpc("cancel_receipt", { p_id: id, p_reason: reason })),
+    saveReport: (r, photos) => send(r.id, `Site report, ${r.report_date}`, "save_report", { p: r }, photos),
+    async addDocs(docs, photos) { for (const f of photos) await upload(f); await ok(sb.rpc("add_docs", { p: docs })); },
     editVendor: (id, p) => ok(sb.from("vendors").update({ ...p, name: p.name.trim() }).eq("id", id)),
-    async photoUrl(path) { return (await ok<{ signedUrl: string }>(sb.storage.from("bills").createSignedUrl(path, 3600))).signedUrl; },
+    async photoUrl(path) { return (await ok<{ signedUrl: string }>(sb.storage.from(place(path)[0]).createSignedUrl(place(path)[1], 3600))).signedUrl; },
     waiting: jobs,
     sendWaiting: () => flush(deliver),
     retry: async (j) => { await putJob({ ...j, error: undefined }); },
