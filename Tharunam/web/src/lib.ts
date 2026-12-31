@@ -76,7 +76,7 @@ export function rsShort(p: number) {
   const sg = p < 0 ? "−" : "";
   if (a >= 1e7) return `${sg}₹${(a / 1e7).toFixed(2)} Cr`;
   if (a >= 1e5) return `${sg}₹${(a / 1e5).toFixed(2)} L`;
-  if (a >= 1e3) return `${sg}₹${(a / 1e3).toFixed(1)}k`;
+  if (a >= 1e3) return `${sg}₹${n0.format(a)}`;
   return `${sg}₹${Math.round(a)}`;
 }
 export const qty = (v: unknown, unit?: string) => (v == null || v === "" ? "—" : `${nq.format(Number(v))}${unit ? ` ${unit}` : ""}`);
@@ -112,6 +112,17 @@ export function addDays(s: string, n: number) {
   return iso(d);
 }
 export const monthStart = (s: string) => `${s.slice(0, 7)}-01`;
+/** The days to compare with: one day against the same weekday last week, a month so far against the same days of the last month,
+ *  anything else against the same number of days just before it. */
+export function before(from: string, to: string, kind = ""): { from: string; to: string } {
+  if (from === to) return { from: addDays(from, -7), to: addDays(to, -7) };
+  if (kind === "month") {
+    const last = addDays(from, -1), start = monthStart(last), end = `${last.slice(0, 7)}${to.slice(7)}`;
+    return { from: start, to: end < last ? end : last };
+  }
+  const n = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
+  return { from: addDays(from, -n), to: addDays(from, -1) };
+}
 
 // ---------- language: English, Hindi, Tamil ----------
 export type Lang = "en" | "hi" | "ta";

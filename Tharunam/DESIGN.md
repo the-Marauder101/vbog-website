@@ -1,63 +1,68 @@
 # Tharunam Ops design system
 
-Material Design 3, applied to compact windows first (phones at 360 dp), because shop staff use Android phones in
-bright, busy kitchens and the office uses the same app on laptops. Operate mode: the screen exists to get a task done.
-Calm, legible, one idea per card. Tokens live at the top of `web/src/styles.css`; this file explains them.
+For phones first (360 px), because shop staff use Android phones in bright, busy kitchens; the office uses the same app on
+laptops. The screen exists to get a task done: calm, legible, one job at a time. Tokens live at the top of
+`web/src/styles.css`; this file explains them.
 
-## Colour
+## Colour: one job each
 
-Light scheme only (shops are bright). Built from Tharunam green with the amber of the த mark as tertiary.
+Light scheme only (shops are bright).
 
-| Role | Value | Use |
+| Colour | Values | Means |
 |---|---|---|
-| primary / on-primary | `#25684f` / `#fff` | Filled buttons, active tab, links, focus ring |
-| primary-container | `#aef0d0` | Done steps |
-| secondary-container | `#cde9dc` | Chosen option, tile icon, tonal button, picked item |
-| tertiary | `#7a5900` | Waiting badges |
-| error / error-container | `#ba1a1a` / `#ffdad6` | Danger text, red badges, "take up with vendor", error boxes |
-| success-container | `#b7f1bf` | "Reconciled", ok chips |
-| warning-container | `#ffddb0` | "Check our entry", recount rows, waiting chips |
-| info-container | `#dae2ff` | Hints |
-| surface | `#f5fbf6` | Page |
-| surface containers | lowest `#fff`, low `#eff5f0`, base `#e9efea`, high `#e4eae5`, highest `#dee4df` | Cards, tiles, app bar, sheets, dividers |
-| on-surface / variant | `#171d1a` / `#3f4945` | Text / secondary text |
-| outline / variant | `#6f7975` / `#bfc9c3` | Field and button borders / card borders |
-| inverse surface | `#2c322f` | Snackbar |
+| Signboard blue | `#1a4687` on white, deep `#0f2b57`, pale `#dde8f8` | You can press this, or this is where you are |
+| Green | `#146c3a`, pale `#d9f2e2` | Good, done, paid |
+| Amber | `#8a5200` text, pale `#ffecc8`, badge `#f5b52e` | Waiting for someone |
+| Red | `#b3221d`, pale `#fde4e1` | Wrong, short, money lost |
+| Cool greys | page `#f3f5f8`, records `#fff`, text `#141a24` / `#4c5566`, lines `#d5dae3` | Everything else |
+| த yellow | `#f5b52e` with deep blue | The logo tile and app icon only |
 
-Rules: hierarchy comes from tonal surfaces, not shadows. Status is always a word plus a colour, never colour alone.
-Severity on the owner board is a coloured dot in one list, not a red card per alert. No coloured side stripes.
+Why not green for the brand any more: green was the colour of buttons and links and also of "good", so a green word could be
+either. Now a green, amber or red mark always says something about the business. Never use the three for decoration or for buttons.
+Status is always a word plus a colour. Text contrast is at least 4.5:1. No coloured side stripes, no gradients on text.
 
 ## Type
 
-Roboto with Noto Sans Tamil and Noto Sans Devanagari (loaded from Google Fonts, system fallback). Base 16 px.
-Headline small 24/32 for page titles, title large 22/28 for sheet titles and the greeting, title medium 16/24 (500)
-for section heads, title small and label large 14/20 (500) for buttons, tabs and field labels, body 16/24,
-body small 12/16 for hints. Numbers use tabular figures.
+Anek (Ek Type, OFL), one family drawn for Latin, Tamil and Devanagari, so the three languages look like one app. The files are in
+`web/src/fonts` and load by script, so it works offline and nothing is asked of Google. Base 17 px (16 in Tamil), nothing under
+14 px except bar labels and badges. Page title 22/650, section 18/650, the one big figure 46/700. Figures are tabular.
 
-## Shape, spacing, size
+## Moving around
 
-4 dp grid. Page margin 16 (24 from 700 px). Corners: fields 4, chips and options 8, cards and tiles 12, big
-buttons 16, sheets 28 (top corners on phones), buttons and badges fully round. Touch targets at least 48 dp
-(40 dp for small buttons in dense rows). Fields 52 dp tall, outlined.
+- Phones: a bar at the bottom with the four or five places that role uses most (`web/src/nav.tsx`). It is always there, except
+  on single tasks (receiving, a delivery note, one bill) where the task's own button takes the place.
+- From 960 px: the bar becomes a side panel listing every section.
+- Owner and admins open on the Dashboard and *Home* always means the Dashboard. The full list of sections is *More*.
+  Everyone else opens on their own list of jobs.
+- One header per screen (`Page`): back arrow, title, at most two actions, account button (language, install, sign out).
 
-## Components
+## Pieces
 
-- Top app bar: surface container, logo tile, title, menu icon. No dark band.
-- Buttons: filled (primary action, one per view), outlined (default), tonal, text (ghost), danger (outlined, red text).
-- Home tiles: elevated cards with an icon in a secondary-container square, title, one-line hint, badge top right.
-- Dashboard numbers: at most three headline tiles (32 px figure at the end, what it is made of under the label); red container only when
-  money was lost; “—” with the reason when it cannot be known, never a false ₹0. Lists and tables, no charts.
-- Record cards (`.card.link`): name and amount on the first line, one muted line of facts, then status chips.
-- Signature: outlined white pad, 160 dp tall, *Clear* below; the button says what is still missing until it can be saved.
-- Tabs: primary tabs with a 3 dp rounded indicator.
-- Options (`Choice`, `seg`, language): outlined; the chosen one fills with secondary-container (with a tick for choices).
-- Bottom sheets: 28 dp top corners, drag handle, title large heading, close icon; centred dialog from 700 px.
-- Snackbar: inverse surface, bottom, 3 s; red or amber container for problems.
-- Icons: Material Symbols Rounded, inlined as SVG paths in `web/src/icons.ts` so they work offline. Add one by copying its
-  path from `@material-symbols/svg-400/rounded/<name>.svg`.
+- Records (`Table` on phones, `ul.rows`): one white block with a line between records: name and amount, one line of facts, then
+  status words. Columns say their part with `p`: `title`, `amount`, `chip`, `bare` (no label), `hide` (laptop and file only).
+  From 760 px the same data is a real table.
+- `compare`: tables whose point is comparing numbers across rows stay tables on phones, with the first column pinned.
+- Totals (`.stats`): one block split by hairlines; an odd first figure takes the full width.
+- Dashboard (`.takings`): money in first and largest, against the same period before; then food and slippage. The slippage part
+  turns pale red only when money was lost; “—” with the reason when it cannot be known, never a false ₹0. Length bars compare
+  shops. No other charts.
+- `seg`: a track for one of a few; the chosen one is raised. `Choice`: bigger boxes with a tick.
+- Buttons: filled blue (one per view), outlined, tonal (an action on one record, such as *Mark paid*), text, danger.
+- Sheets from the bottom on phones, centred from 700 px, the action fixed at the foot.
+- Loading shows grey blocks in the shape of what is coming. Snackbar sits above the bar.
+- Icons: Material Symbols Rounded as SVG paths in `web/src/icons.ts`. Add one from `@material-symbols/svg-400/rounded/<name>.svg`.
 
-## States and motion
+## Size, states, motion
 
-State layers: hover 8 %, pressed 12 % of the content colour. Focus: 3 px primary ring. Disabled: 38 % text, 12 % fill.
-Motion: standard easing `cubic-bezier(.2,0,0,1)` at 200 ms for state changes; sheets and menus enter with the emphasized
-decelerate curve (250 to 400 ms). All entrance motion is off under `prefers-reduced-motion`.
+Page margin 16 (24 from 760). Corners: controls 10, blocks 14, dashboard panel 18, sheets 24. Targets 48 px, 40 at the least in dense rows.
+Hover 7 %, pressed 13 % of the content colour; focus is a 3 px blue ring. 180 ms for state changes, sheets 250 to 400 ms, all
+off under `prefers-reduced-motion`.
+
+## What this is based on
+
+- Navigation in view beats navigation behind a menu: https://www.nngroup.com/articles/hamburger-menus/
+- Three to five places in a bottom bar, side navigation on large screens: https://developer.android.com/design/ui/mobile/guides/layout-and-content/layout-and-nav-patterns
+- Tables on phones, pinned first column: https://www.nngroup.com/articles/mobile-tables/
+- Amounts by position and length, colour second: https://www.nngroup.com/articles/dashboards-preattentive/
+- Neutral screens with colour kept for status: https://shopify.dev/docs/apps/design-guidelines/visual-design
+- The typeface: https://github.com/EkType/Anek

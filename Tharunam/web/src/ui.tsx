@@ -1,5 +1,5 @@
 // Small set of building blocks. Big targets, few choices, words plus colour for every status.
-import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, isValidElement, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ICONS, type IconName } from "./icons";
 import { FLAG_HELP, FLAG_TEXT, nm, signedUrl, useLang, useT, type Row } from "./lib";
@@ -112,21 +112,35 @@ export function Section({ title, right, children }: { title: ReactNode; right?: 
   );
 }
 
+/** What the shell tells a page: is it a place in the bar (no back arrow), where "up" leads, and the account button. */
+export const NavCtx = createContext<{ top: boolean; up: string; account: ReactNode }>({ top: false, up: "", account: null });
+
+/** One header per screen: back arrow (not on places in the bar), title, the page's own button, and the account button on top-level places. */
 export function Page({ title, back, right, children }: { title: string; back?: string; right?: ReactNode; children: ReactNode }) {
   const t = useT();
+  const nav = useContext(NavCtx);
+  const top = back === undefined || (back === "" && nav.top);
   return (
-    <main className="page">
-      <div className="page-head">
-        {back !== undefined && <a className="back" href={`#/${back}`} aria-label={t("Back", "वापस", "பின்")}><Icon name="arrow_back" /></a>}
-        <h1>{title}</h1>
-        {right}
-      </div>
-      {children}
-    </main>
+    <>
+      <header className="bar">
+        <div className="bar-in">
+          {!top && <a className="back" href={`#/${back || nav.up}`} aria-label={t("Back", "वापस", "பின்")}><Icon name="arrow_back" /></a>}
+          <h1>{title}</h1>
+          {right && <div className="bar-right">{right}</div>}
+          {top && <div className="bar-account">{nav.account}</div>}
+        </div>
+      </header>
+      <main className="page">{children}</main>
+    </>
   );
 }
 
-export function Loading() { const t = useT(); return <p className="muted pad">{t("Loading…", "लोड हो रहा है…", "ஏற்றுகிறது…")}</p>; }
+/** Grey bars where the content will be, so nothing jumps when it arrives. */
+export function Loading() {
+  const t = useT();
+  return <div className="skeleton" role="status"><span className="sr">{t("Loading…", "लोड हो रहा है…", "ஏற்றுகிறது…")}</span><i /><i /><i /><i /></div>;
+}
+export function PageLoading({ title, back }: { title: string; back?: string }) { return <Page title={title} back={back}><Loading /></Page>; }
 export function Err({ error }: { error: string }) { return error ? <p className="error" role="alert">{error}</p> : null; }
 export function Empty({ children }: { children: ReactNode }) { return <p className="empty">{children}</p>; }
 
@@ -408,19 +422,55 @@ export function Toaster() {
   return <div className="toast-wrap" aria-live="polite">{m && <div key={m.id} className={`toast ${m.tone}`} role="status">{m.tone === "ok" && <Icon name="check_circle" size={20} />}<span>{m.text}</span></div>}</div>;
 }
 
-/** A simple table with a header row; numbers right-aligned by giving the column cls "n". */
-export function Table({ cols, rows, empty, onRow }: {
-  cols: { k: string; h: string; cls?: string; f?: (v: unknown, r: Row) => ReactNode }[]; rows: Row[]; empty?: string; onRow?: (r: Row) => void;
-}) {
-  if (!rows.length) return <Empty>{empty ?? "Nothing here."}</Empty>;
+/** True on tablets and laptops. */
+export function useWide() {
+  const [w, set] = useState(() => window.matchMedia("(min-width: 760px)").matches);
+  useEffect(() => { const m = window.matchMedia("(min-width: 760px)"); const on = () => set(m.matches); m.addEventListener("change", on); return () => m.removeEventListener("change", on); }, []);
+  return w;
+}
+
+/** On a phone: "title" and "amount" share the first line, "chip" goes last, "bare" is a fact that needs no label, "hide" is left out; the rest are labelled facts. */
+export type Col = { k: string; h: string; cls?: string; f?: (v: unknown, r: Row) => ReactNode; p?: "title" | "amount" | "chip" | "bare" | "hide" };
+
+/** A list of records. Laptops get a table; phones get one block per record with nothing cut off at the edge.
+ *  "compare" keeps the table on phones too, first column pinned: for rows of numbers people read against each other. */
+export function Table({ cols, rows, empty, onRow, compare }: { cols: Col[]; rows: Row[]; empty?: string; onRow?: (r: Row) => void; compare?: boolean }) {
+  const wide = useWide();
+  const t = useT();
+  if (!rows.length) return <Empty>{empty ?? t("Nothing here.")}</Empty>;
+  const cell = (c: Col, r: Row): ReactNode => (c.f ? c.f(r[c.k], r) : r[c.k] ?? "—");
+  if (!wide && !compare) {
+    const title = cols.find((c) => c.p === "title") ?? cols[0];
+    const amount = cols.find((c) => c.p === "amount");
+    const chips = cols.filter((c) => c.p === "chip");
+    const facts = cols.filter((c) => c !== title && c !== amount && !chips.includes(c) && c.p !== "hide");
+    return (
+      <ul className="rows">
+        {rows.map((r, i) => {
+          const said = facts.map((c) => [c, cell(c, r)] as const).filter(([, v]) => v !== "—" && v !== "" && v != null && v !== false);
+          return (
+            <li key={r.id ?? i} className={`rec ${onRow ? "open" : ""}`}>
+              <div className="rec-top">
+                {onRow ? <button type="button" className="rec-open" onClick={() => onRow(r)}>{cell(title, r)}</button> : <strong className="rec-open">{cell(title, r)}</strong>}
+                {amount && <span className="rec-amount">{cell(amount, r)}</span>}
+              </div>
+              {said.length > 0 && <p className="rec-facts">{said.map(([c, v], x) => <Fragment key={c.k}>{x > 0 && <span className="dot" aria-hidden="true"> · </span>}<span>{c.p !== "bare" && c.h && <span className="k">{c.h} </span>}{v}</span></Fragment>)}</p>}
+              {chips.length > 0 && <div className="flagchips">{chips.map((c) => <Fragment key={c.k}>{cell(c, r)}</Fragment>)}</div>}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   return (
-    <div className="table-wrap">
+    <div className={`table-wrap ${compare ? "compare" : ""}`}>
       <table>
         <thead><tr>{cols.map((c) => <th key={c.k} className={c.cls}>{c.h}</th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.id ?? i} className={onRow ? "link" : ""} onClick={onRow ? () => onRow(r) : undefined}>
-              {cols.map((c) => <td key={c.k} className={c.cls}>{c.f ? c.f(r[c.k], r) : r[c.k] ?? "—"}</td>)}
+            <tr key={r.id ?? i} className={`rec ${onRow ? "open" : ""}`} onClick={onRow ? () => onRow(r) : undefined} tabIndex={onRow ? 0 : undefined}
+                onKeyDown={onRow ? (e) => { if (e.key === "Enter" && e.target === e.currentTarget) onRow(r); } : undefined}>
+              {cols.map((c) => <td key={c.k} className={c.cls}>{cell(c, r)}</td>)}
             </tr>
           ))}
         </tbody>

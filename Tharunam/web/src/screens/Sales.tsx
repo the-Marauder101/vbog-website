@@ -92,11 +92,11 @@ function Orders() {
       <div className="filters"><Select value={loc} onChange={setLoc} placeholder={t("All shops")} options={m.locations.filter((l) => l.type === "shop").map((l) => ({ value: l.id, label: l.name }))} label={t("Shop")} /></div>
       <Err error={error} />
       {!data ? <Loading /> : <Table rows={data} empty={t("No sales yet.")} cols={[
-        { k: "ordered_at", h: t("When"), f: (v, r) => (v ? when(v) : day(r.business_date)) },
-        { k: "location_id", h: t("Shop"), f: (v) => m.byId.get(String(v))?.name },
+        { k: "ordered_at", p: "bare", h: t("When"), f: (v, r) => (v ? when(v) : day(r.business_date)) },
+        { k: "location_id", p: "title", h: t("Shop"), f: (v) => m.byId.get(String(v))?.name },
         { k: "external_id", h: t("Order") },
-        { k: "sales_lines", h: t("Items"), f: (v) => (v as Row[]).map((l) => `${Number(l.qty)}× ${l.name}${l.menu_item_id ? "" : " ?"}`).join(", ") },
-        { k: "total_p", h: t("Total"), cls: "n", f: (v, r) => (r.cancelled ? <Chip tone="bad">{t("cancelled")}</Chip> : rs(v)) },
+        { k: "sales_lines", p: "bare", h: t("Items"), f: (v) => (v as Row[]).map((l) => `${Number(l.qty)}× ${l.name}${l.menu_item_id ? "" : " ?"}`).join(", ") },
+        { k: "total_p", p: "amount", h: t("Total"), cls: "n", f: (v, r) => (r.cancelled ? <Chip tone="bad">{t("cancelled")}</Chip> : rs(v)) },
         { k: "source", h: t("From"), f: (v) => (v === "petpooja_push" ? "Petpooja" : String(v)) },
       ]} />}
     </>
@@ -117,9 +117,9 @@ function Inbox() {
       <Btn small onClick={replay}>{t("Replay last 7 days")}</Btn>
       <Err error={error} />
       {!data ? <Loading /> : <Table rows={data} empty={t("Nothing received yet.")} cols={[
-        { k: "received_at", h: t("Received"), f: (v) => when(v) }, { k: "location_id", h: t("Shop"), f: (v) => (v ? m.byId.get(String(v))?.name : "—") },
+        { k: "received_at", p: "bare", h: t("Received"), f: (v) => when(v) }, { k: "location_id", p: "title", h: t("Shop"), f: (v) => (v ? m.byId.get(String(v))?.name : "—") },
         { k: "rest_id", h: "restID" }, { k: "order_id", h: t("Order") },
-        { k: "status", h: t("Status"), f: (v, r) => <Chip tone={v === "ingested" ? "ok" : v === "error" ? "bad" : "none"}>{String(v)}{r.error ? `: ${r.error}` : ""}</Chip> },
+        { k: "status", p: "chip", h: t("Status"), f: (v, r) => <Chip tone={v === "ingested" ? "ok" : v === "error" ? "bad" : "none"}>{String(v)}{r.error ? `: ${r.error}` : ""}</Chip> },
       ]} />}
     </>
   );

@@ -8,7 +8,7 @@ import { signArgs, SignOff, useBlankSign, useSignMissing } from "../sign";
 import { send } from "../outbox";
 import { PlacePicker, usePlace } from "../common";
 import { readBill, warmUpReader } from "../reader";
-import { Btn, CameraBtn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Photos, Select, Sheet, TextIn, toast, Icon, CheckHelp } from "../ui";
+import { Btn, CameraBtn, CheckHelp, Chip, Err, Field, Icon, ItemPicker, NumIn, Page, PageLoading, Photos, Select, Sheet, TextIn, toast } from "../ui";
 
 export default function Receive({ billId, more }: { billId?: string; more?: string }) {
   if (billId === "po") return <Capture po={more} />;
@@ -136,7 +136,7 @@ function Tick({ billId, redo }: { billId: string; redo: boolean }) {
   const [result, setResult] = useState<Row | null>(null);
 
   if (error) return <Page title={t("Delivery", "डिलीवरी", "டெலிவரி")} back="receive"><Err error={error} /></Page>;
-  if (!data) return <Loading />;
+  if (!data) return <PageLoading title={t("Delivery", "डिलीवरी", "டெலிவரி")} back="receive" />;
   const { bill, lines, rec, po } = data;
   const received = !!rec && !again;
   const mark = (id: string): Mark => marks[id] ?? { cond: "ok", qty: "", note: "" };
@@ -204,7 +204,7 @@ function Tick({ billId, redo }: { billId: string; redo: boolean }) {
                     <button type="button" className="link" onClick={() => setEdit(l)}>{t("Fix", "ठीक करें", "திருத்து")}</button>
                     {!l.item_id && <Chip tone="wait">{t("new item", "नया सामान", "புதிய பொருள்")}</Chip>}
                   </div>
-                  <div className="seg" role="radiogroup" aria-label={t("What came", "क्या आया", "என்ன வந்தது")}>
+                  <div className="seg tight" role="radiogroup" aria-label={t("What came", "क्या आया", "என்ன வந்தது")}>
                     {([["ok", t("Came", "आया", "வந்தது")], ["short", t("Less", "कम", "குறைவு")], ["not_received", t("Not came", "नहीं आया", "வரவில்லை")],
                        ["damaged", t("Damaged", "खराब", "சேதம்")], ["wrong_item", t("Wrong", "गलत", "தவறு")]] as const).map(([c, label]) => (
                       <button key={c} type="button" role="radio" aria-checked={k.cond === c} className={k.cond === c ? "on" : ""} onClick={() => setMark(l.id, { cond: c })}>{label}</button>

@@ -70,12 +70,24 @@ const { chromium, APP, OUT, ok, bad, session, makeBill, check, visit, signNote, 
   const own = await session(browser, "owner", "482915");
   p = own.page;
   await check(p, "owner-home");
+  // the owner lands on the dashboard, and Home from anywhere comes back to it, not to the list of options
+  const board = p.locator(".takings"), bar = p.getByRole("navigation", { name: "Main" });
+  await board.waitFor({ timeout: 8000 }).then(() => ok("owner: opens on the dashboard"), () => bad("owner: does not open on the dashboard"));
+  await bar.getByRole("link", { name: /More/ }).click();
+  await p.locator(".tile", { hasText: "Set-up" }).waitFor({ timeout: 8000 }).then(() => ok("owner: More lists every section"), () => bad("owner: More is empty"));
+  await check(p, "owner-more");
+  await p.locator(".tile", { hasText: "Reports" }).click(); await p.getByRole("heading", { name: "Reports" }).waitFor();
+  await p.getByRole("link", { name: "Back" }).click(); await p.waitForURL(/#\/more$/, { timeout: 5000 }).then(() => ok("owner: back from a section goes to the list"), () => bad(`owner: back went to ${p.url()}`));
+  await bar.getByRole("link", { name: /Dashboard/ }).click();
+  await board.waitFor({ timeout: 8000 }).then(() => ok("owner: one tap back to the dashboard"), () => bad("owner: dashboard not reached"));
+  (await p.getByRole("link", { name: "Back" }).count()) === 0 ? ok("owner: the dashboard is the top, nothing behind it") : bad("owner: the dashboard has a back arrow");
   await visit(p, "board", "owner-board");
   if (await p.locator(".shop-card").count()) { await p.locator(".shop-card").first().click(); await p.waitForURL(/#\/shop\//); await check(p, "owner-board-shop"); }
   else bad("owner-board: no shop cards");
   await visit(p, "bills", "owner-bills");
-  if (await p.locator("tr.link, .cards a, .list a").count()) {
-    await p.locator("tr.link, .cards a, .list a").first().click(); await check(p, "owner-bill");
+  await p.locator(".rec.open").first().waitFor();
+  if (await p.locator(".rec.open").count()) {
+    await p.locator(".rec.open .rec-open").first().click(); await check(p, "owner-bill");
   }
   // ---------- reconcile: the delivery the shop just ticked ----------
   for (const x of ["settle", "waiting", "ready", "shop", "done"]) await visit(p, `reconcile/${x}`, `owner-reconcile-${x}`);
@@ -96,7 +108,7 @@ const { chromium, APP, OUT, ok, bad, session, makeBill, check, visit, signNote, 
     }
   }
   await p.getByRole("searchbox", { name: "Bill no" }).fill("90101");
-  await p.locator("tr.link", { hasText: "90101" }).first().locator("td").first().click();   // not the check chip, that explains itself
+  await p.locator(".rec.open", { hasText: "90101" }).first().getByRole("button").first().click();   // not the check chip, that explains itself
   await p.locator(".settle .steps").waitFor({ timeout: 10000 }).then(() => ok("bill: shows where it stands (ticked, settled, reconciled)"), () => bad("bill: no progress steps"));
   await check(p, "owner-bill-settle");
   const steps = await p.locator(".settle .steps li.done").count();
@@ -121,7 +133,7 @@ const { chromium, APP, OUT, ok, bad, session, makeBill, check, visit, signNote, 
       const hit = document.elementFromPoint(innerWidth / 2, innerHeight - 30)?.closest(".viewer") != null
         && document.elementFromPoint(20, 20)?.closest(".viewer") != null;
       return { full: r.width >= innerWidth && r.height >= innerHeight, solid: !/rgba\(.*, 0\.\d+\)/.test(bg), parent: document.querySelector(".viewer").parentElement.tagName,
-        top: getComputedStyle(document.querySelector(".top")).visibility, hit };
+        top: getComputedStyle(document.querySelector(".bar")).visibility, hit };
     });
     v.full && v.solid && v.parent === "BODY" && v.hit && v.top === "hidden"
       ? ok("photo: opens full screen on a solid background, nothing from the page shows through") : bad(`photo viewer: ${JSON.stringify(v)}`);
@@ -132,7 +144,7 @@ const { chromium, APP, OUT, ok, bad, session, makeBill, check, visit, signNote, 
     await viewer.getByRole("button", { name: "Turn" }).click(); await p.waitForTimeout(250);
     await p.screenshot({ path: path.join(OUT, "owner-photo-zoomed.png") });
     await viewer.getByRole("button", { name: "Close" }).click();
-    (await viewer.count()) === 0 && (await p.evaluate(() => !document.body.classList.contains("viewing") && getComputedStyle(document.querySelector(".top")).visibility === "visible"))
+    (await viewer.count()) === 0 && (await p.evaluate(() => !document.body.classList.contains("viewing") && getComputedStyle(document.querySelector(".bar")).visibility === "visible"))
       ? ok("photo: closes and the page comes back") : bad("photo: viewer did not close cleanly");
   }
   const vendorIssue = p.locator(".issue.vendor").first();
@@ -164,7 +176,7 @@ const { chromium, APP, OUT, ok, bad, session, makeBill, check, visit, signNote, 
   await check(p, "owner-bill-after");
   // the coffee short claim keeps the bill waiting on the vendor; the ledger takes the credit note
   await visit(p, "money/dues", "owner-money-dues-ledger");
-  await p.locator("tr.link", { hasText: "Vethaa" }).first().click();
+  await p.locator(".rec.open", { hasText: "Vethaa" }).first().click();
   await p.waitForURL(/#\/ledger\//, { timeout: 8000 }).then(() => ok("dues: a vendor opens their ledger"), () => bad("dues: no ledger"));
   await check(p, "owner-ledger");
   /90101/.test(await p.locator(".ledger").innerText().catch(() => "")) ? ok("ledger: the ticked bill is on the vendor's ledger") : bad("ledger: bill 90101 missing");
@@ -204,7 +216,7 @@ const { chromium, APP, OUT, ok, bad, session, makeBill, check, visit, signNote, 
   // edit an item: change its Tamil name and save
   await visit(p, "admin/items", "owner-admin-items");
   await p.getByRole("searchbox", { name: "Find" }).fill("Coffee Powder");
-  await p.locator("tr.link").first().click();
+  await p.locator(".rec.open").first().click();
   await p.getByRole("dialog").waitFor();
   await p.getByLabel("தமிழ்").fill("காபி தூள்");
   await check(p, "owner-admin-item-edit");

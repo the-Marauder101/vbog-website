@@ -44,11 +44,11 @@ function Transfer() {
       <div className="filters"><TextIn type="search" placeholder={t("Find item")} value={s} onValue={setS} aria-label={t("Find item")} /><Btn small kind="primary" onClick={() => setEdit({})}><Icon name="add" size={20} /> {t("Set a price")}</Btn></div>
       <p className="muted small">{t("Prices seeded from the October godown report are marked “confirm”. A transfer cannot go out for an item with no price.")}</p>
       <Table rows={rows} onRow={setEdit} cols={[
-        { k: "item_id", h: t("Item"), f: (v) => <a href={`#/item/${v}`} onClick={(e) => e.stopPropagation()}>{nm(lang, m.byId.get(String(v)))}</a> },
-        { k: "party_id", h: t("For"), f: (v) => (v ? m.byId.get(String(v))?.name : t("every shop")) },
-        { k: "price_p", h: t("Price"), cls: "n", f: (v, r) => `${rs(v)} / ${m.byId.get(r.item_id)?.base_unit ?? ""}` },
+        { k: "item_id", p: "title", h: t("Item"), f: (v) => <a href={`#/item/${v}`} onClick={(e) => e.stopPropagation()}>{nm(lang, m.byId.get(String(v)))}</a> },
+        { k: "party_id", p: "bare", h: t("For"), f: (v) => (v ? m.byId.get(String(v))?.name : t("every shop")) },
+        { k: "price_p", p: "amount", h: t("Price"), cls: "n", f: (v, r) => `${rs(v)} / ${m.byId.get(r.item_id)?.base_unit ?? ""}` },
         { k: "valid_from", h: t("From"), f: (v) => day(v) },
-        { k: "reason", h: t("Note"), f: (v) => (String(v ?? "").includes("confirm") ? <Chip tone="wait">{t("confirm")}</Chip> : v) },
+        { k: "reason", h: t("Note"), f: (v) => (String(v ?? "").includes("confirm") ? <Chip tone="wait">{t("confirm")}</Chip> : (v as string) ?? "—") },
       ]} />
       {edit && <SetPrice kind="transfer" row={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); reload(); }} />}
     </>
@@ -71,9 +71,9 @@ function Purchase() {
       <div className="filters"><TextIn type="search" placeholder={t("Find item")} value={s} onValue={setS} aria-label={t("Find item")} /><Btn small kind="primary" onClick={() => setEdit({})}><Icon name="add" size={20} /> {t("Set a price")}</Btn></div>
       <p className="muted small">{t("Agreed purchase prices. A bill line above its vendor's price by more than the set margin is flagged. “Any vendor” is the godown's price sheet.")}</p>
       <Table rows={rows} onRow={setEdit} cols={[
-        { k: "item_id", h: t("Item"), f: (v) => <a href={`#/item/${v}`} onClick={(e) => e.stopPropagation()}>{nm(lang, m.byId.get(String(v)))}</a> },
-        { k: "vendor_id", h: t("Vendor"), f: (v) => (v ? m.byId.get(String(v))?.name : t("any vendor")) },
-        { k: "price_p", h: t("Price"), cls: "n", f: (v, r) => `${rs(v)} / ${r.unit || m.byId.get(r.item_id)?.base_unit || ""}` },
+        { k: "item_id", p: "title", h: t("Item"), f: (v) => <a href={`#/item/${v}`} onClick={(e) => e.stopPropagation()}>{nm(lang, m.byId.get(String(v)))}</a> },
+        { k: "vendor_id", p: "bare", h: t("Vendor"), f: (v) => (v ? m.byId.get(String(v))?.name : t("any vendor")) },
+        { k: "price_p", p: "amount", h: t("Price"), cls: "n", f: (v, r) => `${rs(v)} / ${r.unit || m.byId.get(r.item_id)?.base_unit || ""}` },
         { k: "valid_from", h: t("From"), f: (v) => day(v) },
         { k: "reason", h: t("Note") },
       ]} />
@@ -130,8 +130,8 @@ function Conflicts() {
     <>
       <p className="muted">{t("The same item sent at different prices on the same day (e.g. sugar at ₹52 and ₹62 on 1 Oct). Set one price per item.")}</p>
       <Table rows={data} empty={t("None.")} cols={[
-        { k: "transfer_date", h: t("Day"), f: (v) => day(v) }, { k: "item_id", h: t("Item"), f: (v) => <a href={`#/item/${v}`} onClick={(e) => e.stopPropagation()}>{nm(lang, m.byId.get(String(v)))}</a> },
-        { k: "prices", h: t("Prices"), f: (v) => (v as number[]).map((p) => rs(p)).join(" · ") }, { k: "transfers", h: t("Transfers"), cls: "n" },
+        { k: "transfer_date", p: "bare", h: t("Day"), f: (v) => day(v) }, { k: "item_id", p: "title", h: t("Item"), f: (v) => <a href={`#/item/${v}`} onClick={(e) => e.stopPropagation()}>{nm(lang, m.byId.get(String(v)))}</a> },
+        { k: "prices", p: "bare", h: t("Prices"), f: (v) => (v as number[]).map((p) => rs(p)).join(" · ") }, { k: "transfers", h: t("Transfers"), cls: "n" },
       ]} />
     </>
   );
@@ -148,9 +148,9 @@ function Drift() {
     <>
       <p className="muted">{t("Items whose price from the same vendor moved more than 10% between its lowest and highest bill (per base unit).")}</p>
       <Table rows={data} empty={t("None.")} cols={[
-        { k: "item_id", h: t("Item"), f: (v) => <a href={`#/item/${v}`} onClick={(e) => e.stopPropagation()}>{nm(lang, m.byId.get(String(v)))}</a> }, { k: "vendor_id", h: t("Vendor"), f: (v) => m.byId.get(String(v))?.name },
+        { k: "item_id", p: "title", h: t("Item"), f: (v) => <a href={`#/item/${v}`} onClick={(e) => e.stopPropagation()}>{nm(lang, m.byId.get(String(v)))}</a> }, { k: "vendor_id", p: "bare", h: t("Vendor"), f: (v) => m.byId.get(String(v))?.name },
         { k: "min_p", h: t("Low"), cls: "n", f: (v) => rs(v) }, { k: "max_p", h: t("High"), cls: "n", f: (v) => rs(v) },
-        { k: "last_p", h: t("Last"), cls: "n", f: (v, r) => `${rs(v)} (${day(r.last_date)})` }, { k: "spread_pct", h: t("Spread"), cls: "n", f: (v) => pct(v) },
+        { k: "last_p", h: t("Last"), cls: "n", f: (v, r) => `${rs(v)} (${day(r.last_date)})` }, { k: "spread_pct", p: "amount", h: t("Spread"), cls: "n", f: (v) => pct(v) },
         { k: "bills", h: t("Bills"), cls: "n" },
       ]} />
     </>
@@ -173,9 +173,9 @@ function Rises() {
       <p className="muted">{t("Average price in the last 14 days against the 14 days before, per vendor. Shown when it rose more than 5% (vegetables and fruit 20%). Bills with a rise get a check to settle.")}</p>
       <label className="check-row"><input type="checkbox" checked={allRows} onChange={(e) => setAll(e.target.checked)} /> {t("Show every rise, small ones too")}</label>
       <Table rows={rows} empty={t("No prices went up.")} cols={[
-        { k: "item_id", h: t("Item"), f: (v) => <a href={`#/item/${v}`} onClick={(e) => e.stopPropagation()}>{nm(lang, m.byId.get(String(v)))}</a> }, { k: "vendor_id", h: t("Vendor"), f: (v) => m.byId.get(String(v))?.name },
+        { k: "item_id", p: "title", h: t("Item"), f: (v) => <a href={`#/item/${v}`} onClick={(e) => e.stopPropagation()}>{nm(lang, m.byId.get(String(v)))}</a> }, { k: "vendor_id", p: "bare", h: t("Vendor"), f: (v) => m.byId.get(String(v))?.name },
         { k: "was_p", h: t("Before"), cls: "n", f: (v, r) => `${rs(v)}/${unit(r)}` }, { k: "now_p", h: t("Now"), cls: "n", f: (v, r) => `${rs(v)}/${unit(r)}` },
-        { k: "change_pct", h: t("Up"), cls: "n", f: (v, r) => <Chip tone={r.over ? "bad" : "none"}>+{pct(v)}</Chip> },
+        { k: "change_pct", p: "amount", h: t("Up"), cls: "n", f: (v, r) => <Chip tone={r.over ? "bad" : "none"}>+{pct(v)}</Chip> },
         { k: "last_p", h: t("Last bill"), cls: "n", f: (v, r) => `${rs(v)} (${day(r.last_date)})` },
       ]} />
     </>

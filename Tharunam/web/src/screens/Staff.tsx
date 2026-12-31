@@ -30,10 +30,10 @@ export default function Staff() {
       <Err error={error} />
       <label className="check"><input type="checkbox" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} /> {t("Show switched-off logins")}</label>
       {!data ? <Loading /> : <Table rows={rows} onRow={setEdit} empty={t("No staff yet.")} cols={[
-        { k: "full_name", h: t("Name") }, { k: "login", h: t("Login ID") }, { k: "role", h: t("Role"), f: (v) => t(roleName(String(v))) },
-        { k: "location_ids", h: t("Places"), f: (v, r) => (needsPlaces(r.role) ? places(v as string[]) : t("All")) },
+        { k: "full_name", h: t("Name") }, { k: "login", h: t("Login ID") }, { k: "role", p: "bare", h: t("Role"), f: (v) => t(roleName(String(v))) },
+        { k: "location_ids", p: "bare", h: t("Places"), f: (v, r) => (needsPlaces(r.role) ? places(v as string[]) : t("All")) },
         { k: "last_sign_in_at", h: t("Last signed in"), f: (v) => (v ? when(v) : "—") },
-        { k: "active", h: "", f: (v) => (v ? <Chip tone="ok">{t("On")}</Chip> : <Chip tone="bad">{t("Off")}</Chip>) },
+        { k: "active", p: "amount", h: "", f: (v) => (v ? <Chip tone="ok">{t("On")}</Chip> : <Chip tone="bad">{t("Off")}</Chip>) },
       ]} />}
       {edit && <Person row={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); reload(); }} />}
     </Page>

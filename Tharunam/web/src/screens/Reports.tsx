@@ -56,8 +56,8 @@ function Food() {
       <p className="muted small">{t("Food = goods received in the period at purchase cost (bills, plus godown transfers at cost). Staff food is excluded. Sales are net of discounts, before tax.")}</p>
       <Btn small onClick={() => download(`food-cost-${from}-${to}.csv`, csv(rows, cols))}>CSV</Btn>
       <Err error={error} />
-      {!data ? <Loading /> : <Table rows={rows} empty={t("No sales or receipts in this period.")} cols={[
-        { k: "zone", h: t("Zone") }, { k: "name", h: t("Shop") }, { k: "net_p", h: t("Sales"), cls: "n", f: (v) => rs0(v) },
+      {!data ? <Loading /> : <Table compare rows={rows} empty={t("No sales or receipts in this period.")} cols={[
+        { k: "name", h: t("Shop"), f: (v, r) => <>{String(v)}<br /><small className="muted">{r.zone}</small></> }, { k: "net_p", h: t("Sales"), cls: "n", f: (v) => rs0(v) },
         { k: "food_cost_p", h: t("Food"), cls: "n", f: (v) => rs0(v) }, { k: "food_pct", h: "%", cls: "n", f: (v) => <b className={Number(v) > 35 ? "bad" : ""}>{pct(v)}</b> },
         { k: "disposables_p", h: t("Disposables"), cls: "n", f: (v, r) => `${rs0(v)} · ${pct(r.disp_pct)}` },
         { k: "wastage_p", h: t("Wastage"), cls: "n", f: (v) => rs0(v) }, { k: "staff_food_p", h: t("Staff food"), cls: "n", f: (v) => rs0(v) },
@@ -89,11 +89,11 @@ function Slippage() {
         ["out_qty", "Out"], ["close_qty", "Close"], ["actual_use", "Used"], ["expected_use", "Sales say"], ["wastage_qty", "Wasted"], ["unexplained_qty", "Unexplained"], ["unit", "Unit"], ["unexplained_p", "Unexplained ₹", money]]))}>CSV</Btn>
       <Err error={error} />
       {!data ? <Loading /> : <Table rows={rows} empty={t("No consecutive counts in this period.")} cols={[
-        { k: "to_date", h: t("Night"), f: (v) => day(v) }, { k: "shop", h: t("Shop") }, { k: "item", h: t("Item") },
+        { k: "to_date", p: "bare", h: t("Night"), f: (v) => day(v) }, { k: "shop", p: "bare", h: t("Shop") }, { k: "item", p: "title", h: t("Item") },
         { k: "actual_use", h: t("Used"), cls: "n", f: (v) => Number(v).toFixed(2) }, { k: "expected_use", h: t("Sales say"), cls: "n", f: (v) => Number(v).toFixed(2) },
         { k: "wastage_qty", h: t("Wasted"), cls: "n", f: (v) => Number(v).toFixed(2) },
         { k: "unexplained_qty", h: t("Unexplained"), cls: "n", f: (v, r) => <span className={Number(v) > 0 ? "bad" : ""}>{Number(v).toFixed(2)} {r.unit}</span> },
-        { k: "unexplained_p", h: "₹", cls: "n", f: (v, r) => (r.no_sales_data ? <Chip tone="wait">{t("no sales")}</Chip> : rs0(v)) },
+        { k: "unexplained_p", p: "amount", h: "₹", cls: "n", f: (v, r) => (r.no_sales_data ? <Chip tone="wait">{t("no sales")}</Chip> : rs0(v)) },
       ]} />}
     </>
   );
@@ -139,7 +139,7 @@ function Vendors() {
     <>
       <Btn small onClick={() => download("vendor-scorecard.csv", csv(data, [["name", "Vendor"], ["bills", "Bills"], ["total_mismatches", "Totals wrong"], ["keying_errors", "Keying errors"],
         ["price_changes", "Price changes"], ["short_bills", "Short deliveries"], ["claims_p", "Claims ₹", money], ["recovered_p", "Recovered ₹", money]]))}>CSV</Btn>
-      <Table rows={data.filter((r) => r.bills > 0)} cols={[
+      <Table compare rows={data.filter((r) => r.bills > 0)} cols={[
         { k: "name", h: t("Vendor") }, { k: "bills", h: t("Bills"), cls: "n" },
         { k: "total_mismatches", h: t("Totals wrong"), cls: "n", f: (v, r) => <span className={Number(v) / r.bills > 0.05 ? "bad" : ""}>{String(v)}</span> },
         { k: "keying_errors", h: t("Keying errors"), cls: "n" }, { k: "price_changes", h: t("Price changes"), cls: "n" }, { k: "short_bills", h: t("Short"), cls: "n" },
@@ -161,7 +161,7 @@ function Missing() {
       <Range from={from} to={to} setFrom={setFrom} setTo={setTo} />
       <p className="muted small">{t("Days where a shop has no sales, no deliveries or no night count. A gap in data is shown, never guessed.")}</p>
       <Err error={error} />
-      {!data ? <Loading /> : <Table rows={rows} empty={t("Nothing missing.")} cols={[
+      {!data ? <Loading /> : <Table compare rows={rows} empty={t("Nothing missing.")} cols={[
         { k: "day", h: t("Day"), f: (v) => day(v) }, { k: "name", h: t("Shop") },
         { k: "has_sales", h: t("Sales"), f: mark }, { k: "has_receipts", h: t("Deliveries"), f: mark }, { k: "has_count", h: t("Count"), f: mark },
       ]} />}
@@ -182,7 +182,7 @@ function Stock() {
       <p className="muted small">{t("Last count plus everything that moved since. Items never counted start from zero.")}</p>
       <Err error={error} />
       {!data ? <Loading /> : <Table rows={rows} empty={t("No stock movement here yet.")} cols={[
-        { k: "item", h: t("Item") }, { k: "qty_base", h: t("On hand"), cls: "n", f: (v, r) => `${Number(v).toFixed(2)} ${r.unit}` },
+        { k: "item", h: t("Item") }, { k: "qty_base", p: "amount", h: t("On hand"), cls: "n", f: (v, r) => `${Number(v).toFixed(2)} ${r.unit}` },
         { k: "last_count_date", h: t("Last counted"), f: (v) => day(v) }, { k: "last_count_qty", h: t("Then"), cls: "n", f: (v) => (v == null ? "—" : Number(v).toFixed(2)) },
       ]} />}
     </>

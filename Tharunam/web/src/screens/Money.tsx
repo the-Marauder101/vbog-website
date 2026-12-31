@@ -54,8 +54,8 @@ function Dues() {
         return (
           <Section key={c} title={t(`Paid ${c}`.replace("Paid no cycle set", "No payment cycle set"))} right={<strong>{rs0(sum("net_due_p", l))}</strong>}>
             <Table rows={l} onRow={(r) => go(`ledger/${r.vendor_id}`)} cols={[
-              { k: "name", h: t("Vendor"), f: (v, r) => <>{String(v)}{Number(r.no_paper_n) > 0 && <> <Chip tone="wait">{r.no_paper_n} {t("paper missing")}</Chip></>}</> },
-              { k: "net_due_p", h: t("To pay"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> },
+              { k: "name", p: "title", h: t("Vendor"), f: (v, r) => <>{String(v)}{Number(r.no_paper_n) > 0 && <> <Chip tone="wait">{r.no_paper_n} {t("paper missing")}</Chip></>}</> },
+              { k: "net_due_p", p: "amount", h: t("To pay"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> },
               { k: "overdue_p", h: t("Overdue"), cls: "n", f: (v) => (Number(v) > 0 ? <span className="bad">{rs0(v)}</span> : "—") },
               { k: "open_claims_p", h: t("Claims off"), cls: "n", f: (v) => (Number(v) ? `−${rs0(v)}` : "—") },
               { k: "held_p", h: t("Held"), cls: "n", f: (v) => (Number(v) ? rs0(v) : "—") },
@@ -170,8 +170,8 @@ function Approvals({ onChange }: { onChange: () => void }) {
         <span className="muted small">{t("for")} {m.byId.get(p.location_id)?.name} · {when(p.created_at)}</span><span><Chip tone="wait">{t("Waiting for approval")}</Chip></span></a></li>)}
       </ul>
       {closed.length > 0 && <Section title={t("Decided")}><Table rows={closed} cols={[
-        { k: "created_at", h: t("Asked"), f: (v) => day(v) }, { k: "vendor_id", h: t("Vendor"), f: (v) => m.byId.get(String(v))?.name }, { k: "amount_p", h: t("Amount"), cls: "n", f: (v) => rs(v) },
-        { k: "status", h: "", f: (v) => <Chip tone={ASK[String(v)]?.[1]}>{t(ASK[String(v)]?.[0] ?? String(v))}</Chip> }, { k: "decided_by", h: t("By"), f: (v) => data.who.get(String(v)) ?? "—" }, { k: "decide_note", h: t("Reason") }]} /></Section>}
+        { k: "created_at", p: "bare", h: t("Asked"), f: (v) => day(v) }, { k: "vendor_id", p: "title", h: t("Vendor"), f: (v) => m.byId.get(String(v))?.name }, { k: "amount_p", p: "amount", h: t("Amount"), cls: "n", f: (v) => rs(v) },
+        { k: "status", p: "chip", h: "", f: (v) => <Chip tone={ASK[String(v)]?.[1]}>{t(ASK[String(v)]?.[0] ?? String(v))}</Chip> }, { k: "decided_by", h: t("By"), f: (v) => data.who.get(String(v)) ?? "—" }, { k: "decide_note", h: t("Reason") }]} /></Section>}
       {act && <Decide {...act} onClose={() => setAct(null)} onDone={done} />}
     </>
   );
@@ -299,9 +299,9 @@ function Statements() {
       <p className="muted">{t("A vendor's closing balance (from their statement or printed on a bill) next to what our books say on the same day.")}</p>
       <Btn small onClick={() => setAdd(true)}><Icon name="add" size={20} /> {t("Add statement")}</Btn>
       <Table rows={data} empty={t("No statements yet.")} cols={[
-        { k: "as_of", h: t("As of"), f: (v) => day(v) }, { k: "vendor", h: t("Vendor") }, { k: "account", h: t("Account") },
+        { k: "as_of", p: "bare", h: t("As of"), f: (v) => day(v) }, { k: "vendor", p: "title", h: t("Vendor") }, { k: "account", p: "bare", h: t("Account") },
         { k: "stated_p", h: t("They say"), cls: "n", f: (v) => rs0(v) }, { k: "ours_p", h: t("We say"), cls: "n", f: (v) => rs0(v) },
-        { k: "diff", h: t("Difference"), cls: "n", f: (_v, r) => { const d = Number(r.stated_p) - Number(r.ours_p); return <span className={Math.abs(d) > 10000 ? "bad" : ""}>{rs0(d)}</span>; } },
+        { k: "diff", p: "amount", h: t("Difference"), cls: "n", f: (_v, r) => { const d = Number(r.stated_p) - Number(r.ours_p); return <span className={Math.abs(d) > 10000 ? "bad" : ""}>{rs0(d)}</span>; } },
         { k: "source", h: t("Source") },
       ]} />
       {add && <AddStatement vendors={m.vendors} onClose={() => setAdd(false)} onDone={() => { setAdd(false); reload(); }} />}

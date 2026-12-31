@@ -158,16 +158,16 @@ function Office({ tab }: { tab: string }) {
           <Stat label={t("Counted against Petpooja cash")} value={rs0(sum("diff_p"))} sub={t("minus = short, plus = over")} tone={sum("diff_p") < -data.tol ? "bad" : undefined} />
         </div>
         <Table rows={data.days} onRow={(r) => r.closing_id && setSee(r)} empty={t("No sales or cash counts in these days.")} cols={[
-          { k: "business_date", h: t("Day", "दिन", "நாள்"), f: (v) => day(v) }, { k: "location_id", h: t("Shop", "दुकान", "கடை"), f: (v) => m.byId.get(String(v))?.name },
+          { k: "business_date", p: "bare", h: t("Day", "दिन", "நாள்"), f: (v) => day(v) }, { k: "location_id", p: "title", h: t("Shop", "दुकान", "கடை"), f: (v) => m.byId.get(String(v))?.name },
           { k: "cash_p", h: t("Cash sales"), cls: "n", f: (v) => rs0(v) },
           { k: "counted_p", h: t("Counted", "गिना गया", "எண்ணப்பட்டது"), cls: "n", f: (v) => (v == null ? <Chip tone="bad">{t("not counted")}</Chip> : rs0(v)) },
-          { k: "diff_p", h: t("Difference", "फ़र्क", "வித்தியாசம்"), cls: "n", f: (v) => <span className={diffTone(v, data.tol)}>{v == null ? "—" : rs0(v)}</span> },
-          { k: "card_p", h: t("Card", "कार्ड", "கார்டு"), cls: "n", f: (v) => rs0(v) }, { k: "upi_p", h: "UPI", cls: "n", f: (v) => rs0(v) },
-          { k: "online_p", h: t("Online"), cls: "n", f: (v) => rs0(v) }, { k: "total_p", h: t("All sales"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }]} />
+          { k: "diff_p", p: "amount", h: t("Difference", "फ़र्क", "வித்தியாசம்"), cls: "n", f: (v) => <span className={diffTone(v, data.tol)}>{v == null ? t("no sales yet") : !Number(v) ? t("exact") : `${rs0(Math.abs(Number(v)))} ${Number(v) < 0 ? t("short") : t("over")}`}</span> },
+          { k: "card_p", p: "hide", h: t("Card", "कार्ड", "கார்டு"), cls: "n", f: (v) => rs0(v) }, { k: "upi_p", p: "hide", h: "UPI", cls: "n", f: (v) => rs0(v) },
+          { k: "online_p", p: "hide", h: t("Online"), cls: "n", f: (v) => rs0(v) }, { k: "total_p", h: t("All sales"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }]} />
         <p><Btn small disabled={!data.days.length} onClick={() => download(`cash-${from}-${to}.csv`, csv(data.days, [["business_date", "Day"], ["location_id", "Shop", (v) => m.byId.get(String(v))?.name ?? ""], ...(["cash_p", "card_p", "upi_p", "online_p", "other_p", "total_p", "opening_p", "counted_p", "kept_p", "paid_out_p", "diff_p", "counted_card_p", "counted_upi_p"].map((k) => [k, `${k.replace(/_p$/, "").replace(/_/g, " ")} ₹`, r2]) as [string, string, (v: unknown) => unknown][]), ["paid_out_note", "paid for"]]))}><Icon name="download" size={20} /> CSV</Btn></p>
       </> : <>
         <div className="stats"><Stat label={t("Cash still at the shops")} value={rs0(waiting)} tone={waiting > 0 ? "wait" : "ok"} /><Stat label={t("Deposits to check")} value={check} tone={check ? "wait" : "ok"} /></div>
-        <Table rows={data.wait} empty={t("No shop has counted cash yet.")} cols={[{ k: "name", h: t("Shop", "दुकान", "கடை") }, { k: "waiting_p", h: t("Still there"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }, { k: "last_deposit", h: t("Last handed on"), f: (v) => (v ? day(v) : t("never")) }]} />
+        <Table rows={data.wait} empty={t("No shop has counted cash yet.")} cols={[{ k: "name", p: "title", h: t("Shop", "दुकान", "கடை") }, { k: "waiting_p", p: "amount", h: t("Still there"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }, { k: "last_deposit", h: t("Last handed on"), f: (v) => (v ? day(v) : t("never")) }]} />
         <Section title={t("Handed on", "आगे दिया", "ஒப்படைத்தது")}>{data.deps.length ? <Deposits rows={data.deps} onPick={setPick} /> : <Empty>{t("Nothing yet.", "अभी कुछ नहीं।", "இன்னும் எதுவும் இல்லை.")}</Empty>}</Section>
       </>}
       {pick && <CheckDeposit r={pick} onClose={() => setPick(null)} onDone={() => { setPick(null); reload(); }} />}

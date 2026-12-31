@@ -14,7 +14,7 @@ Companion to [`PRD.md`](PRD.md). The PRD says what is needed; this says how the 
         └─ apply_extract() ◄── the phone reads the bill photo itself (web/src/reader)
 ```
 
-- **One app for every role.** The home screen shows only that role's tiles. Shop counters get four big tiles (Delivery arrived, From godown, Wastage, Night count); the owner gets the board, bills, money, prices, menu, sales, reports and set-up.
+- **One app for every role.** The home screen shows only that role's jobs, with the main ones in a bar at the bottom. The owner and admins open on the dashboard; *More* lists everything. Shop counters get four big tiles (Delivery arrived, From godown, Wastage, Night count); the owner gets the board, bills, money, prices, menu, sales, reports and set-up.
 - **Rules live in the database.** Every action is a Postgres function (`create_bill`, `receive_bill`, `create_transfer`, `confirm_transfer`, `submit_count`, `set_claim`, `record_payment`, `set_transfer_price` …). It checks the role and place, refuses what is not allowed, and writes the audit log with who and why. Row security means a shop login can read only its own shop. The app is a thin face on top, so a bought inventory tool could replace it later (PRD §13).
 - **Money is whole paise; quantities are in each item's base unit.** Bill lines keep the unit as written ("3l pkt", "crate"). The item's pack sizes convert it to base units.
 - **The business day** runs from 05:00 IST to 05:00 IST (setting `day_start_hour`). A count made after midnight belongs to the day it closes.
@@ -131,10 +131,12 @@ Prices are never overwritten: *Price lists* → an item shows every bill price, 
 
 0016 reads each access rule once per query instead of once per row; who sees what is unchanged.
 
-## Salaries (0017, 0018)
+## Salaries (0017 to 0019)
 
 One row per person, month and shop (*Salaries*: a tile for the accountant, under Set-up and reports for the owner).
 - **Earned** = monthly ÷ days in the month × days present, plus week offs worked, overtime hours (monthly ÷ days ÷ hours a day) and any extra, which needs a note.
+- **Marking paid** is per person (*Mark paid* on their row), or for a shop at once with a tick per person so anyone can be left out. It takes a date, only records
+  the payment, and can be put back from the person's page (*Not paid after all*). Someone on hold is paid only one at a time.
 - **The P&L takes what was earned**, not what was handed over: an advance lowers the payment, never the cost. On hold is a cost; *not paid* is not.
 - Shared staff (office, godown) stay under *Expenses*, type "shared staff salary", and are split as before. The P&L adds the two.
 - **Names and pay are read by the owner and the accountant only**, in the table and in the change history. Admins (Nawaz too) see each shop's total in the P&L.
@@ -194,9 +196,9 @@ So the system has a **receiver ready for each shop**:
 
 ## Look and feel
 
-Material Design 3 for phones first: light tonal surfaces from Tharunam green with the amber of the த mark, Roboto with
-Noto Tamil and Devanagari, outlined 52 dp fields, pill buttons, 48 dp targets, bottom sheets with a handle, Material Symbols
-icons inlined so they work offline. Tokens and rules: `DESIGN.md`.
+See `DESIGN.md`. Phones first: a bottom bar with each role's main places (a side panel on laptops), white records on a grey page,
+signboard blue for what can be pressed, and green, amber and red only for good, waiting and problem. One typeface (Anek) for
+English, Tamil and Hindi, served with the app.
 
 ## Offline
 

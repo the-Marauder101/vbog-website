@@ -7,7 +7,7 @@ import { REASON } from "../claim";
 import { addDays, businessDate, day, go, isBoss, nm, photoPath, q, qty, rpc, rs, rs0, sb, seesAll, shrinkImage, signedUrl, useLang, useLive, useLoad, useMe, useT, when, type Row } from "../lib";
 import { send } from "../outbox";
 import { ClaimList } from "./Claims";
-import { Btn, CameraBtn, Chip, Choice, Empty, Err, Field, Icon, KV, Loading, NumIn, Page, Photos, Section, Select, Sheet, Tabs, TextIn, toast, type Tone } from "../ui";
+import { Btn, CameraBtn, Chip, Choice, Empty, Err, Field, Icon, KV, Loading, NumIn, Page, PageLoading, Photos, Section, Select, Sheet, Tabs, TextIn, toast, type Tone } from "../ui";
 
 export const REVIEW: Record<string, { label: [string, string?, string?]; tone: Tone }> = {
   waiting: { label: ["To check", "जाँच बाकी", "சரிபார்க்க வேண்டும்"], tone: "wait" },
@@ -159,7 +159,7 @@ export function Note({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   if (error) return <Page title={t("Delivery note", "डिलीवरी नोट", "டெலிவரி குறிப்பு")} back="goods"><Err error={error} /></Page>;
-  if (!data) return <Loading />;
+  if (!data) return <PageLoading title={t("Delivery note", "डिलीवरी नोट", "டெலிவரி குறிப்பு")} back="goods" />;
   const { n, r, bill, lines } = data;
   const run = async (f: () => Promise<unknown>, msg: string) => {
     setBusy(true); setErr("");

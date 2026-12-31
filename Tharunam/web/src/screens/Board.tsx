@@ -2,8 +2,8 @@
 // an item for every movement behind the number, and a movement for the document. Updates live.
 import { useState } from "react";
 import { useMasters } from "../data";
-import { addDays, businessDate, day, go, monthStart, nm, pct, qty, rpc, rs, rs0, rsShort, useLang, useLive, useLoad, useT, when, type Row } from "../lib";
-import { Btn, Chip, Empty, Err, Field, Icon, KV, Loading, Page, Section, Stat, Table, TextIn } from "../ui";
+import { addDays, before, businessDate, day, go, monthStart, nm, pct, qty, rpc, rs, rs0, rsShort, useLang, useLive, useLoad, useT, when, type Row } from "../lib";
+import { Btn, Chip, Empty, Err, Field, Icon, KV, Loading, Page, PageLoading, Section, Stat, Table, TextIn } from "../ui";
 
 type Span = { id: string; from: string; to: string };
 const KEY = "th-span";
@@ -24,7 +24,7 @@ function SpanPicker({ span, onChange }: { span: Span; onChange: (s: Span) => voi
       </div>
       {span.id === "custom" ? <div className="form-grid"><Field label={t("From")}><input type="date" value={span.from} max={span.to} onChange={(e) => e.target.value && onChange({ ...span, from: e.target.value })} /></Field>
         <Field label={t("To")}><input type="date" value={span.to} max={businessDate()} min={span.from} onChange={(e) => e.target.value && onChange({ ...span, to: e.target.value })} /></Field></div>
-        : <p className="muted small span-note">{day(span.from)}{span.to !== span.from ? ` – ${day(span.to)}` : ""}</p>}
+        : <p className="span-note">{day(span.from)}{span.to !== span.from ? ` – ${day(span.to)}` : ""}</p>}
     </>
   );
 }
@@ -45,27 +45,34 @@ export default function Board() {
     return { board, alerts };
   }, [span.from, span.to]);
   useLive(LIVE, reload);
-  if (error) return <Page title={t("Dashboard")} back=""><Err error={error} /></Page>;
-  if (!data) return <Loading />;
+  if (error) return <Page title={t("Dashboard", "डैशबोर्ड", "டாஷ்போர்டு")} back=""><Err error={error} /></Page>;
+  // the same days one step earlier, for "more or less than usual"; today is not over yet, so it gets no comparison
+  const past = before(span.from, span.to, span.id);
+  const { data: was } = useLoad(async () => (span.id === "today" ? null : rpc<Row[]>("money_board", { p_from: past.from, p_to: past.to })), [span.from, span.to, span.id]);
+  if (!data) return <PageLoading title={t("Dashboard", "डैशबोर्ड", "டாஷ்போர்டு")} back="" />;
   const board = data.board.filter((b) => !zone || b.zone === zone);
   const sum = (k: string, l = board) => l.reduce((s, r) => s + Number(r[k] ?? 0), 0);
   const alerts = together(data.alerts.filter((a) => !zone || !a.location_id || board.some((b) => b.location_id === a.location_id)), t("shops"));
   const anySales = sum("cash_in_p") > 0, recipes = board.some((b) => b.has_recipes), counted = board.filter(compared).length;
+  const wasIn = (was ?? []).filter((b) => !zone || b.zone === zone).reduce((x, r) => x + Number(r.cash_in_p ?? 0), 0);
+  const change = wasIn > 0 && anySales ? (sum("cash_in_p") / wasIn - 1) * 100 : null;
+  const pastName = past.from === past.to ? new Date(`${past.from}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : `${day(past.from)} – ${day(past.to)}`;
+  const top = Math.max(0, ...board.map((b) => Number(b.cash_in_p)));
   const brands = [...new Set(board.map((b) => (b.brand ?? "") as string))].map((x) => ({ x, l: board.filter((b) => (b.brand ?? "") === x) })).sort((a, b) => sum("slip_p", b.l) - sum("slip_p", a.l));
   return (
-    <Page title={t("Dashboard")} back="">
+    <Page title={t("Dashboard", "डैशबोर्ड", "டாஷ்போர்டு")} back="">
       <SpanPicker span={span} onChange={setSpan} />
       <div className="seg wide" role="radiogroup" aria-label={t("Zone")}>
         {["", ...m.zones.map((z) => z.name)].map((z) => <button key={z} type="button" role="radio" aria-checked={zone === z} className={zone === z ? "on" : ""} onClick={() => setZone(z)}>{z || t("Both zones")}</button>)}
       </div>
-      <div className="heads">
-        <a className="head-num" href="#/cash"><span>{t("Money in")}</span><strong>{rsShort(sum("cash_in_p"))}</strong>
-          <small>{anySales ? `${sum("orders")} ${t("orders")}` : t("No sales from Petpooja for these days")}</small></a>
+      <section className="takings" aria-label={t("Headline numbers")}>
+        <a className="head-num first" href="#/cash"><span>{t("Money in")}</span><strong>{rsShort(sum("cash_in_p"))}</strong>
+          <small>{anySales ? `${sum("orders")} ${t("orders")}` : t("No sales from Petpooja for these days")}{change != null && <> · <b className="change">{change >= 0 ? "▲" : "▼"} {pct(Math.abs(change))}</b> {t("than")} {pastName}</>}</small></a>
         <div className="head-num"><span>{t("Food the sales should have used")}</span><strong>{recipes ? rsShort(sum("ideal_p")) : "—"}</strong>
           <small>{!recipes ? <a href="#/menu">{t("Needs recipes: add them")}</a> : sum("net_p") ? `${pct((sum("ideal_p") / sum("net_p")) * 100)} ${t("of sales")}` : ""}</small></div>
         <div className={`head-num ${sum("slip_p") > 0 ? "bad" : ""}`}><span>{t("Slippage")}</span><strong>{counted && recipes ? rsShort(sum("slip_p")) : "—"}</strong>
           <small>{!recipes ? t("Needs recipes") : !counted ? t("Needs two night counts in a row") : `${t("used")} ${rsShort(sum("used_p"))}, ${t("should be")} ${rsShort(sum("counted_ideal_p"))}${sum("wasted_p") ? `, ${t("logged waste")} ${rsShort(sum("wasted_p"))}` : ""} · ${counted}/${board.length} ${t("shops counted")}`}</small></div>
-      </div>
+      </section>
       {alerts.length > 0 && (
         <Section title={<>{t("Needs you today")} <span className="badge bad">{alerts.length}</span></>}>
           <ul className="alerts">{alerts.slice(0, more ? 200 : 6).map((a, i) => <li key={i} className={`sev${a.severity}`}><a href={alertLink(a)}><span>{a.message}{a.names && <small>{a.names}</small>}</span></a></li>)}</ul>
@@ -73,13 +80,13 @@ export default function Board() {
         </Section>
       )}
       <Section title={t("Worst first")} right={<div className="seg" role="radiogroup" aria-label={t("Show by")}>{[["shop", t("Shops")], ["brand", t("Brands")]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={by === v} className={by === v ? "on" : ""} onClick={() => setBy(v)}>{l}</button>)}</div>}>
-        {by === "shop" ? <ul className="shops">{board.map((b) => <li key={b.location_id}><ShopCard b={b} /></li>)}</ul>
+        {by === "shop" ? <ul className="shops">{board.map((b) => <li key={b.location_id}><ShopCard b={b} top={top} /></li>)}</ul>
           : brands.map(({ x, l }) => (
             <div key={x} className="card brand"><h3>{x || t("No brand set")}</h3>
-              <Table rows={[...l, ...(l.length > 1 ? [{ location_id: "", site: t("Together"), ...Object.fromEntries(["cash_in_p", "net_p", "ideal_p", "slip_p", "food_in_p", "used_p", "counted_ideal_p"].map((k) => [k, sum(k, l)])), has_recipes: l.some((b) => b.has_recipes) } as Row] : [])]}
+              <Table compare rows={[...l, ...(l.length > 1 ? [{ location_id: "", site: t("Together"), ...Object.fromEntries(["cash_in_p", "net_p", "ideal_p", "slip_p", "food_in_p", "used_p", "counted_ideal_p"].map((k) => [k, sum(k, l)])), has_recipes: l.some((b) => b.has_recipes) } as Row] : [])]}
                      onRow={(r) => r.location_id && go(`shop/${r.location_id}`)} cols={[
-                { k: "zone", h: t("Where"), f: (v, r) => String(r.site && !r.location_id ? r.site : v ?? r.name) },
-                { k: "slip_p", h: t("Slippage"), cls: "n", f: (v, r) => (compared(r) ? <span className={Number(v) > 0 ? "bad" : ""}>{rs0(v)}</span> : "—") }, { k: "cash_in_p", h: t("Money in"), cls: "n", f: (v) => rsShort(Number(v)) },
+                { k: "zone", p: "title", h: t("Where"), f: (v, r) => String(r.site && !r.location_id ? r.site : v ?? r.name) },
+                { k: "slip_p", p: "amount", h: t("Slippage"), cls: "n", f: (v, r) => (compared(r) ? <span className={Number(v) > 0 ? "bad" : ""}>{rs0(v)}</span> : "—") }, { k: "cash_in_p", h: t("Money in"), cls: "n", f: (v) => rsShort(Number(v)) },
                 { k: "ideal_p", h: t("Should use"), cls: "n", f: (v, r) => (r.has_recipes && Number(r.net_p) ? pct((Number(v) / Number(r.net_p)) * 100) : "—") },
                 { k: "food_in_p", h: t("Food bought"), cls: "n", f: (v, r) => (Number(r.net_p) ? pct((Number(v) / Number(r.net_p)) * 100) : "—") }]} /></div>))}
       </Section>
@@ -95,20 +102,21 @@ export default function Board() {
   );
 }
 
-function ShopCard({ b }: { b: Row }) {
+/** One shop on one row. The bar is its money in against the busiest shop, so the big ones stand out before any number is read. */
+function ShopCard({ b, top }: { b: Row; top: number }) {
   const t = useT();
-  const slip = compared(b);
+  const slip = compared(b), short = b.cash_diff_p != null && Math.abs(Number(b.cash_diff_p)) > 10000;
   return (
     <a className="shop-card" href={`#/shop/${b.location_id}`}>
-      <div className="shop-top"><strong>{b.name}</strong><span className="muted">{b.zone}</span></div>
+      <div className="shop-top"><strong>{b.name}</strong><b>{rsShort(Number(b.cash_in_p))}</b></div>
+      {top > 0 && <span className="len" aria-hidden="true"><i style={{ width: `${(Number(b.cash_in_p) / top) * 100}%` }} /></span>}
       <div className="shop-nums">
-        <span><small>{t("Money in")}</small><b>{rsShort(Number(b.cash_in_p))}</b></span>
-        <span><small>{t("Should use")}</small><b>{b.has_recipes ? rsShort(Number(b.ideal_p)) : "—"}</b></span>
-        <span><small>{t("Slippage")}</small><b className={slip && Number(b.slip_p) > 0 ? "bad" : ""}>{slip ? rs0(b.slip_p) : "—"}</b></span>
+        <span>{t("Should use")} <b>{b.has_recipes ? rsShort(Number(b.ideal_p)) : "—"}</b></span>
+        <span>{t("Slippage")} <b className={slip && Number(b.slip_p) > 0 ? "bad" : ""}>{slip ? rs0(b.slip_p) : "—"}</b></span>
       </div>
       <div className="shop-foot">
-        {b.has_recipes ? <Chip tone={b.count_status === "done" ? "ok" : b.count_status === "late" ? "wait" : "bad"}>{t("Night count")}: {t(b.count_status)}</Chip> : <Chip tone="wait">{t("Recipes missing")}</Chip>}
-        {b.cash_diff_p != null && Math.abs(Number(b.cash_diff_p)) > 10000 && <Chip tone="bad">{t("Cash")} {Number(b.cash_diff_p) < 0 ? t("short") : t("over")} {rs0(Math.abs(Number(b.cash_diff_p)))}</Chip>}
+        {b.has_recipes ? <Chip tone={b.count_status === "done" ? "ok" : b.count_status === "late" ? "wait" : "bad"}>{t("Night count")}: {t(b.count_status)}</Chip> : <Chip>{t("Recipes missing")}</Chip>}
+        {short && <Chip tone="bad">{t("Cash")} {Number(b.cash_diff_p) < 0 ? t("short") : t("over")} {rs0(Math.abs(Number(b.cash_diff_p)))}</Chip>}
         {Number(b.open_claims_p) > 0 && <Chip tone="wait">{t("Claims")} {rs0(b.open_claims_p)}</Chip>}
         {!b.petpooja_live && <Chip>{t("Petpooja not linked")}</Chip>}
       </div>

@@ -1,5 +1,5 @@
 // Opens every other office screen once as the owner, and the staff screens in Tamil and Hindi: each must load clean at phone width.
-const { chromium, session, visit, finish } = require("./kit.cjs");
+const { chromium, ok, bad, session, visit, finish } = require("./kit.cjs");
 (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   const { page: p } = await session(browser, "owner", "482915");
@@ -17,6 +17,10 @@ const { chromium, session, visit, finish } = require("./kit.cjs");
     for (const h of ["", "goods", "receive", "order", "po", "po/new", "wastage", "count", ...(login === "mchk" ? ["cash"] : ["send"])]) await visit(page, h, `${login}-${lang}-${h || "home"}`);
     await ctx.close();
   }));
+  // the office works on a laptop: the panel replaces the bottom bar and lists are real tables
+  await p.setViewportSize({ width: 1280, height: 800 });
+  for (const h of ["", "bills", "money/dues", "cash", "reports/pnl", "salaries", "admin/items", "more"]) await visit(p, h, `laptop-${h || "board"}`);
+  (await p.locator(".side").isVisible()) && !(await p.locator(".nav").isVisible()) ? ok("laptop: every section in the side panel, no bottom bar") : bad("laptop: side panel missing");
   await browser.close();
   finish("sweep");
 })().catch((e) => { console.error(e); process.exit(1); });

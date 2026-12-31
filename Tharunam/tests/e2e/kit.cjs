@@ -29,7 +29,7 @@ async function session(browser, login, pin) {
   await page.getByLabel(/Login ID/).fill(login);
   await page.getByLabel(/^PIN/).fill(pin);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.locator(".hello").waitFor({ timeout: 15000 });
+  await page.locator(".bar h1").waitFor({ timeout: 15000 });
   ok(`${login}: signs in with ID and PIN`);
   return { ctx, page };
 }
@@ -57,14 +57,15 @@ async function check(page, name, { shot = true } = {}) {
   await page.waitForTimeout(200);
   const err = await page.locator(".error").allInnerTexts();
   if (err.length) bad(`${name}: error on screen: ${err.join(" | ").slice(0, 200)}`);
+  const screen = page.viewportSize().width;
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
-  if (wide > 362) bad(`${name}: page is ${wide}px wide on a 360px phone`);
+  if (wide > screen + 2) bad(`${name}: page is ${wide}px wide on a ${screen}px screen`);
   const loading = await page.locator("text=Loading…").count();
   if (loading) bad(`${name}: still loading after network went quiet`);
   const broken = await page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).length);
   if (broken) bad(`${name}: ${broken} image(s) failed to load`);
   if (shot) await page.screenshot({ path: path.join(OUT, `${name.replace(/[^a-z0-9]+/gi, "-")}.png`), fullPage: true });
-  if (!err.length && wide <= 362 && !loading) ok(`${name}: loads clean at 360px`);
+  if (!err.length && wide <= screen + 2 && !loading) ok(`${name}: loads clean at ${screen}px`);
 }
 const visit = async (page, hash, name) => { await page.goto(`${APP}#/${hash}`); await check(page, name); };
 

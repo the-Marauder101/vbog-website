@@ -231,12 +231,22 @@ select save_salary(jsonb_build_object('month', '2026-11-01', 'location_id', gm, 
 select save_salary(jsonb_build_object('month', '2026-11-01', 'location_id', gm, 'name', 'Not Filled', 'monthly_p', 900000)) from (select id gm from locations where name = 'Gun Momo Avenue') g;
 create table t.pe as select pay_salaries('2026-11-01', (select id from locations where name = 'Gun Momo Avenue'), ist_business_date(now())) n;
 select t.ok('salary: an extra amount alone is paid too, an empty row is not', (select n = 1 from t.pe) and (select status = 'due' from salaries where name = 'Not Filled'));
+-- one person at a time
+select t.fails('salary: someone who earned nothing is not marked paid', format('select mark_salaries(array[%L]::uuid[], ist_business_date(now()))', (select id from salaries where name = 'Not Filled')), '%nothing to be paid%');
+select t.fails('salary: someone who will not be paid is not marked paid', format('select mark_salaries(array[%L]::uuid[], ist_business_date(now()))', (select id from salaries where name = 'Left')), '%nothing to be paid%');
+create table t.un as select mark_salaries(array[(select id from t.sal)], null) n;
+select t.ok('salary: one person put back to "to pay", the others stay paid', (select n = 1 from t.un) and (select status = 'due' and paid_on is null from salaries where id = (select id from t.sal)) and (select status = 'paid' from salaries where name = 'Extra Only'));
+select t.fails('salary: not paid on a day to come', format('select mark_salaries(array[%L]::uuid[], ist_business_date(now()) + 1)', (select id from t.sal)), 'Give the day%');
+create table t.on1 as select mark_salaries(array[(select id from t.sal)], ist_business_date(now()) - 2) n;
+select t.ok('salary: one person marked paid on the day given', (select n = 1 from t.on1) and (select status = 'paid' and paid_on = ist_business_date(now()) - 2 from salaries where id = (select id from t.sal)));
+select t.fails('salary: nobody is marked paid twice', format('select mark_salaries(array[%L]::uuid[], ist_business_date(now()))', (select id from t.sal)), 'Someone else%');
 select t.fails('salary: a paid one is not deleted', format('select delete_salary(%L)', (select id from t.sal)), 'Already paid%');
 select t.fails('salary: only through the functions', 'update salaries set monthly_p = 1', 'permission denied%');
 reset role;
 select t.act((select naw from t.o)); set role authenticated;
 select t.ok('salary: an admin sees the total in the P&L but no names, not even in the log', (select count(*) from salaries) = 0 and (select count(*) from audit_log where tbl = 'salaries') = 0
   and (select count(*) from audit_log) > 0 and (select salary_p = 1500000 from pnl('2026-11-01'), t.ids where location_id = mchk));
+select t.fails('salary: an admin cannot mark anyone paid', format('select mark_salaries(array[%L]::uuid[], ist_business_date(now()))', (select id from t.sal)), 'Not allowed%');
 select t.fails('salary: an admin cannot change pay', format('select delete_salary(%L)', (select id from t.sal)), 'Not allowed%');
 reset role;
 select t.act((select shop from t.o)); set role authenticated;

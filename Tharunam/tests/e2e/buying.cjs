@@ -1,6 +1,6 @@
 // Buying, one login handing over to the next: the godown orders from a vendor and signs the delivery, Nawaz sends the note
 // back and then approves it, the accountant is held without the paper bill, gets an approval, pays, and files the paper.
-const { chromium, ok, bad, session, makeBill, check, visit, signNote, says, finish } = require("./kit.cjs");
+const { APP, chromium, ok, bad, session, makeBill, check, visit, signNote, says, finish } = require("./kit.cjs");
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -10,6 +10,7 @@ const { chromium, ok, bad, session, makeBill, check, visit, signNote, says, fini
   const [g, n, a] = [god, naw, acc].map((x) => x.page);
   for (const x of [g, n, a]) x.on("dialog", (d) => d.accept("Because the test says so"));
   await Promise.all([check(g, "godown-home"), check(n, "nawaz-home"), check(a, "accounts-home")]);
+  await n.goto(`${APP}#/more`); await check(n, "nawaz-more");
   (await a.locator(".tile", { hasText: "Wastage" }).count()) === 0 && (await a.locator(".tile", { hasText: "Paper bills" }).count()) === 1 ? ok("accountant: sees only bills and payments") : bad("accountant: wrong tiles");
   (await n.locator(".tile", { hasText: "Dashboard" }).count()) === 1 && (await n.locator(".tile", { hasText: "Set-up" }).count()) === 1 ? ok("nawaz: has the admin screens") : bad("nawaz: admin screens missing");
 
@@ -71,7 +72,7 @@ const { chromium, ok, bad, session, makeBill, check, visit, signNote, says, fini
 
   // ---------- the accountant: held without the paper bill, approved, paid ----------
   await visit(a, "money/dues", "accounts-dues");
-  await a.locator("tr.link", { hasText: "Vethaa" }).first().click();
+  await a.locator(".rec.open", { hasText: "Vethaa" }).first().click();
   await a.waitForURL(/#\/ledger\//);
   await a.getByRole("button", { name: "Pay" }).click();
   const pay = a.getByRole("dialog");

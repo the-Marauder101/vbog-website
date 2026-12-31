@@ -64,8 +64,8 @@ const { chromium, ok, bad, session, makeBill, check, visit, signNote, says, fini
   await visit(n, "board", "nawaz-board");
   (await n.locator(".head-num").count()) === 3 ? ok("dashboard: starts with money in, ideal food and slippage") : bad("dashboard: headline numbers missing");
   // yesterday at MCH Avenue is in e2e_fixtures.sql: 5 l of milk slipped, the drawer was Rs 200 short
-  const heads = await n.locator(".heads").innerText();
-  /₹4\.0k/.test(heads) && /₹1\.4k/.test(heads) && /₹350/.test(heads) ? ok("dashboard: money in ₹4,000, food that should have gone ₹1,400, slippage ₹350") : bad(`dashboard: ${heads.replace(/\n/g, " | ")}`);
+  const heads = await n.locator(".takings").innerText();
+  /₹4,000/.test(heads) && /₹1,400/.test(heads) && /₹350/.test(heads) ? ok("dashboard: money in ₹4,000, food that should have gone ₹1,400, slippage ₹350") : bad(`dashboard: ${heads.replace(/\n/g, " | ")}`);
   /short ₹200/.test(await n.locator(".shop-card", { hasText: "MCH Avenue" }).innerText()) ? ok("dashboard: the short drawer is on the shop") : bad("dashboard: short cash not shown");
   await n.locator(".shop-card").first().getByText("MCH Avenue").waitFor({ timeout: 3000 }).then(() => ok("dashboard: worst shop first"), () => bad("dashboard: worst shop is not first"));
   await n.locator(".shop-card", { hasText: "MCH Avenue" }).click();
@@ -76,7 +76,7 @@ const { chromium, ok, bad, session, makeBill, check, visit, signNote, says, fini
   const trail = await n.locator("main").innerText();
   /Used, by the counts\s*25 l/.test(trail) && /Sales should have used\s*20 l/.test(trail) && (await n.locator(".ledger li").count()) >= 3 ? ok("item: the counts and sales behind the number are listed") : bad(`item: ${trail.slice(0, 300)}`);
   await visit(n, "cash", "nawaz-cash");
-  await n.locator("tr.link", { hasText: "MCH Avenue" }).first().click();
+  await n.locator(".rec.open", { hasText: "MCH Avenue" }).first().click();
   await says(n.getByRole("dialog").getByText("−₹200.00"), "cash: the count opens with its sum");
   await check(n, "nawaz-cash-day");
   await visit(n, "board", "nawaz-board-back");

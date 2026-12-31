@@ -6,7 +6,7 @@ import { send } from "../outbox";
 import { useMyPlaces } from "../common";
 import { signArgs, SignOff, useBlankSign } from "../sign";
 import { Confirm } from "./Receive";
-import { Chip, Empty, Err, Field, Loading, NumIn, Page, TextIn, toast } from "../ui";
+import { Chip, Empty, Err, Field, Loading, NumIn, Page, PageLoading, TextIn, toast } from "../ui";
 
 export default function Incoming({ id, more }: { id?: string; more?: string }) {
   return id ? <One key={id} id={id} redo={more === "redo"} /> : <List />;
@@ -66,7 +66,7 @@ function One({ id, redo }: { id: string; redo: boolean }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   if (error) return <Page title={t("Transfer", "ट्रांसफ़र", "டிரான்ஸ்ஃபர்")} back="incoming"><Err error={error} /></Page>;
-  if (!data) return <Loading />;
+  if (!data) return <PageLoading title={t("Transfer", "ट्रांसफ़र", "டிரான்ஸ்ஃபர்")} back="incoming" />;
   const { tr, lines } = data;
   const isOpen = tr.status === "dispatched" || again;
   const place = m.byId.get(tr.party_id)?.location_id ?? tr.from_location_id;

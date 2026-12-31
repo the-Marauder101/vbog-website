@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { actingRole, configured, go, LangCtx, LANGS, MeCtx, q, sb, seesAll, toLogin, useLang, useRoute, useT, type Lang, type Me, type Row } from "./lib";
+import { actingRole, configured, go, LangCtx, LANGS, MeCtx, q, sb, seesAll, toLogin, useLang, useMe, useRoute, useT, type Lang, type Me, type Row } from "./lib";
 import { index, loadMasters, MastersCtx, type Masters } from "./data";
 import { Btn, Err, Icon, Loading, Toaster } from "./ui";
 import { useOnline, useOutbox } from "./outbox";
 import { canPrompt, isInstalled, isIos, onInstallChange, promptInstall } from "./pwa";
+import { landsOnBoard, NavProvider } from "./nav";
 import Home from "./screens/Home";
 import Receive from "./screens/Receive";
 import Incoming from "./screens/Incoming";
@@ -44,12 +45,14 @@ export default function App() {
 
   let body;
   if (!configured) body = <NotConfigured />;
-  else if (session === undefined) body = <Loading />;
+  else if (session === undefined) body = <Splash />;
   else if (!session) body = <SignIn lang={lang} setLang={pickLang} />;
   else body = <SignedIn session={session} setLang={pickLang} />;
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   return <LangCtx.Provider value={lang}>{body}<Toaster /></LangCtx.Provider>;
 }
+
+const Splash = () => <main className="page"><Loading /></main>;
 
 function NotConfigured() {
   return (
@@ -64,7 +67,7 @@ function LangSwitch({ setLang }: { setLang: (l: Lang) => void }) {
   const lang = useLang();
   return (
     <div className="lang" role="group" aria-label="Language">
-      {LANGS.map((l) => <button key={l.id} type="button" aria-pressed={lang === l.id} onClick={() => setLang(l.id)}>{l.label}</button>)}
+      {LANGS.map((l) => <button key={l.id} type="button" lang={l.id} aria-pressed={lang === l.id} onClick={() => setLang(l.id)}>{l.label}</button>)}
     </div>
   );
 }
@@ -132,7 +135,7 @@ function SignedIn({ session, setLang }: { session: Session; setLang: (l: Lang) =
   useEffect(() => { if (me) localStorage.setItem("th-me", JSON.stringify(me)); }, [me]);
 
   if (error) return <main className="page narrow"><Err error={error} /><Btn onClick={() => sb.auth.signOut()}>Sign out</Btn></main>;
-  if (!me || !masters) return <Loading />;
+  if (!me || !masters) return <Splash />;
   const m: Masters = { ...masters, byId: index(masters), reload: loadAll };
   return (
     <MeCtx.Provider value={me}>
@@ -152,10 +155,12 @@ function Shell({ setLang }: { setLang: (l: Lang) => void }) {
   useEffect(() => onInstallChange(() => force((x) => x + 1)), []);
   const [menu, setMenu] = useState(false);
 
+  const me = useMe();
   const [r0, r1, r2] = route;
   let screen;
   switch (r0) {
-    case undefined: case "": screen = <Home />; break;
+    case undefined: case "": screen = landsOnBoard(me.role) ? <Board /> : <Home />; break;
+    case "more": screen = <Home />; break;
     case "receive": screen = <Receive billId={r1} more={r2} />; break;
     case "incoming": screen = <Incoming id={r1} more={r2} />; break;
     case "send": screen = <Send />; break;
@@ -185,31 +190,34 @@ function Shell({ setLang }: { setLang: (l: Lang) => void }) {
     case "salaries": screen = <Salaries />; break;
     default: screen = <Home />;
   }
+  const account = (
+    <button type="button" className="account" aria-expanded={menu} onClick={() => setMenu(!menu)} aria-label={t("Menu", "मेनू", "பட்டியல்")}>{(me.full_name.trim()[0] ?? "?").toUpperCase()}</button>
+  );
   return (
-    <>
-      <header className="top">
-        <a href="#/" className="home-link" aria-label={t("Home", "होम", "முகப்பு")}><span className="brand-dot">த</span> Tharunam</a>
-        {!online && <span className="chip wait">{t("Offline", "ऑफ़लाइन", "இணைப்பு இல்லை")}</span>}
-        {out.length > 0 && <a href="#/outbox" className="chip wait">{t("Waiting to send", "भेजना बाकी", "அனுப்ப காத்திருக்கிறது")}: {out.length}</a>}
-        <button type="button" className="menu-btn" aria-expanded={menu} onClick={() => setMenu(!menu)} aria-label={t("Menu", "मेनू", "பட்டியல்")}><Icon name="menu" /></button>
-      </header>
+    <NavProvider route={route} account={account}>
+      {(!online || out.length > 0) && (
+        <div className="signal">
+          {!online && <span><Icon name="wifi_off" size={18} /> {t("Offline", "ऑफ़लाइन", "இணைப்பு இல்லை")}</span>}
+          {out.length > 0 && <a href="#/outbox">{t("Waiting to send", "भेजना बाकी", "அனுப்ப காத்திருக்கிறது")}: {out.length}</a>}
+        </div>
+      )}
       {menu && <Menu_ close={() => setMenu(false)} setLang={setLang} />}
       {screen}
-    </>
+    </NavProvider>
   );
 }
 
 function Menu_({ close, setLang }: { close: () => void; setLang: (l: Lang) => void }) {
   const t = useT();
   const installable = canPrompt() && !isInstalled();
+  useEffect(() => { const on = (e: KeyboardEvent) => { if (e.key === "Escape") close(); }; document.addEventListener("keydown", on); return () => document.removeEventListener("keydown", on); }, [close]);
   return (
     <div className="drop" onClick={close}>
       <div className="drop-body" onClick={(e) => e.stopPropagation()}>
-        <LangSwitch setLang={(l) => { setLang(l); close(); }} />
         <Who />
+        <LangSwitch setLang={(l) => { setLang(l); close(); }} />
         {installable && <Btn kind="primary" className="block" onClick={() => { promptInstall(); close(); }}>{t("Install app on this phone", "ऐप इंस्टॉल करें", "செயலியை நிறுவு")}</Btn>}
         {!installable && !isInstalled() && isIos() && <p className="muted small">{t("To install: Share › Add to Home Screen.")}</p>}
-        <Btn className="block" onClick={() => { go(""); close(); }}>{t("Home", "होम", "முகப்பு")}</Btn>
         <Btn className="block" onClick={async () => { await sb.auth.signOut(); close(); go(""); }}>{t("Sign out", "लॉगआउट", "வெளியேறு")}</Btn>
       </div>
     </div>

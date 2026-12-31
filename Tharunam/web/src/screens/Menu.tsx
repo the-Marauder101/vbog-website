@@ -43,10 +43,10 @@ function Items() {
           <p className="muted">{cost.size} / {data.items.length} {t("items have a recipe. Slippage is measured only for ingredients of items with a recipe.")}</p>
           <Table rows={rows} onRow={setRecipeFor} empty={t("No menu items yet. Add them, or map names from Unmatched sales once Petpooja is sending.")} cols={[
             { k: "name", h: t("Item") },
-            { k: "id", h: t("Recipe"), f: (v) => { const c = cost.get(v); return !c ? <Chip tone="wait">{t("none")}</Chip> : isCheck(c.note) ? <Chip tone="wait">{t("check")}</Chip> : <Chip tone="ok">✓</Chip>; } },
-            { k: "selling_price_p", h: t("Price"), cls: "n", f: (v) => (v == null ? "—" : rs(v)) },
+            { k: "id", p: "chip", h: t("Recipe"), f: (v) => { const c = cost.get(v); return !c ? <Chip tone="wait">{t("none")}</Chip> : isCheck(c.note) ? <Chip tone="wait">{t("check")}</Chip> : <Chip tone="ok">✓</Chip>; } },
+            { k: "selling_price_p", p: "amount", h: t("Price"), cls: "n", f: (v) => (v == null ? "—" : rs(v)) },
             { k: "cost", h: t("Costs"), cls: "n", f: (_v, r) => { const c = cost.get(r.id); return !c ? "—" : <>{rs(c.cost_p)}{pctOf(r)}{c.unpriced.length > 0 && <><br /><small className="bad">{c.unpriced.length} {t("without a price")}</small></>}</>; } },
-            { k: "petpooja_item_id", h: "Petpooja id" },
+            { k: "petpooja_item_id", p: "hide", h: "Petpooja id" },
           ]} />
           <p className="muted small">{t("Costs: today’s purchase prices for the raw material in one sale, and its share of the menu price. “Check” means the recipe has a question to answer: open it.")}</p>
         </>
@@ -173,7 +173,7 @@ function Subs() {
         <Btn small kind="primary" disabled={!name.trim()} onClick={add}><Icon name="add" size={20} /></Btn>
       </div>
       <Err error={error} />
-      {!data ? <Loading /> : <Table rows={data} onRow={setEdit} empty={t("None yet.")} cols={[{ k: "name", h: t("Name") }, { k: "yield_qty", h: t("Batch"), cls: "n", f: (v, r) => `${Number(v)} ${r.yield_unit}` }]} />}
+      {!data ? <Loading /> : <Table rows={data} onRow={setEdit} empty={t("None yet.")} cols={[{ k: "name", h: t("Name") }, { k: "yield_qty", p: "amount", h: t("Batch"), cls: "n", f: (v, r) => `${Number(v)} ${r.yield_unit}` }]} />}
       {edit && <RecipeEditor subRecipe={edit} onClose={() => setEdit(null)} onDone={() => setEdit(null)} />}
     </>
   );
@@ -202,8 +202,8 @@ function Unmapped() {
     <>
       <p className="muted">{t("Names Petpooja sent that do not match a menu item yet. Match each once; past and future sales then count against its recipe.")}</p>
       <Table rows={groups} onRow={setPick} empty={t("Every sale is matched.")} cols={[
-        { k: "name", h: t("Name in Petpooja") }, { k: "brand", h: t("Brand"), f: (v) => m.byId.get(String(v))?.name ?? "?" },
-        { k: "qty", h: t("Sold"), cls: "n" }, { k: "total_p", h: t("Value"), cls: "n", f: (v) => rs(v) },
+        { k: "name", h: t("Name in Petpooja") }, { k: "brand", p: "bare", h: t("Brand"), f: (v) => m.byId.get(String(v))?.name ?? "?" },
+        { k: "qty", h: t("Sold"), cls: "n" }, { k: "total_p", p: "amount", h: t("Value"), cls: "n", f: (v) => rs(v) },
       ]} />
       {pick && <MapName row={pick} onClose={() => setPick(null)} onDone={() => { setPick(null); reload(); }} />}
     </>

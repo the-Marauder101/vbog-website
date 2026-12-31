@@ -4,7 +4,7 @@ import { useMasters } from "../data";
 import { PlacePicker, useMyPlaces, usePlace } from "../common";
 import { day, go, isBoss, nm, q, qty, rpc, rs, rs0, sb, useLang, useLive, useLoad, useMe, useT, when, type Row } from "../lib";
 import { waLink } from "../recon";
-import { Btn, Chip, Empty, Err, Field, Icon, ItemPicker, KV, Loading, NumIn, Page, Section, Select, Sheet, Tabs, TextIn, toast, type Tone } from "../ui";
+import { Btn, Chip, Empty, Err, Field, Icon, ItemPicker, KV, Loading, NumIn, Page, PageLoading, Section, Select, Sheet, Tabs, TextIn, toast, type Tone } from "../ui";
 
 // ---------- shop → godown ----------
 const IND: Record<string, [string, Tone, string?, string?]> = { open: ["Waiting", "wait", "बाकी", "காத்திருக்கிறது"], sent: ["Sent", "ok", "भेजा", "அனுப்பப்பட்டது"], closed: ["Closed", "none"], cancelled: ["Cancelled", "none", "रद्द", "ரத்து"] };
@@ -191,7 +191,7 @@ function OnePo({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   if (error) return <Page title={t("Order", "ऑर्डर", "ஆர்டர்")} back="po"><Err error={error} /></Page>;
-  if (!data) return <Loading />;
+  if (!data) return <PageLoading title={t("Order", "ऑर्डर", "ஆர்டர்")} back="po" />;
   const { po, lines, bills } = data;
   const v = m.byId.get(po.vendor_id), loc = m.byId.get(po.location_id);
   const [w, tone] = poState(po);

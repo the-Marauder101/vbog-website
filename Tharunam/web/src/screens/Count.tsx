@@ -5,7 +5,7 @@ import { useMasters } from "../data";
 import { businessDate, nm, q, rpc, sb, useLang, useLoad, useT, type Row } from "../lib";
 import { send } from "../outbox";
 import { PlacePicker, usePlace } from "../common";
-import { Btn, Chip, Choice, Err, Field, ItemPicker, Loading, NumIn, Page, toast } from "../ui";
+import { Btn, Chip, Choice, Err, Field, ItemPicker, NumIn, Page, PageLoading, toast } from "../ui";
 
 export default function Count() {
   const t = useT();
@@ -38,7 +38,7 @@ export default function Count() {
   const [err, setErr] = useState("");
 
   if (error) return <Page title={t("Night count", "रात की गिनती", "இரவு எண்ணிக்கை")} back=""><Err error={error} /></Page>;
-  if (!data) return <Loading />;
+  if (!data) return <PageLoading title={t("Night count", "रात की गिनती", "இரவு எண்ணிக்கை")} back="" />;
   const listed = data.list.map((x) => m.byId.get(x.item_id)).filter(Boolean) as Row[];
   const more = [...extra, ...Object.keys(vals).map((id) => m.byId.get(id)).filter((i): i is Row => !!i)].filter((i, n, l) => l.findIndex((y) => y.id === i.id) === n && !listed.some((y) => y.id === i.id));
   const items = [...listed, ...more];

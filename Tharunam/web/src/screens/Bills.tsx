@@ -5,7 +5,7 @@ import { csv, day, download, FLAG_TEXT, fromPaise, go, isBoss, nm, q, rpc, rs, s
 import { readBill } from "../reader";
 import { SettlePanel } from "../recon";
 import { REVIEW } from "./Goods";
-import { Btn, Chip, Err, Field, ItemPicker, KV, Loading, NumIn, Page, Photos, Select, Sheet, Table, Tabs, TextIn, toast, Icon, CheckHelp, CheckTip } from "../ui";
+import { Btn, CheckHelp, CheckTip, Chip, Err, Field, Icon, ItemPicker, KV, Loading, NumIn, Page, PageLoading, Photos, Select, Sheet, Table, Tabs, TextIn, toast } from "../ui";
 
 export default function Bills() {
   const t = useT();
@@ -31,8 +31,8 @@ export default function Bills() {
     ["status", "Status"], ["flags", "Flags", (v) => ((v as string[]) ?? []).join(" ")]]));
   return (
     <Page title={t("Bills")} back="" right={<span className="row-btns"><Btn small onClick={exportCsv}>CSV</Btn><Btn small kind="primary" onClick={() => go("receive")}><Icon name="add" size={20} /> {t("New")}</Btn></span>}>
-      <p className="hint-box small">{t("To settle checks and follow up with vendors, use")} <a href="#/reconcile">{t("Reconcile bills")}</a>.</p>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "check", label: t("Not confirmed") }, { id: "confirmed", label: t("Confirmed") }, { id: "history", label: t("History") }, { id: "all", label: t("All") }]} />
+      <p className="hint-box small">{t("To settle checks and follow up with vendors, use")} <a href="#/reconcile">{t("Reconcile bills")}</a>.</p>
       <div className="filters">
         <Select value={loc} onChange={setLoc} placeholder={t("All shops")} options={m.locations.map((l) => ({ value: l.id, label: l.name }))} label={t("Shop")} />
         <Select value={vendor} onChange={setVendor} placeholder={t("All vendors")} options={m.vendors.map((v) => ({ value: v.id, label: v.name }))} label={t("Vendor")} />
@@ -41,13 +41,13 @@ export default function Bills() {
       <Err error={error} />
       {!data ? <Loading /> : (
         <Table rows={rows} onRow={(r) => go(`bill/${r.id}`)} empty={t("No bills here.")} cols={[
-          { k: "bill_date", h: t("Date"), f: (v) => day(v) },
-          { k: "vendor_id", h: t("Vendor"), f: (v, r) => m.byId.get(String(v))?.name ?? r.vendor_text ?? "?" },
+          { k: "bill_date", p: "bare", h: t("Date"), f: (v) => day(v) },
+          { k: "vendor_id", p: "title", h: t("Vendor"), f: (v, r) => m.byId.get(String(v))?.name ?? r.vendor_text ?? "?" },
           { k: "bill_no", h: t("No") },
-          { k: "location_id", h: t("Shop"), f: (v) => m.byId.get(String(v))?.name ?? <Chip tone="bad">?</Chip> },
-          { k: "printed_total_p", h: t("Total"), cls: "n", f: (v) => rs(v) },
-          { k: "flags", h: t("Checks"), f: (v) => ((v as string[]) ?? []).length ? <span className="flagchips">{(v as string[]).map((f) => <CheckTip key={f} code={f} />)}</span> : <Chip tone="ok">ok</Chip> },
-          { k: "status", h: t("Status") },
+          { k: "location_id", p: "bare", h: t("Shop"), f: (v) => m.byId.get(String(v))?.name ?? <Chip tone="bad">?</Chip> },
+          { k: "printed_total_p", p: "amount", h: t("Total"), cls: "n", f: (v) => rs(v) },
+          { k: "flags", p: "chip", h: t("Checks"), f: (v) => ((v as string[]) ?? []).length ? <span className="flagchips">{(v as string[]).map((f) => <CheckTip key={f} code={f} />)}</span> : <Chip tone="ok">ok</Chip> },
+          { k: "status", p: "hide", h: t("Status") },
         ]} />
       )}
     </Page>
@@ -77,7 +77,7 @@ export function BillEdit({ id }: { id?: string }) {
   const [pickFor, setPickFor] = useState<string | null>(null);
 
   if (error) return <Page title={t("Bill")} back="bills"><Err error={error} /></Page>;
-  if (!data) return <Loading />;
+  if (!data) return <PageLoading title={t("Bill")} back="bills" />;
   const b = data.bill;
   const h = head ?? {
     vendor_id: b.vendor_id ?? "", vendor_text: b.vendor_text ?? "", location_id: b.location_id ?? "", bill_no: b.bill_no ?? "", bill_date: b.bill_date ?? "",

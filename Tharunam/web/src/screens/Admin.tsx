@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useMasters } from "../data";
 import { businessDate, go, monthStart, nm, q, rpc, rs0, sb, toPaise, useLang, useLoad, useT, type Row } from "../lib";
-import { Btn, Chip, Err, Field, ItemPicker, Loading, NumIn, Page, Select, Sheet, Table, Tabs, TextIn, toast, Icon } from "../ui";
+import { Btn, Err, Field, ItemPicker, Loading, NumIn, Page, Select, Sheet, Table, Tabs, TextIn, toast, Icon } from "../ui";
 
 type Spec = { k: string; h: string; type?: "text" | "num" | "bool" | "tags" | "select" | "time" | "money"; options?: { value: string; label: string }[]; list?: boolean; hint?: string };
 
@@ -66,7 +66,7 @@ function MasterTab({ table, rows, specs, extra, search }: { table: string; rows:
   const open = (r: Row) => { q<Row>(sb.from(table).select("*").eq("id", r.id).single()).then(setEdit, (e) => toast(e.message, "bad")); };
   const shown = rows.filter((r) => !s || JSON.stringify([r.name, r.aliases]).toLowerCase().includes(s.toLowerCase()));
   const label = (sp: Spec, v: unknown) => {
-    if (sp.type === "bool") return v ? <Chip tone="ok">✓</Chip> : <Chip>—</Chip>;
+    if (sp.type === "bool") return v ? t("yes", "हाँ", "ஆம்") : t("no", "नहीं", "இல்லை");
     if (sp.type === "select") return sp.options?.find((o) => o.value === v)?.label ?? (v == null ? "—" : String(v));
     if (sp.type === "tags") return ((v as string[]) ?? []).join(", ");
     return v == null || v === "" ? "—" : String(v);
@@ -186,9 +186,9 @@ function Expenses() {
       <Btn kind="primary" disabled={!f.where || !f.amount} onClick={add}><Icon name="add" size={20} /> {t("Add")}</Btn>
       <Err error={error} />
       {!data ? <Loading /> : <Table rows={data} empty={t("No expenses for this month.")} cols={[
-        { k: "location_id", h: t("For"), f: (v, r) => (v ? m.byId.get(String(v))?.name : `${r.site} (${r.allocation === "sales_share" ? t("by sales") : t("equal")})`) },
-        { k: "type", h: t("Type") }, { k: "amount_p", h: "₹", cls: "n", f: (v) => rs0(v) }, { k: "note", h: t("Note") },
-        { k: "id", h: "", f: (v) => <button type="button" className="link bad" onClick={(e) => { e.stopPropagation(); del(String(v)); }}><Icon name="close" size={20} /></button> },
+        { k: "location_id", p: "bare", h: t("For"), f: (v, r) => (v ? m.byId.get(String(v))?.name : `${r.site} (${r.allocation === "sales_share" ? t("by sales") : t("equal")})`) },
+        { k: "type", p: "title", h: t("Type") }, { k: "amount_p", p: "amount", h: "₹", cls: "n", f: (v) => rs0(v) }, { k: "note", p: "bare", h: t("Note") },
+        { k: "id", p: "chip", h: "", f: (v) => <button type="button" className="link bad" onClick={(e) => { e.stopPropagation(); del(String(v)); }}><Icon name="close" size={20} /></button> },
       ]} />}
     </>
   );
