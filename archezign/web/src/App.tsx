@@ -2,22 +2,24 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { backend, type Me } from "./backend";
 import { BillForm, NewBill } from "./BillForm";
 import type { IconName } from "./icons";
-import type { Data } from "./ledger";
+import { EngineerHome, Home, Money } from "./money";
+import type { All as AllData } from "./plan";
 import { go, useRoute } from "./lib";
 import type { Job } from "./outbox";
 import { canPrompt, onInstallChange, promptInstall } from "./pwa";
 import { warmUpReader } from "./reader";
-import { All, BillView, Home, SiteLedger, Sites, VendorLedger, Vendors, VoucherView, Waiting } from "./screens";
+import { All, BillView, SiteLedger, Sites, VendorLedger, VoucherView, Waiting } from "./screens";
+import { isOffice, ReportForm, SiteClient, SiteFiles, SiteForm, SiteProgress, StagesForm, StepView } from "./sites";
 import { Btn, Err, Field, Icon, Page } from "./ui";
 import { VoucherForm } from "./Voucher";
 
 type App = {
-  data: Data; me: Me; waiting: Job[]; reload: () => Promise<void>; refreshWaiting: () => void; sendNow: () => void;
+  data: AllData; me: Me; waiting: Job[]; reload: () => Promise<void>; refreshWaiting: () => void; sendNow: () => void;
   say: (text: string) => void; startBill: (files: File[]) => void;
 };
 const Ctx = createContext<App>(null!);
 export const useApp = () => useContext(Ctx);
-const TABS: [string, string, IconName, string[]][] = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "site"]], ["vendors", "Vendors", "storefront", ["vendors", "vendor"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
+const TABS: [string, string, IconName, string[]][] = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "site", "client", "costs", "files", "setup", "report", "step", "stages"]], ["money", "Money", "currency_rupee", ["money", "vendors", "vendor", "check"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
 
 export default function Root() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
@@ -35,7 +37,7 @@ function SignIn({ onIn }: { onIn: () => void }) {
   const [user, setUser] = useState(""), [pw, setPw] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   return (
     <main className="signin"><form onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(""); try { await backend.signIn(user, pw); onIn(); } catch (x) { setError((x as Error).message); } finally { setBusy(false); } }}>
-      <h1>Archezign bills</h1>
+      <h1>Archezign</h1>
       <Field label="Username"><input id="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={user} onChange={(e) => setUser(e.target.value)} required /></Field>
       <Field label="Password"><input id="password" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></Field>
       <Err>{error}</Err><Btn kind="main" type="submit" className="wide" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Btn>
@@ -44,7 +46,7 @@ function SignIn({ onIn }: { onIn: () => void }) {
 }
 
 function Main({ me, onOut }: { me: Me; onOut: () => void }) {
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<AllData | null>(null);
   const [error, setError] = useState(""), [toast, setToast] = useState(""), [menu, setMenu] = useState(false);
   const [waiting, setWaiting] = useState<Job[]>([]);
   const [shot, setShot] = useState<{ n: number; files: File[] }>({ n: 0, files: [] });
@@ -67,11 +69,20 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
   if (!data) return error ? <main className="page"><Err>{error}</Err><Btn onClick={reload}>Try again</Btn></main> : <p className="empty">Opening…</p>;
   const startBill = (files: File[]) => { warmUpReader(); setShot((s) => ({ n: s.n + 1, files })); go("newbill"); };
   const app: App = { data, me, waiting, reload, refreshWaiting, sendNow, say: setToast, startBill };
+  const office = isOffice(me.role), forEngineer = ["", "home", "sites", "site", "files", "report", "step", "waiting"];
   const view = () => {
+    if (!office && !forEngineer.includes(screen)) return <Page title="Not for your login" back=""><p>The office looks after this page.</p></Page>;
     switch (screen) {
       case "sites": return <Sites />;
-      case "site": return <SiteLedger key={id} id={id} />;
-      case "vendors": return <Vendors />;
+      case "site": return <SiteProgress key={id} id={id} />;
+      case "client": return <SiteClient key={id} id={id} />;
+      case "costs": return <SiteLedger key={id} id={id} />;
+      case "files": return <SiteFiles key={id} id={id} />;
+      case "setup": return <SiteForm key={id} id={id} />;
+      case "stages": return <StagesForm key={id} id={id} />;
+      case "report": return <ReportForm key={id} id={id} />;
+      case "step": return <StepView key={id} id={id} />;
+      case "money": case "vendors": case "check": return <Money tab={screen} />;
       case "vendor": return <VendorLedger key={id} id={id} />;
       case "all": return <All />;
       case "bill": return <BillView key={id} id={id} />;
@@ -80,15 +91,15 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
       case "typebill": return <BillForm />;
       case "newvoucher": return <VoucherForm />;
       case "waiting": return <Waiting />;
-      case "": case "home": return <Home />;
+      case "": case "home": return office ? <Home /> : <EngineerHome />;
       default: return <Page title="Not found" back=""><p>There is no such page.</p></Page>;
     }
   };
   return (
     <Ctx.Provider value={app}>
-      {backend.sample && <p className="sample">Preview with made-up entries. Nothing you add is kept.</p>}
+      {backend.sample && <div className="sample"><p>Preview with made-up entries. Nothing you add is kept.</p><p>See it as: {(["owner", "engineer"] as const).map((r) => <button type="button" key={r} aria-pressed={me.role === r} onClick={() => { backend.viewAs?.(r); go("home"); onOut(); reload(); }}>{r === "owner" ? "Owner" : "Site engineer"}</button>)}</p></div>}
       {view()}
-      <nav className="tabs">{TABS.map(([to, label, icon, on]) => <a key={to} href={`#${to || "home"}`} aria-current={on.includes(screen) || (to === "" && screen === "home") ? "page" : undefined}><Icon name={icon} />{label}</a>)}
+      <nav className="tabs">{TABS.filter(([to]) => office || to === "" || to === "sites").map(([to, label, icon, on]) => <a key={to} href={`#${to || "home"}`} aria-current={on.includes(screen) || (to === "" && screen === "home") ? "page" : undefined}><Icon name={icon} />{label}</a>)}
         {!backend.sample && <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu}><Icon name="account_circle" />Account</button>}</nav>
       {menu && <div className="menu"><p>{me.name}</p>{canPrompt() && <Btn onClick={promptInstall}>Install on this phone</Btn>}
         <Btn disabled={waiting.length > 0} onClick={() => backend.signOut().then(onOut)}>{waiting.length ? "Entries still waiting to send" : "Sign out"}</Btn></div>}
