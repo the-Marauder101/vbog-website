@@ -12,6 +12,7 @@ const DIST = fileURLToPath(new URL("../web/dist/", import.meta.url));
 export const USERS = {
   "owner_admin@archezign.v-bog.com": { id: "00000000-0000-0000-0000-000000000001", pin: "owner-pass" },
   "staff@test": { id: "00000000-0000-0000-0000-000000000002", pin: "staff-pass" },
+  "eng@test": { id: "00000000-0000-0000-0000-000000000004", pin: "eng-pass" },
   "stranger@test": { id: "00000000-0000-0000-0000-000000000003", pin: "stranger-pass" },
 };
 const b64 = (x) => Buffer.from(typeof x === "string" ? x : JSON.stringify(x)).toString("base64url");
@@ -66,14 +67,14 @@ const server = createServer(async (req, res) => {
     }
     if (p === "/auth/v1/user") { const c = claimsOf(req); return c?.email ? send(res, 200, userOf(c.email)) : send(res, 401, { msg: "bad token" }); }
     if (p === "/auth/v1/logout") return send(res, 204, "");
-    if (p.startsWith("/storage/v1/object/sign/bills/")) {
-      const key = decodeURIComponent(p.slice("/storage/v1/object/sign/bills/".length));
-      if (req.method === "POST") return send(res, 200, { signedURL: `/object/sign/bills/${encodeURI(key)}?token=e2e` });
+    if (p.startsWith("/storage/v1/object/sign/")) {
+      const key = decodeURIComponent(p.slice("/storage/v1/object/sign/".length));
+      if (req.method === "POST") return send(res, 200, { signedURL: `/object/sign/${encodeURI(key)}?token=e2e` });
       const f = photos.get(key); return f ? send(res, 200, f.data, f.type) : send(res, 404, { error: "not found" });
     }
-    if (p.startsWith("/storage/v1/object/bills/")) {
+    if (p.startsWith("/storage/v1/object/")) {
       if (!claimsOf(req)?.sub) return send(res, 401, { error: "Sign in again" });
-      const key = decodeURIComponent(p.slice("/storage/v1/object/bills/".length));
+      const key = decodeURIComponent(p.slice("/storage/v1/object/".length));
       let data = await bodyOf(req), type = req.headers["content-type"] ?? "image/jpeg";
       const m = /multipart\/form-data; boundary=(.+)$/.exec(type);
       if (m) {   // supabase-js sends a Blob as a form: keep only the file part
@@ -88,7 +89,7 @@ const server = createServer(async (req, res) => {
         }
       }
       photos.set(key, { data, type });
-      return send(res, 200, { Key: `bills/${key}` });
+      return send(res, 200, { Key: key });
     }
     // the app
     const file = normalize(join(DIST, p === "/" ? "index.html" : p));

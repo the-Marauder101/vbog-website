@@ -4,14 +4,14 @@ import { backend, type StageIn } from "./backend";
 import { useApp } from "./App";
 import { entriesOf, MODES, totals, type Mode, type Site } from "./ledger";
 import { day, digits, fullDay, go, rs, shrink, toPaise, today } from "./lib";
-import { addDays, clientOf, daysBetween, lastReport, needsReport, progressOf, stateOf, type Kind, type Move, type Progress, type Report, type State, type Step } from "./plan";
+import { addDays, clientOf, daysBetween, lastReport, needsReport, processFor, progressOf, snagsBlocking, stateOf, type Kind, type Move, type Progress, type Report, type State, type Step } from "./plan";
 import { Btn, Empty, Err, Field, Icon, Page, PhotoButtons, Photos, Seg, Sheet } from "./ui";
 
 export const isOffice = (role: string) => role === "owner" || role === "staff";
-const TABS: [string, string][] = [["site", "Progress"], ["client", "Client"], ["costs", "Costs"], ["files", "Photos"]];
+const TABS: [string, string][] = [["site", "Progress"], ["work", "Work"], ["client", "Client"], ["costs", "Costs"], ["files", "Photos"]];
 const STATE: Record<State, string> = { todo: "Not started", doing: "Working", done: "Finished" };
 const lateWords = (n: number) => (n > 0 ? `${n} day${n === 1 ? "" : "s"} late` : n < 0 ? `${-n} day${n === -1 ? "" : "s"} early` : "On time");
-const photoName = (siteId: string, i: number, b: Blob) => `sites/${siteId}/${Date.now()}-${i}.${b.type === "application/pdf" ? "pdf" : b.type.split("/")[1]?.replace("jpeg", "jpg").replace("svg+xml", "svg") ?? "jpg"}`;
+export const photoName = (siteId: string, i: number, b: Blob) => `sites/${siteId}/${Date.now()}-${i}.${b.type === "application/pdf" ? "pdf" : b.type.split("/")[1]?.replace("jpeg", "jpg").replace("svg+xml", "svg") ?? "jpg"}`;
 
 /** The heading and tabs shared by a site's pages. */
 export function SitePage({ id, tab, children }: { id: string; tab: string; children: (s: Site) => ReactNode }) {
@@ -21,7 +21,7 @@ export function SitePage({ id, tab, children }: { id: string; tab: string; child
   return (
     <Page title={site.name} back="sites" right={office && <a className="round" aria-label="Site details" href={`#setup-${id}`}><Icon name="edit" /></a>}>
       {job && (job.client || job.address) && <p className="where">{[job.client, job.address].filter(Boolean).join(", ")}{job.phone && office && <>, <a href={`tel:${job.phone}`}>{job.phone}</a></>}</p>}
-      <nav className="subtabs">{TABS.filter(([t]) => office || t === "site" || t === "files").map(([t, label]) => <a key={t} href={`#${t}-${id}`} aria-current={t === tab ? "page" : undefined}>{label}</a>)}</nav>
+      <nav className="subtabs">{TABS.filter(([t]) => office || t === "site" || t === "work" || t === "files").map(([t, label]) => <a key={t} href={`#${t}-${id}`} aria-current={t === tab ? "page" : undefined}>{label}</a>)}</nav>
       {children(site)}
     </Page>
   );
@@ -130,12 +130,12 @@ export function StepView({ id }: { id: string }) {
   const site = data.sites.find((x) => x.id === s.site_id)!, plan = progressOf(data, s.site_id, today())?.plan.get(id), pays = clientOf(data, s.site_id, today()).rows.filter((r) => r.step_id === id);
   const about = data.reports.filter((r) => r.site_id === s.site_id && (r.moves.some((m) => m.step_id === id) || (s.started_on && r.report_date >= s.started_on && r.report_date <= (s.done_on ?? today())))).sort((a, b) => b.report_date.localeCompare(a.report_date)).slice(0, 5);
   const sign = async (ok: boolean) => { try { await backend.signOff(id, ok); await reload(); say(ok ? "Signed off" : "Sent back to the site"); } catch (e) { setError((e as Error).message); } };
-  const bill = pays.filter((r) => !r.held);
+  const snags = snagsBlocking(data, s), bill = pays.filter((r) => !r.held);
   return (
     <Page title={s.name} back={`site-${s.site_id}`} right={office && <button className="round" aria-label="Edit step" onClick={() => setEdit(true)}><Icon name="edit" /></button>}>
       <p className="where">{site.name}, {s.phase}</p>
       {s.done_on && !s.signed_on && (office ? <section className="ask"><h2>Is this really finished?</h2><p>Look at the photos below.{bill.length > 0 && ` ${bill[0].open ? `${bill[0].open} earlier step${bill[0].open === 1 ? " is" : "s are"} still open in this phase. Once those finish too,` : "Signing off makes"} ${rs(bill.reduce((n, r) => n + r.amount, 0))} ${bill[0].open ? "falls" : ""} due from the client.`}</p>
-        <div className="acts"><Btn kind="main" onClick={() => sign(true)}><Icon name="task_alt" />Sign off</Btn><Btn onClick={() => sign(false)}>Not finished, send back</Btn></div></section> : <p className="notice"><Icon name="schedule" />Waiting for the office to check</p>)}
+        {snags > 0 && <p className="error">{snags} snag{snags === 1 ? " is" : "s are"} still open. <a href={`#work-${s.site_id}`}>Close {snags === 1 ? "it" : "them"} first</a></p>}<div className="acts"><Btn kind="main" disabled={snags > 0} onClick={() => sign(true)}><Icon name="task_alt" />Sign off</Btn><Btn onClick={() => sign(false)}>Not finished, send back</Btn></div></section> : <p className="notice"><Icon name="schedule" />Waiting for the office to check</p>)}
       <Err>{error}</Err>
       <dl className="facts">
         <div><dt>Status</dt><dd>{STATE[stateOf(s)]}{s.signed_on && `, signed off ${day(s.signed_on)}`}</dd></div><div><dt>Owner</dt><dd>{s.owner}</dd></div>
@@ -178,14 +178,14 @@ export function SiteClient({ id }: { id: string }) {
     <SitePage id={id} tab="client">{() => !c.rows.length ? <div className="setup"><h2>No payment stages yet</h2><p>Set up the site first. Its payment stages come with it.</p><a className="btn main wide" href={`#setup-${id}`}>Set up this site</a></div> : (
       <>
         <dl className="totals"><div className="due"><dt>{c.ahead ? "Received ahead of stage" : "To collect now"}</dt><dd>{rs(c.ahead || c.toCollect)}</dd></div>
-          <div><dt>Contract</dt><dd>{rs(c.value)}</dd></div><div><dt>Received</dt><dd>{rs(c.received)}</dd></div>{c.held > 0 && <div><dt>Held by client</dt><dd>{rs(c.held)}</dd></div>}</dl>
+          <div><dt>Contract</dt><dd>{rs(c.value)}</dd></div><div><dt>Received</dt><dd>{rs(c.received)}</dd></div>{c.held > 0 && <div><dt>Held back at the end</dt><dd>{rs(c.held)}</dd></div>}</dl>
         <Btn kind="main" className="wide gap" onClick={() => setAdding(true)}><Icon name="currency_rupee" />Record money received</Btn>
         {c.unplanned !== 0 && <p className="notice"><Icon name="warning" />{c.unplanned > 0 ? `${rs(c.unplanned)} of the contract is not in any payment stage.` : `The stages add up to ${rs(-c.unplanned)} more than the contract.`}</p>}
         <div className="bar"><h2>Payment stages</h2><a className="btn quiet" href={`#stages-${id}`}><Icon name="edit" />Change</a></div>
         <ol className="stages">{c.rows.map((r) => { const full = r.got >= r.amount && r.amount > 0;
-          const say = full ? "Received" : r.due_on ? (r.got ? `${rs(r.amount - r.got)} still due` : `Due since ${day(r.due_on)}`) : r.step?.done_on && !r.step.signed_on && !r.held ? "Check and sign off" : r.step?.done_on && r.open ? `${r.open} earlier step${r.open === 1 ? "" : "s"} still open` : r.held ? (r.release_on ? `Held until ${day(r.release_on)}` : "Held back, no date set") : r.expected ? `Expected ${day(r.expected)}` : "Later";
+          const say = !r.agreed ? "Client has not agreed yet" : full ? "Received" : r.due_on ? (r.got ? `${rs(r.amount - r.got)} still due` : `Due since ${day(r.due_on)}`) : r.step?.done_on && !r.step.signed_on && !r.held ? "Check and sign off" : r.step?.done_on && r.open ? `${r.open} earlier step${r.open === 1 ? "" : "s"} still open` : r.held ? (r.release_on ? `Held until ${day(r.release_on)}` : "Held back, no date set") : r.expected ? `Expected ${day(r.expected)}` : "Later";
           return <li key={r.id} className={full ? "got" : r.due_on ? "due" : ""}><a href={r.step && !r.held ? `#step-${r.step.id}` : `#stages-${id}`}><span className="grow"><b>{r.name}</b><small>{r.percent != null ? `${r.percent}%` : "Extra work"}{r.step && `, ${r.held ? "released after" : "when"} ${r.step.name}${r.held ? "" : " is finished"}`}</small></span>
-            <span className="amt"><b>{rs(r.amount)}</b><small>{say}</small></span></a></li>; })}</ol>
+            <span className="amt"><b>{rs(r.agreed ? r.amount : r.amount_p ?? 0)}</b><small>{say}</small></span></a></li>; })}</ol>
         <h2>Money received</h2>
         {got.length ? <ul className="rows">{got.map((r) => <li key={r.id} className={r.cancelled_at ? "off" : ""}><div><span className="grow"><b>{day(r.received_on)}</b><small>{[MODES[r.mode], r.ref].filter(Boolean).join(", ")}</small></span><span className="amt"><b className="paid">{rs(r.amount_p)}</b>{r.cancelled_at && <small>Cancelled</small>}</span>
           {!r.cancelled_at && me.role === "owner" && <Btn kind="quiet" onClick={() => drop(r.id)} aria-label={`Cancel ${rs(r.amount_p)}`}>Cancel</Btn>}</div></li>)}</ul> : <Empty>Nothing recorded yet.</Empty>}
@@ -217,20 +217,21 @@ function ReceiptSheet({ id, suggest, onClose }: { id: string; suggest: number; o
 export function StagesForm({ id }: { id: string }) {
   const { data, reload, say } = useApp();
   const c = clientOf(data, id, today()), steps = data.steps.filter((s) => s.site_id === id && !s.skipped).sort((a, b) => a.no - b.no);
-  const [rows, setRows] = useState(() => c.rows.map((r) => ({ id: r.id, name: r.name, extra: r.percent == null, num: String(r.percent ?? (r.amount_p ?? 0) / 100), step_id: r.step_id ?? "", held: r.held, release_on: r.release_on ?? "" }))), [error, setError] = useState("");
+  const [rows, setRows] = useState(() => c.rows.map((r) => ({ id: r.id, name: r.name, extra: r.percent == null, num: String(r.percent ?? (r.amount_p ?? 0) / 100), step_id: r.step_id ?? "", held: r.held, release_on: r.release_on ?? "", agreed: r.agreed }))), [error, setError] = useState("");
   const set = (i: number, p: Partial<(typeof rows)[0]>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  const add = (extra: boolean) => setRows([...rows, { id: crypto.randomUUID(), name: extra ? "Extra work: " : "", extra, num: "", step_id: "", held: false, release_on: "" }]);
+  const add = (extra: boolean) => setRows([...rows, { id: crypto.randomUUID(), name: extra ? "Extra work: " : "", extra, num: "", step_id: "", held: false, release_on: "", agreed: !extra }]);
   const sum = rows.reduce((n, r) => n + (r.extra ? 0 : Number(r.num) || 0), 0), bad = rows.some((r) => !r.name.trim() || !(Number(r.num) > 0)) ? "Give every stage a name and an amount" : rows.some((r) => !r.step_id) ? "Pick the step each payment waits for" : "";
-  const save = async () => { try { await backend.saveStages(id, rows.map((r, i): StageIn => ({ id: r.id, no: i + 1, name: r.name.trim(), percent: r.extra ? null : Number(r.num), amount_p: r.extra ? toPaise(r.num) : null, step_id: r.step_id, held: r.held, release_on: r.held && r.release_on ? r.release_on : null }))); await reload(); say("Payment stages saved"); go(`client-${id}`); } catch (e) { setError((e as Error).message); } };
+  const save = async () => { try { await backend.saveStages(id, rows.map((r, i): StageIn => ({ id: r.id, no: i + 1, name: r.name.trim(), percent: r.extra ? null : Number(r.num), amount_p: r.extra ? toPaise(r.num) : null, step_id: r.step_id, held: r.held, release_on: r.held && r.release_on ? r.release_on : null, agreed: !r.extra || r.agreed }))); await reload(); say("Payment stages saved"); go(`client-${id}`); } catch (e) { setError((e as Error).message); } };
   return (
     <Page title="Payment stages" back={`client-${id}`}><div className="narrow">
       <p className={`sumline ${sum === 100 ? "" : "bad"}`}>{sum === 100 ? `The stages add up to 100% of ${rs(c.value)}.` : `The stages add up to ${sum}%, not 100%.`}</p>
       {rows.map((r, i) => <fieldset key={r.id} className="stage-in">
-        <Field label={r.extra ? "Extra work the client agreed to" : "Stage"}><input id={`g-name-${i}`} value={r.name} onChange={(e) => set(i, { name: e.target.value })} /></Field>
+        <Field label={r.extra ? "Extra work" : "Stage"}><input id={`g-name-${i}`} value={r.name} onChange={(e) => set(i, { name: e.target.value })} /></Field>
         <div className="cols"><Field label={r.extra ? "Amount (₹)" : "Percent"}><input id={`g-num-${i}`} inputMode="decimal" value={r.num} onChange={(e) => set(i, { num: digits(e.target.value) })} /></Field>
           <Field label={r.held ? "Held back after" : "Due when this is finished"}><select id={`g-step-${i}`} value={r.step_id} onChange={(e) => set(i, { step_id: e.target.value })}><option value="">Pick a step</option>{steps.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
           {r.held && <Field label="Client releases it on" hint="Leave empty until it is agreed"><input id={`g-rel-${i}`} type="date" value={r.release_on} onChange={(e) => set(i, { release_on: e.target.value })} /></Field>}</div>
-        <label className="tick"><input type="checkbox" checked={r.held} onChange={(e) => set(i, { held: e.target.checked })} /> The client holds this back for a time</label>
+        {r.extra ? <label className="tick"><input type="checkbox" checked={r.agreed} onChange={(e) => set(i, { agreed: e.target.checked })} /> The client has agreed to this price</label>
+          : <label className="tick"><input type="checkbox" checked={r.held} onChange={(e) => set(i, { held: e.target.checked })} /> The client holds this back for a time</label>}
         <Btn kind="quiet" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</Btn></fieldset>)}
       <div className="acts"><Btn onClick={() => add(false)}><Icon name="add" />Stage</Btn><Btn onClick={() => add(true)}><Icon name="add" />Extra work</Btn></div>
       <Err>{error || bad}</Err><Btn kind="main" className="wide" disabled={!!bad} onClick={save}>Save stages</Btn></div></Page>
@@ -264,24 +265,25 @@ export function SiteFiles({ id }: { id: string }) {
 /** A new site, or the details of one already in the list. */
 export function SiteForm({ id }: { id: string }) {
   const { data, reload, say } = useApp();
-  const site = data.sites.find((s) => s.id === id), job = data.jobs.find((j) => j.site_id === id), steps = data.process.steps;
+  const site = data.sites.find((s) => s.id === id), job = data.jobs.find((j) => j.site_id === id), engineers = data.members.filter((m) => m.role === "engineer");
   const sid = useRef(site?.id ?? crypto.randomUUID()), value = data.contracts.find((c) => c.site_id === id)?.value_p;
-  const [f, setF] = useState({ name: site?.name ?? "", active: site?.active === false ? "no" : "yes", client: job?.client ?? "", phone: job?.phone ?? "", address: job?.address ?? "", kind: (job?.kind ?? "turnkey") as Kind, value: value ? String(value / 100) : "", start: job?.start_on ?? "", finish: job?.finish_on ?? "", at: "0", received: "" });
+  const [f, setF] = useState({ name: site?.name ?? "", active: site?.active === false ? "no" : "yes", client: job?.client ?? "", phone: job?.phone ?? "", address: job?.address ?? "", kind: (job?.kind ?? "turnkey") as Kind, value: value ? String(value / 100) : "", start: job?.start_on ?? "", finish: job?.finish_on ?? "", at: "0", received: "", crew: data.crew.filter((c) => c.site_id === id).map((c) => c.member_id) }), steps = processFor(data.process, f.kind).steps;
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p }), usual = f.start && !job ? addDays(f.start, steps.reduce((n, s) => n + s.days, 0) - 1) : "";
   const missing = !f.name.trim() ? "Give the site a name" : !toPaise(f.value) ? "Add the contract value" : !f.start ? "Add the start date" : f.finish && f.finish < f.start ? "The finish is before the start" : "";
   const save = async () => { setBusy(true); setError(""); try {
-    await backend.saveSite({ site_id: sid.current, name: f.name.trim(), active: f.active === "yes", client: f.client.trim(), phone: f.phone.trim(), address: f.address.trim(), kind: f.kind, value_p: toPaise(f.value), start_on: f.start, finish_on: f.finish || null }, job ? null : { at: Number(f.at), received_p: toPaise(f.received) });
+    await backend.saveSite({ site_id: sid.current, name: f.name.trim(), active: f.active === "yes", client: f.client.trim(), phone: f.phone.trim(), address: f.address.trim(), kind: f.kind, value_p: toPaise(f.value), start_on: f.start, finish_on: f.finish || null, crew: f.crew }, job ? null : { at: Number(f.at), received_p: toPaise(f.received) });
     await reload(); say(job ? "Site saved" : "Site set up"); go(`site-${sid.current}`); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } };
   return (
     <Page title={job ? "Site details" : site ? `Set up ${site.name}` : "New site"} back={site ? `site-${id}` : "sites"}><div className="narrow">
       <Field label="Site name"><input id="p-name" value={f.name} onChange={(e) => set({ name: e.target.value })} /></Field>
       <div className="cols"><Field label="Client"><input id="p-client" value={f.client} onChange={(e) => set({ client: e.target.value })} /></Field><Field label="Client's phone"><input id="p-phone" inputMode="tel" value={f.phone} onChange={(e) => set({ phone: e.target.value })} /></Field></div>
       <Field label="Address"><textarea id="p-address" rows={2} value={f.address} onChange={(e) => set({ address: e.target.value })} /></Field>
-      <Seg label="Type of project" value={f.kind} options={[["turnkey", "Design and build"], ["design", "Design only"]]} onChange={(kind) => set({ kind })} />
+      <Seg label="Type of project" value={f.kind} options={[["turnkey", "Design and build"], ["design", "Design only"]]} onChange={(kind) => set({ kind, at: "0" })} />
       <Field label="Budget agreed with the client (₹)"><input id="p-value" className="money" inputMode="decimal" value={f.value} onChange={(e) => set({ value: digits(e.target.value) })} /></Field>
       <div className="cols"><Field label="Start"><input id="p-start" type="date" value={f.start} onChange={(e) => set({ start: e.target.value })} /></Field>
         <Field label="Finish promised to client" hint={usual && `The usual steps would end on ${fullDay(usual)}`}><input id="p-finish" type="date" value={f.finish} onChange={(e) => set({ finish: e.target.value })} /></Field></div>
+      {engineers.length > 0 && <div className="field"><span>Site engineer</span>{engineers.map((m) => <label key={m.id} className="tick"><input type="checkbox" checked={f.crew.includes(m.id)} onChange={(e) => set({ crew: e.target.checked ? [...f.crew, m.id] : f.crew.filter((x) => x !== m.id) })} /> {m.name}</label>)}</div>}
       {!job && <><h2>Where is it now?</h2><Field label="Step under way" hint="Earlier steps are marked finished and signed off"><select id="p-at" value={f.at} onChange={(e) => set({ at: e.target.value })}>{steps.map((s, i) => <option key={i} value={i}>{s.name}</option>)}</select></Field>
         <Field label="Already received from the client (₹)" hint="The total so far. Leave empty if nothing yet"><input id="p-got" inputMode="decimal" value={f.received} onChange={(e) => set({ received: digits(e.target.value) })} /></Field></>}
       {site && <Seg label="Status" value={f.active} options={[["yes", "Running"], ["no", "Closed"]]} onChange={(active) => set({ active })} />}

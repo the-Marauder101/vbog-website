@@ -7,6 +7,7 @@ import { csv, day, digits, download, fullDay, rs, today, toPaise } from "./lib";
 import { Btn, Empty, Entries, Err, Field, Icon, Page, Photos, Seg, Sheet, Totals } from "./ui";
 import { clientOf, progressOf } from "./plan";
 import { isOffice, PhaseBar, SitePage } from "./sites";
+import { Deliveries } from "./work";
 import { BillForm } from "./BillForm";
 import { VoucherForm, VoucherPaper } from "./Voucher";
 
@@ -192,6 +193,7 @@ export function BillView({ id }: { id: string }) {
         {b.note && <div><dt>Note</dt><dd>{b.note}</dd></div>}
       </dl>
       {b.lines.length > 0 && <><h2>Items</h2><ul className="split">{b.lines.map((l, i) => <li key={i}><span>{l.name || "Item"}</span><b>{l.amount != null && rs(Math.round(l.amount * 100))}</b><small>{l.qty != null && `${l.qty} ${l.unit}`}{l.rate != null && ` at ${rs(Math.round(l.rate * 100))}`}</small></li>)}</ul></>}
+      {!b.cancelled_at && <Deliveries billId={id} siteId={b.site_id} />}
       <By x={b} />
       {!b.cancelled_at && <div className="acts"><Btn onClick={() => setEdit(true)}><Icon name="edit" />Edit bill</Btn>{me.role === "owner" && <Cancel kind="bill" id={id} what="Bill" />}</div>}
     </Page>

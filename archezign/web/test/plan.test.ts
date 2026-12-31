@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clientOf, planOf, progressOf, setUp, todosOf, unmatchedOf, type All, type Process } from "../src/plan.ts";
+import { clientOf, planOf, processFor, progressOf, setUp, todosOf, unmatchedOf, type All, type Process } from "../src/plan.ts";
 
 const process: Process = {
   steps: [["A", "Order", 2, false], ["A", "Drawings", 3, false], ["B", "Civil", 10, true], ["B", "Paint", 5, true]].map(([phase, name, days, onsite]) => ({ phase, name, owner: "x", days, onsite })) as Process["steps"],
@@ -8,7 +8,7 @@ const process: Process = {
 };
 let n = 0; const id = () => `i${++n}`;
 const world = (at: number, today: string): All => ({ sites: [{ id: "S", name: "S", active: true }], vendors: [], bills: [], vouchers: [], members: [], jobs: [{ site_id: "S", client: "c", phone: "", address: "", kind: "turnkey", start_on: "2026-12-01", finish_on: null }],
-  contracts: [{ site_id: "S", value_p: 100000 }], receipts: [], reports: [], docs: [], process, ...setUp(process, "S", "2026-12-01", at, today, id) });
+  contracts: [{ site_id: "S", value_p: 100000 }], receipts: [], reports: [], docs: [], tasks: [], crew: [], process, ...setUp(process, "S", "2026-12-01", at, today, id) });
 const pay = (amount_p: number) => ({ id: id(), site_id: "S", received_on: "2026-12-02", amount_p, mode: "upi" as const, ref: "", photos: [], created_by: "u", created_at: "", cancelled_at: null, cancel_reason: null });
 
 test("steps follow one another; one alongside starts with the step before", () => {
@@ -56,4 +56,8 @@ test("a stage is not due while an earlier step of its phase is open", () => {
   const d = world(2, "2026-12-10"); d.steps[3].started_on = d.steps[3].done_on = d.steps[3].signed_on = "2026-12-12";
   assert.equal(clientOf(d, "S", "2026-12-12").rows[2].due_on, null); assert.equal(clientOf(d, "S", "2026-12-12").rows[2].open, 1);
   d.steps[2].done_on = "2026-12-14"; assert.equal(clientOf(d, "S", "2026-12-14").rows[2].due_on, "2026-12-14");
+});
+test("design only keeps the first phase and shares its payments over the whole fee", () => {
+  const d = processFor({ ...process, stages: [{ name: "a", percent: 5, step: 1 }, { name: "b", percent: 5, step: 2 }, { name: "c", percent: 90, step: 4 }] }, "design");
+  assert.deepEqual([d.steps.length, ...d.stages.map((s) => s.percent)], [2, 50, 50]);
 });

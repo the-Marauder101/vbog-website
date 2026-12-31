@@ -10,7 +10,7 @@ import type { IconName } from "./icons";
 import { Latest, VendorList } from "./screens";
 import { PhaseBar } from "./sites";
 
-const LOOK: Record<Todo["kind"], [IconName, string]> = { stuck: ["flag", "Work stopped"], sign: ["task_alt", "Needs your check"], collect: ["currency_rupee", "Collect"], quiet: ["photo_camera", "No report"], late: ["schedule", "Late"] };
+const LOOK: Record<Todo["kind"], [IconName, string]> = { stuck: ["flag", "Work stopped"], sign: ["task_alt", "Needs your check"], ask: ["list_alt", "Needs your answer"], collect: ["currency_rupee", "Collect"], quiet: ["photo_camera", "No report"], late: ["schedule", "Late"] };
 const collectable = (data: ReturnType<typeof useApp>["data"]) => data.sites.map((s) => ({ s, c: clientOf(data, s.id, today()) }));
 
 export function Home() {
@@ -58,7 +58,7 @@ function Clients({ t }: { t: string }) {
   const { data } = useApp(), all = collectable(data).filter((x) => x.c.rows.length).sort((a, b) => b.c.toCollect - a.c.toCollect), sum = (f: (x: (typeof all)[0]) => number) => all.reduce((n, x) => n + f(x), 0);
   const bare = data.sites.filter((s) => s.active && !data.jobs.some((j) => j.site_id === s.id)).length;
   return (<>
-    <dl className="totals"><div className="due"><dt>To collect now</dt><dd>{rs(sum((x) => x.c.toCollect))}</dd></div><div><dt>Received</dt><dd>{rs(sum((x) => x.c.received))}</dd></div><div><dt>Held by clients</dt><dd>{rs(sum((x) => x.c.held))}</dd></div></dl>
+    <dl className="totals"><div className="due"><dt>To collect now</dt><dd>{rs(sum((x) => x.c.toCollect))}</dd></div><div><dt>Received</dt><dd>{rs(sum((x) => x.c.received))}</dd></div><div><dt>Held back at the end</dt><dd>{rs(sum((x) => x.c.held))}</dd></div></dl>
     <ul className="rows">{all.map(({ s, c }) => { const due = c.rows.find((r) => r.due_on && r.got < r.amount), next = c.rows.find((r) => !r.due_on && !r.held && r.got < r.amount);
       return <li key={s.id}><a href={`#client-${s.id}`}><span className="grow"><b>{s.name}</b><small>{due ? `${due.name}, ${ago(due.due_on!, t)}` : next ? `Next: ${next.name}, ${rs(next.amount)}${next.expected ? ` around ${day(next.expected)}` : ""}` : "All stages received"}</small></span><span className="amt"><b>{rs(c.toCollect)}</b><small>{c.toCollect ? "To collect" : c.ahead ? `${rs(c.ahead)} ahead` : "Up to date"}</small></span></a></li>; })}</ul>
     {bare > 0 && <p className="hint">{bare} site{bare === 1 ? " has" : "s have"} no budget or payment stages yet. <a href="#sites">Set them up</a></p>}
@@ -66,12 +66,13 @@ function Clients({ t }: { t: string }) {
 }
 function Unmatched({ data, t }: { data: ReturnType<typeof useApp>["data"]; t: string }) {
   const u = unmatchedOf(data), site = (id: string | null) => data.sites.find((s) => s.id === id)?.name ?? "Several sites", [show, setShow] = useState<"unpaid" | "advance" | "proof">("unpaid");
+  const bare = data.tasks.filter((k) => k.kind === "material" && k.state === "done" && !k.bill_id), checks = (b: { id: string; site_id: string; lines: unknown }) => data.tasks.some((k) => k.kind === "material" && k.site_id === b.site_id) && !data.tasks.some((k) => k.bill_id === b.id);
   const proof = [...u.noProof.map((v) => ({ id: v.id, href: `voucher-${v.id}`, who: v.paid_to, note: `Payment without proof, ${day(v.voucher_date)}, ${site(v.site_id)}`, p: v.amount_p })), ...u.noPhoto.map((b) => ({ id: b.id, href: `bill-${b.id}`, who: data.vendors.find((v) => v.id === b.vendor_id)?.name ?? "", note: `Bill without a photo, ${day(b.bill_date)}, ${site(b.site_id)}`, p: b.total_p }))];
   return (<>
-    <Seg label="Show" value={show} options={[["unpaid", `Not paid (${u.unpaid.length})`], ["advance", `No bill (${u.advance.length})`], ["proof", `No proof (${proof.length})`]]} onChange={setShow} />
-    <p className="hint">{show === "unpaid" ? "Bills received but not fully paid, oldest first. A payment that names no bill is taken against the vendor's oldest one." : show === "advance" ? "Vendors paid more than the bills they gave. Ask them for the missing bill." : "Entries with no photo of the bill, receipt or payment."}</p>
-    {show === "unpaid" ? (u.unpaid.length ? <ul className="rows">{u.unpaid.map(({ bill: b, vendor: v, left }) => <li key={b.id}><a href={`#bill-${b.id}`}><span className="grow"><b>{v.name}</b><small>{b.bill_no ? `Bill ${b.bill_no}` : "Bill"}, {daysBetween(b.bill_date, t)} days old, {site(b.site_id)}</small></span><span className="amt"><b>{rs(left)}</b><small>{left < b.total_p ? `of ${rs(b.total_p)}` : "Not paid"}</small></span></a></li>)}</ul> : <Empty>Every bill is paid.</Empty>)
-      : show === "advance" ? (u.advance.length ? <ul className="rows">{u.advance.map(({ vendor: v, amount }) => <li key={v.id}><a href={`#vendor-${v.id}`}><span className="grow"><b>{v.name}</b><small>Paid without a bill</small></span><span className="amt"><b>{rs(amount)}</b></span></a></li>)}</ul> : <Empty>Every payment has a bill.</Empty>)
+    <Seg label="Show" value={show} options={[["unpaid", `Not paid (${u.unpaid.length})`], ["advance", `No bill (${u.advance.length + bare.length})`], ["proof", `No proof (${proof.length})`]]} onChange={setShow} />
+    <p className="hint">{show === "unpaid" ? "Bills received but not fully paid, oldest first. A payment that names no bill is taken against the vendor's oldest one." : show === "advance" ? "Material delivered with no bill, and vendors paid more than the bills they gave." : "Entries with no photo of the bill, receipt or payment."}</p>
+    {show === "unpaid" ? (u.unpaid.length ? <ul className="rows">{u.unpaid.map(({ bill: b, vendor: v, left }) => <li key={b.id}><a href={`#bill-${b.id}`}><span className="grow"><b>{v.name}</b><small>{b.bill_no ? `Bill ${b.bill_no}` : "Bill"}, {daysBetween(b.bill_date, t)} days old, {site(b.site_id)}{checks(b) && ". No delivery matched"}</small></span><span className="amt"><b>{rs(left)}</b><small>{left < b.total_p ? `of ${rs(b.total_p)}` : "Not paid"}</small></span></a></li>)}</ul> : <Empty>Every bill is paid.</Empty>)
+      : show === "advance" ? (u.advance.length + bare.length ? <ul className="rows">{bare.map((k) => <li key={k.id}><a href={`#task-${k.id}`}><span className="grow"><b>{k.what}</b><small>Delivered {day(k.done_on!)}, {site(k.site_id)}</small></span><span className="amt"><b>{[k.qty, k.unit].filter(Boolean).join(" ")}</b></span></a></li>)}{u.advance.map(({ vendor: v, amount }) => <li key={v.id}><a href={`#vendor-${v.id}`}><span className="grow"><b>{v.name}</b><small>Paid without a bill</small></span><span className="amt"><b>{rs(amount)}</b></span></a></li>)}</ul> : <Empty>Every payment has a bill.</Empty>)
         : proof.length ? <ul className="rows">{proof.map((x) => <li key={x.id}><a href={`#${x.href}`}><span className="grow"><b>{x.who}</b><small>{x.note}</small></span><span className="amt"><b>{rs(x.p)}</b></span></a></li>)}</ul> : <Empty>Everything has a photo.</Empty>}
   </>);
 }
