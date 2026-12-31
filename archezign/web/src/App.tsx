@@ -11,6 +11,7 @@ import { warmUpReader } from "./reader";
 import { All, BillView, SiteLedger, Sites, VendorLedger, VoucherView, Waiting } from "./screens";
 import { isOffice, ReportForm, SiteClient, SiteFiles, SiteForm, SiteProgress, StagesForm, StepView } from "./sites";
 import { Btn, Err, Field, Icon, Page } from "./ui";
+import { NewTask, SiteWork, TaskView } from "./work";
 import { VoucherForm } from "./Voucher";
 
 type App = {
@@ -19,7 +20,7 @@ type App = {
 };
 const Ctx = createContext<App>(null!);
 export const useApp = () => useContext(Ctx);
-const TABS: [string, string, IconName, string[]][] = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "site", "client", "costs", "files", "setup", "report", "step", "stages"]], ["money", "Money", "currency_rupee", ["money", "vendors", "vendor", "check"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
+const TABS: [string, string, IconName, string[]][] = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "site", "client", "costs", "files", "setup", "report", "step", "stages", "work", "task", "newmaterial", "newlabour", "newsnag"]], ["money", "Money", "currency_rupee", ["money", "vendors", "vendor", "check"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
 
 export default function Root() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
@@ -69,7 +70,7 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
   if (!data) return error ? <main className="page"><Err>{error}</Err><Btn onClick={reload}>Try again</Btn></main> : <p className="empty">Opening…</p>;
   const startBill = (files: File[]) => { warmUpReader(); setShot((s) => ({ n: s.n + 1, files })); go("newbill"); };
   const app: App = { data, me, waiting, reload, refreshWaiting, sendNow, say: setToast, startBill };
-  const office = isOffice(me.role), forEngineer = ["", "home", "sites", "site", "files", "report", "step", "waiting"];
+  const office = isOffice(me.role), forEngineer = ["", "home", "sites", "site", "files", "report", "step", "waiting", "work", "task", "newmaterial", "newlabour", "newsnag"];
   const view = () => {
     if (!office && !forEngineer.includes(screen)) return <Page title="Not for your login" back=""><p>The office looks after this page.</p></Page>;
     switch (screen) {
@@ -79,6 +80,9 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
       case "costs": return <SiteLedger key={id} id={id} />;
       case "files": return <SiteFiles key={id} id={id} />;
       case "setup": return <SiteForm key={id} id={id} />;
+      case "work": return <SiteWork key={id} id={id} />;
+      case "task": return <TaskView key={id} id={id} />;
+      case "newmaterial": case "newlabour": case "newsnag": return <NewTask key={screen + id} kind={screen.slice(3) as "material"} siteId={id} />;
       case "stages": return <StagesForm key={id} id={id} />;
       case "report": return <ReportForm key={id} id={id} />;
       case "step": return <StepView key={id} id={id} />;

@@ -1,9 +1,9 @@
 // Where the entries live: the Archezign Supabase project, or, when none is configured, sample data in memory.
 import { createClient } from "@supabase/supabase-js";
 import type { Mode, Line } from "./ledger";
-import type { All, Doc, Kind, Process, Receipt, Report, Stage, Step } from "./plan";
+import type { All, Doc, Kind, Process, Receipt, Report, Stage, Step, Task } from "./plan";
 import { today } from "./lib";
-import { setUp } from "./plan";
+import { processFor, setUp } from "./plan";
 import { dropJob, flush, isNetworkError, jobs, putJob, type Job } from "./outbox";
 import { sampleBackend } from "./sample";
 
@@ -12,12 +12,14 @@ export type BillIn = {
   lines: Line[]; note: string; photos: string[]; marks: string[]; reading?: unknown; paid_mode: Mode | "";
 };
 export type VoucherIn = { id: string; voucher_date: string; site_id: string | null; is_vendor: boolean; paid_to: string; purpose: string; mode: Mode; amount_p: number; photos: string[] };
-export type SiteIn = { site_id: string; name: string; active: boolean; client: string; phone: string; address: string; kind: Kind; value_p: number; start_on: string; finish_on: string | null };
+export type SiteIn = { site_id: string; name: string; active: boolean; client: string; phone: string; address: string; kind: Kind; value_p: number; start_on: string; finish_on: string | null; crew: string[] };
 export type StepIn = Pick<Step, "owner" | "days" | "alongside" | "skipped" | "started_on" | "done_on">;
 export type StageIn = Omit<Stage, "site_id">;
 export type ReceiptIn = Omit<Receipt, "created_by" | "created_at" | "cancelled_at" | "cancel_reason">;
 export type ReportIn = Omit<Report, "created_by" | "created_at">;
 export type DocIn = Omit<Doc, "created_by" | "created_at">;
+export type TaskIn = Pick<Task, "id" | "site_id" | "kind" | "what" | "qty" | "unit" | "who" | "need_by" | "photos">;
+export type TaskMove = { to: Task["state"]; note: string; photos: string[]; rate_p: number };
 export type NewPhotos = { path: string; blob: Blob }[];
 export type Me = { id: string; name: string; role: string };
 /** queued: there was no signal, so it is waiting on the phone. */
@@ -41,6 +43,9 @@ export interface Backend {
   saveReceipt(r: ReceiptIn, photos: NewPhotos): Promise<Saved>;
   cancelReceipt(id: string, reason: string): Promise<void>;
   saveReport(r: ReportIn, photos: NewPhotos): Promise<Saved>;
+  saveTask(t: TaskIn, photos: NewPhotos): Promise<Saved>;
+  moveTask(id: string, m: TaskMove, photos: NewPhotos): Promise<void>;
+  matchBill(taskId: string, billId: string | null): Promise<void>;
   addDocs(d: DocIn[], photos: NewPhotos): Promise<void>;
   editVendor(id: string, p: { name: string; phone: string; gstin: string; opening_p: number }): Promise<void>;
   photoUrl(path: string): Promise<string>;
@@ -112,9 +117,9 @@ function supabaseBackend(url: string, key: string): Backend {
     async load() {
       try {
         // the database gives each login only the rows it may see: a site engineer gets no bills, payments or budgets
-        const [sites, vendors, bills, vouchers, members, jobs, contracts, steps, stages, receipts, reports, docs, process] = await Promise.all([all("sites", "name"), all("vendors", "name"), all("bills", "created_at"), all("vouchers", "created_at"), all("members", "name"),
-          all("jobs", "site_id", "site_id"), all("contracts", "site_id", "site_id"), all("steps", "site_id"), all("stages", "site_id"), all("receipts", "created_at"), all("reports", "created_at"), all("docs", "created_at"), ok<{ body: Process }[]>(sb.from("process").select("body"))]);
-        const data = { sites, vendors, bills, vouchers, members, jobs, contracts, steps, stages, receipts, reports, docs, process: process[0]?.body ?? { steps: [], stages: [] } } as All;
+        const [sites, vendors, bills, vouchers, members, jobs, contracts, steps, stages, receipts, reports, docs, tasks, crew, process] = await Promise.all([all("sites", "name"), all("vendors", "name"), all("bills", "created_at"), all("vouchers", "created_at"), all("members", "name"),
+          all("jobs", "site_id", "site_id"), all("contracts", "site_id", "site_id"), all("steps", "site_id"), all("stages", "site_id"), all("receipts", "created_at"), all("reports", "created_at"), all("docs", "created_at"), all("tasks", "created_at"), all("crew", "site_id", "member_id"), ok<{ body: Process }[]>(sb.from("process").select("body"))]);
+        const data = { sites, vendors, bills, vouchers, members, jobs, contracts, steps, stages, receipts, reports, docs, tasks, crew, process: process[0]?.body ?? { steps: [], stages: [] } } as All;
         try { localStorage.setItem(CACHE, JSON.stringify(data)); } catch { /* full: no offline copy */ }
         return data;
       } catch (e) {
@@ -129,7 +134,7 @@ function supabaseBackend(url: string, key: string): Backend {
     addSite: (id, name) => ok(sb.from("sites").insert({ id, name: name.trim() })),
     async saveSite(s, first) {
       const { data: rows } = first ? await sb.from("process").select("body") : { data: null };
-      const made = first && setUp((rows?.[0]?.body as Process) ?? { steps: [], stages: [] }, s.site_id, s.start_on, first.at, today(), () => crypto.randomUUID());
+      const made = first && setUp(processFor((rows?.[0]?.body as Process) ?? { steps: [], stages: [] }, s.kind), s.site_id, s.start_on, first.at, today(), () => crypto.randomUUID());
       await ok(sb.rpc("save_site", { p: { ...s, ...made, received_p: first?.received_p ?? 0 } }));
     },
     editStep: (id, p) => ok(sb.rpc("edit_step", { p_id: id, p })),
@@ -138,6 +143,9 @@ function supabaseBackend(url: string, key: string): Backend {
     saveReceipt: (r, photos) => send(r.id, "Money from client", "save_receipt", { p: r }, photos),
     cancelReceipt: (id, reason) => ok(sb.rpc("cancel_receipt", { p_id: id, p_reason: reason })),
     saveReport: (r, photos) => send(r.id, `Site report, ${r.report_date}`, "save_report", { p: r }, photos),
+    saveTask: (t, photos) => send(t.id, t.what, "save_task", { p: t }, photos),
+    async moveTask(id, m, photos) { for (const f of photos) await upload(f); await ok(sb.rpc("move_task", { p_id: id, p: m })); },
+    matchBill: (id, bill) => ok(sb.rpc("match_bill", { p_id: id, p_bill: bill })),
     async addDocs(docs, photos) { for (const f of photos) await upload(f); await ok(sb.rpc("add_docs", { p: docs })); },
     editVendor: (id, p) => ok(sb.from("vendors").update({ ...p, name: p.name.trim() }).eq("id", id)),
     async photoUrl(path) { return (await ok<{ signedUrl: string }>(sb.storage.from(place(path)[0]).createSignedUrl(place(path)[1], 3600))).signedUrl; },

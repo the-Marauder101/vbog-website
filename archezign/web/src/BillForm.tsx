@@ -114,7 +114,7 @@ export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: Fi
         <div className="done"><Icon name={queued ? "cloud_off" : "check_circle"} size={48} /><p className="sum">{rs(total_p)}</p>
           {queued ? <p>There is no signal. The bill and its photo will be sent by themselves, then appear in both ledgers.</p> : <p>Added to both ledgers{f.paid ? ", with a voucher for the payment" : ""}:</p>}</div>
         {!queued && <ul className="rows">
-          <li><a href={`#site-${f.site_id}`}><Icon name="location_on" /><span className="grow"><b>{site}</b><small>Site ledger</small></span><Icon name="chevron_right" /></a></li>
+          <li><a href={`#costs-${f.site_id}`}><Icon name="location_on" /><span className="grow"><b>{site}</b><small>Site ledger</small></span><Icon name="chevron_right" /></a></li>
           {vendor && <li><a href={`#vendor-${vendor.id}`}><Icon name="storefront" /><span className="grow"><b>{vendor.name}</b><small>Vendor ledger, all sites</small></span><Icon name="chevron_right" /></a></li>}
         </ul>}
         <h2>Next bill</h2>
