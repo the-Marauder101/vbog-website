@@ -1,8 +1,9 @@
 // Sales: Petpooja live connection per shop, the raw inbox and replay, and CSV upload when a brand gives no live access.
 import { useState } from "react";
 import { useMasters } from "../data";
-import { day, go, isBoss, parseCsv, q, rpc, rs, sb, SUPABASE_URL, useLive, useLoad, useMe, useT, when, type Row } from "../lib";
-import { Btn, Chip, Err, Field, Loading, Page, Select, Table, Tabs, TextIn, toast } from "../ui";
+import { businessDate, csvRows, day, go, isBoss, parseCsv, q, rpc, rs, rs0, sb, SUPABASE_URL, useLive, useLoad, useMe, useT, when, type Row } from "../lib";
+import { readDayReport, readXlsx, type DayLine, type DayReport } from "../petpooja";
+import { Btn, Chip, Err, Field, KV, Loading, Page, Section, Select, Stat, Table, Tabs, TextIn, toast } from "../ui";
 
 export default function Sales({ tab = "petpooja" }: { tab?: string }) {
   const t = useT();
@@ -12,7 +13,7 @@ export default function Sales({ tab = "petpooja" }: { tab?: string }) {
       {tab === "petpooja" && <Links />}
       {tab === "orders" && <Orders />}
       {tab === "inbox" && <Inbox />}
-      {tab === "upload" && <Upload />}
+      {tab === "upload" && <DayUpload />}
     </Page>
   );
 }
@@ -48,7 +49,7 @@ function Links() {
           <li>{t("Each shop has its own secret link below. Petpooja sends every order (and cancellations) to it the moment it is billed.")}</li>
           <li>{t("The brands own the Petpooja accounts. Ask each brand (or Petpooja support, with the brand's approval) to add this link as the order “push” / third-party webhook for that outlet.")}</li>
           <li>{t("Put the Petpooja restaurant ID next to the shop. Orders that arrive before set-up are kept in the Inbox and can be replayed.")}</li>
-          <li>{t("Until a brand agrees, upload the day's item-wise sales report (Upload tab). Everything downstream works the same.")}</li>
+          <li>{t("Until a brand agrees, upload the day's report with all outlets (Upload tab). Everything downstream works the same.")}</li>
         </ol>
       </div>
       <ul className="cards">
@@ -121,6 +122,85 @@ function Inbox() {
         { k: "rest_id", h: "restID" }, { k: "order_id", h: t("Order") },
         { k: "status", p: "chip", h: t("Status"), f: (v, r) => <Chip tone={v === "ingested" ? "ok" : v === "error" ? "bad" : "none"}>{String(v)}{r.error ? `: ${r.error}` : ""}</Chip> },
       ]} />}
+    </>
+  );
+}
+
+const nkey = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f\u0b80-\u0bff]+/g, " ").trim();   // as norm() in the database
+const SPLIT = "split", OUT = "out";
+
+/** One file, one day, every outlet. An outlet is one shop, or a shared till whose categories belong to several shops. */
+function DayUpload() {
+  const t = useT();
+  const m = useMasters();
+  const saved = useLoad(() => q<Row[]>(sb.from("petpooja_split").select("outlet, category, location_id")), []);
+  const [rep, setRep] = useState<DayReport | null>(null);
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const was = new Map((saved.data ?? []).map((r) => [`${r.outlet}|${r.category}`, (r.location_id as string | null) ?? OUT]));
+  const isSplit = (o: string) => (saved.data ?? []).some((r) => r.outlet === nkey(o) && r.category !== "");
+  const whole = (o: string) => picks[`${nkey(o)}|`] ?? was.get(`${nkey(o)}|`) ?? (isSplit(o) ? SPLIT : "");
+  const cat = (o: string, c: string) => picks[`${nkey(o)}|${nkey(c)}`] ?? was.get(`${nkey(o)}|${nkey(c)}`) ?? "";
+  const pick = (o: string, c: string, v: string) => setPicks((x) => ({ ...x, [`${nkey(o)}|${nkey(c)}`]: v }));
+  const shops = [...m.locations.filter((l) => l.type === "shop" && l.active).map((l) => ({ value: l.id as string, label: l.name as string })), { value: OUT, label: t("Leave out") }];
+  const read = async (f: File) => {
+    setError(""); setRep(null);
+    try {
+      const r = readDayReport(/\.csv$/i.test(f.name) ? csvRows(await f.text()) : await readXlsx(await f.arrayBuffer()));
+      if (r.from !== r.to) throw new Error(t("This file covers several days added together. Export one day at a time, so each day gets its own sales"));
+      setRep(r);
+    } catch (e) { setError((e as Error).message); }
+  };
+  const lines = rep?.lines ?? [];
+  const goes = (l: DayLine) => (whole(l.outlet) === SPLIT ? cat(l.outlet, l.category) : whole(l.outlet));
+  const add = (ls: DayLine[]) => ls.reduce((n, l) => n + l.total, 0) * 100;
+  const outlets = [...new Set(lines.map((l) => l.outlet))];
+  const open = lines.filter((l) => !goes(l)).length;
+  const sums = shops.map((x) => ({ ...x, p: add(lines.filter((l) => goes(l) === x.value)) })).filter((x) => x.p);
+  const send = async () => {
+    if (!rep) return;
+    setBusy(true); setError("");
+    const loc = (v: string) => (v === OUT ? null : v);
+    const split = outlets.flatMap((o) => (whole(o) === SPLIT
+      ? [...new Set(lines.filter((l) => l.outlet === o).map((l) => l.category))].map((c) => ({ outlet: o, category: c, location_id: loc(cat(o, c)) }))
+      : [{ outlet: o, category: "", location_id: loc(whole(o)) }]));
+    try {
+      const r = await rpc<Row>("import_petpooja_day", { p_date: rep.from, p_rows: rep.lines, p_split: split });
+      toast(`${day(rep.from)}: ${r.shops.length} ${t("shops saved")}`); setRep(null); setPicks({}); saved.reload();
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <p className="muted">{t("In Petpooja: Reports › Outlet-Item Wise Report (Row), one day, all outlets, export to Excel. The same day again replaces, it does not add.")}</p>
+      <Field label={t("Petpooja day report")}><input type="file" accept=".xlsx,.csv" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) read(f); }} /></Field>
+      <Err error={error || saved.error} />
+      {rep && saved.data && (
+        <>
+          <div className="stats"><Stat label={day(rep.from)} value={rs0(add(lines))} sub={`${outlets.length} ${t("outlets")} · ${lines.length} ${t("items, tax included")}`} /></div>
+          {rep.from >= businessDate() && <p className="hint-box warn">{t("This day is not over. You can save it now, but upload it again tomorrow for the full sales.")}</p>}
+          {outlets.map((o) => {
+            const mine = lines.filter((l) => l.outlet === o), cats = [...new Set(mine.map((l) => l.category))];
+            return (
+              <Section key={o} title={o} right={<strong className="n">{rs0(add(mine))}</strong>}>
+                <Select label={`${o}: ${t("which shop")}`} value={whole(o)} onChange={(v) => pick(o, "", v)} placeholder={t("Which shop is this?")} options={[...shops, { value: SPLIT, label: t("Several shops share this till") }]} />
+                {whole(o) === SPLIT && (
+                  <ul className="rows tillcats">{cats.map((c) => {
+                    const own = mine.filter((l) => l.category === c);
+                    return (
+                      <li key={c} className="rec">
+                        <div className="rec-top"><strong className="rec-open">{c || "—"}</strong><span className="rec-amount">{rs0(add(own))}</span></div>
+                        <p className="rec-facts">{own.slice(0, 3).map((l) => l.item).join(", ")}{own.length > 3 ? ` +${own.length - 3}` : ""}</p>
+                        <Select label={`${o} › ${c}`} value={cat(o, c)} onChange={(v) => pick(o, c, v)} placeholder={t("Which shop sells this?")} options={shops} />
+                      </li>);
+                  })}</ul>)}
+              </Section>);
+          })}
+          {sums.length > 0 && <Section title={t("What will be saved")}><KV rows={sums.map((x): [string, string, string?] => [x.label, rs0(x.p), x.value === OUT ? "muted" : undefined])} /></Section>}
+          <Btn kind="primary" className="block" disabled={busy || open > 0} onClick={send}>{open ? `${t("Pick a shop for the rest")} (${open})` : `${t("Save sales for")} ${day(rep.from)}`}</Btn>
+        </>
+      )}
+      <details className="history"><summary>{t("Upload another file for one shop (CSV)")}</summary><Upload /></details>
     </>
   );
 }

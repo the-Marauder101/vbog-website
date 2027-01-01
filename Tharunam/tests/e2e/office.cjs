@@ -82,6 +82,22 @@ const PIN = { accounts: "530971", owner: "482915", nawaz: "284617" };
   await crush.waitFor();
   (await crush.inputValue()) === "30" ? ok("recipes: the new amount is kept, in grams") : bad(`recipes: crush came back as ${await crush.inputValue()}`);
 
+  // ---------- Petpooja's day report: one file, a till shared by three shops ----------
+  await visit(a, "sales/upload", "sales-upload");
+  const file = a.getByLabel("Petpooja day report"), report = require("path").join(__dirname, "day-report.xlsx");
+  await file.setInputFiles(report);
+  await says(a.getByText("₹1,780"), "day report: the Excel file is read and adds up");
+  await a.getByLabel("E2E Momos: which shop").selectOption({ label: "Gun Momo Avenue" });
+  await a.getByLabel("E2E Visitor: which shop").selectOption({ label: "Leave out" });
+  await a.getByLabel("E2E Court: which shop").selectOption({ label: "Several shops share this till" });
+  (await a.getByRole("button", { name: /Pick a shop for the rest/ }).isDisabled()) ? ok("day report: not saved while a category has no shop") : bad("day report: could be saved half done");
+  for (const [c, shop] of [["Juice-JW", "Juice World Avenue"], ["Chaats-M", "Mansukh Avenue"], ["Filter Coffee", "MCH Avenue"]]) await a.getByLabel(`E2E Court › ${c}`).selectOption({ label: shop });
+  await check(a, "sales-upload-split");
+  await a.getByRole("button", { name: "Save sales for 20 Nov" }).click();
+  await says(a.getByText("20 Nov: 4 shops saved"), "day report: saved to each shop");
+  await file.setInputFiles(report);
+  await a.getByRole("button", { name: "Save sales for 20 Nov" }).waitFor({ timeout: 8000 }).then(() => ok("day report: the next file needs no questions"), () => bad("day report: the choices were not remembered"));
+
   await browser.close();
   finish("office");
 })().catch((e) => { console.error(e); process.exit(1); });

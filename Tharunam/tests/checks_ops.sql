@@ -263,6 +263,40 @@ select t.ok('recipe cost: through the sub-recipe, and says what has no price', (
   from t.ids, menu_items mi, lateral recipe_costs(mi.brand_id) r where mi.id = fc and r.menu_item_id = fc));
 reset role;
 
+-- ---------------------------------------------------------------- Petpooja day report: one till, several shops
+create table t.pp as select (select id from locations where name = 'Juice World Avenue') jw, (select id from locations where name = 'MCH Avenue') mch, (select id from locations where name = 'Mansukh Avenue') man, date '2026-11-20' d,
+  '[{"outlet":"Court","category":"Juice-JW","item":"Apple","qty":2,"amount":200,"discount":0,"tax":10,"total":210},
+    {"outlet":"Court","category":"Coffee","item":"Filter","qty":10,"amount":400,"discount":20,"tax":19,"total":399},
+    {"outlet":"Court","category":"Coffee [ONLINE]","item":"Filter","qty":1,"amount":40,"discount":0,"tax":2,"total":42},
+    {"outlet":"Visitor","category":"Any","item":"Dosa","qty":1,"amount":90,"discount":0,"tax":4.5,"total":94.5}]'::jsonb r;
+grant select on t.pp to authenticated;
+select t.act((select acc from t.o)); set role authenticated;
+select t.fails('day report: a category without a shop stops the upload and is named', 'select import_petpooja_day(d, r, jsonb_build_array(jsonb_build_object(''outlet'',''Visitor'',''category'','''',''location_id'',null), jsonb_build_object(''outlet'',''Court'',''category'',''juice-jw'',''location_id'',jw))) from t.pp',
+  'Say which shop sells: Court › Coffee, Court › Coffee [ONLINE]');
+select import_petpooja_day(d, r, jsonb_build_array(jsonb_build_object('outlet','Visitor','category','','location_id',null), jsonb_build_object('outlet','Court','category','Juice-JW','location_id',jw),
+  jsonb_build_object('outlet','Court','category','Coffee','location_id',man), jsonb_build_object('outlet','Court','category','Coffee [ONLINE]','location_id',mch))) from t.pp;
+select t.ok('day report: each category lands on its shop, left out means left out', (select string_agg(l.name || ' ' || o.total_p, ', ' order by l.name) from sales_orders o join locations l on l.id = o.location_id, t.pp where o.business_date = d and o.source = 'upload')
+  = 'Juice World Avenue 21000, MCH Avenue 4200, Mansukh Avenue 39900');
+select import_petpooja_day(d, r, jsonb_build_array(jsonb_build_object('outlet','Court','category','Coffee','location_id',mch))) from t.pp;
+select t.ok('day report: the same day again replaces, a moved category leaves its old shop, the rest is remembered', (select string_agg(l.name || ' ' || o.gross_p || '/' || o.discount_p || '/' || o.tax_p || '/' || o.total_p, ', ' order by l.name)
+  from sales_orders o join locations l on l.id = o.location_id, t.pp where o.business_date = d and o.source = 'upload') = 'Juice World Avenue 20000/0/1000/21000, MCH Avenue 44000/2000/2100/44100');
+select t.ok('day report: the same item from two categories is one line', (select s.qty = 11 and s.total_p = 44000 from sales_lines s join sales_orders o on o.id = s.order_id, t.pp where o.location_id = mch and o.business_date = d));
+reset role;
+insert into sales_orders (location_id, source, external_id, business_date, total_p) select jw, 'petpooja_push', 'live-1', d, 100 from t.pp;
+select t.act((select acc from t.o)); set role authenticated;
+select t.fails('day report: never on top of live bills', 'select import_petpooja_day(d, r) from t.pp', 'Sales for that day are already in another way for: Juice World Avenue');
+reset role;
+select t.act((select shop from t.o)); set role authenticated;
+select t.fails('day report: not for the counters', 'select import_petpooja_day(d, r) from t.pp', 'Not allowed%');
+reset role;
+
+-- an ingredient not bought for months keeps its last price instead of becoming free; a bill after the day asked for never counts
+select t.ok('cost: the last bill still counts after 60 days', (select count(*) > 0 and bool_and(cost_p(x.item_id, x.last + 200) > 0) and bool_and(cost_p(x.item_id, x.first_ - 1) = 0)
+  from (select l.item_id, max(b.bill_date) last, min(b.bill_date) first_ from purchase_bill_lines l join purchase_bills b on b.id = l.bill_id
+         where b.status = 'history' and b.deleted_at is null and l.qty > 0 and l.amount_p > l.qty * l.factor and l.item_id is not null
+           and not exists (select 1 from price_purchase p where p.item_id = l.item_id) and not exists (select 1 from price_transfer p where p.item_id = l.item_id)
+           and not exists (select 1 from purchase_bill_lines l2 join purchase_bills b2 on b2.id = l2.bill_id where l2.item_id = l.item_id and b2.status <> 'history') group by 1) x));
+
 grant usage on schema t to anon; grant select on t.ids to anon;
 set role anon;
 select t.fails('access: signed out, nothing', 'select * from cash_closings', 'permission denied%');

@@ -65,7 +65,7 @@ Everyone else is added in the app: Set-up › Staff logins.
 
 **7. Install on the phones.** Open the URL in Chrome › menu › *Install app* (or the app's own menu › *Install app on this phone*). Sign in with the ID and PIN.
 
-**8. Petpooja.** Set-up is per shop: Sales & Petpooja › Petpooja link shows each shop's secret webhook URL. See [`docs/SYSTEM.md`](docs/SYSTEM.md#petpooja-live-link) for what to send to Petpooja. Until a brand agrees, upload the day's item-wise sales report (Upload tab).
+**8. Petpooja.** Set-up is per shop: Sales & Petpooja › Petpooja link shows each shop's secret webhook URL. See [`docs/SYSTEM.md`](docs/SYSTEM.md#petpooja-live-link) for what to send to Petpooja. Until a brand agrees, upload the day's Outlet-Item Wise Report (Upload tab).
 
 **9. Before day one, confirm in Set-up:** transfer prices (seeded from October's godown invoices, each marked "confirm"), count lists (seeded with each shop's top 12 items by spend), shop close times, expenses, and the open questions in `docs/SYSTEM.md`.
 

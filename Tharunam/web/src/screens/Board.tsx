@@ -118,7 +118,7 @@ function ShopCard({ b, top }: { b: Row; top: number }) {
         {b.has_recipes ? <Chip tone={b.count_status === "done" ? "ok" : b.count_status === "late" ? "wait" : "bad"}>{t("Night count")}: {t(b.count_status)}</Chip> : <Chip>{t("Recipes missing")}</Chip>}
         {short && <Chip tone="bad">{t("Cash")} {Number(b.cash_diff_p) < 0 ? t("short") : t("over")} {rs0(Math.abs(Number(b.cash_diff_p)))}</Chip>}
         {Number(b.open_claims_p) > 0 && <Chip tone="wait">{t("Claims")} {rs0(b.open_claims_p)}</Chip>}
-        {!b.petpooja_live && <Chip>{t("Petpooja not linked")}</Chip>}
+        {!b.last_sale_at && <Chip>{t("Petpooja not linked")}</Chip>}
       </div>
     </a>
   );

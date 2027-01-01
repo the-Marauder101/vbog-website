@@ -164,6 +164,8 @@ button.link { min-height: 40px; }
 input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   width: 100%; min-height: 50px; padding: 0 14px; border: 1px solid var(--outline); border-radius: var(--shape-xs); background: var(--surface-c-lowest); color: var(--on-surface); }
 select { padding-right: 6px; text-overflow: ellipsis; }
+input[type="file"] { padding-block: 9px; }
+input[type="file"]::file-selector-button { font: inherit; font-weight: 600; color: var(--primary); background: none; border: 0; padding: 4px 12px 4px 0; }
 input[type="search"] { -webkit-appearance: none; appearance: none; }
 textarea { min-height: 7rem; padding: 12px 14px; resize: vertical; }
 input:not([type="checkbox"]):not([type="radio"]):hover, select:hover, textarea:hover { border-color: var(--on-surface-variant); }
@@ -549,3 +551,6 @@ ul.plain { list-style: none; padding: 0; margin: 8px 0; }
 .icon.flip { transform: scaleY(-1); }
 @media (min-width: 760px) { .pays { grid-template-columns: repeat(4, auto); gap: 0 32px; } .pays div + div { border-top: 0; } }
 .row-btns.three > .btn { flex: 1 1 84px; padding-inline: 12px; }
+
+.tillcats select { margin-top: 8px; }
+@media (min-width: 760px) { .tillcats .rec { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 0 16px; } .tillcats .rec-facts { grid-column: 1; } .tillcats select { grid-column: 2; grid-row: 1 / span 2; margin: 0; } }

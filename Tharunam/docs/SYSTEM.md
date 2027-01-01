@@ -192,7 +192,19 @@ So the system has a **receiver ready for each shop**:
   second, and the database pushes it to open screens (Supabase Realtime on `sales_orders`, `petpooja_inbox` and the board's
   tables), so Sales, the inbox and the owner board update without a refresh. The CSV upload below is only a stopgap, a day late.
 
-**What has to happen outside the system (PRD §16 Q21 ★):** the Petpooja accounts belong to the brands (Mansukh, MCH, Milkyway, Juice World, Gun Momo …), not to Tharunam. For each outlet, the brand, or Petpooja support with the brand's written OK, has to add that shop's URL as the order push / third-party webhook and give its restaurant ID. Each brand decides separately. **Until a brand agrees, that shop uses the fallback:** upload the day's item-wise sales report from Petpooja (*Sales & Petpooja › Upload*, CSV). Everything downstream (slippage, food cost, P&L) works the same; it is a day late instead of live.
+**What has to happen outside the system (PRD §16 Q21 ★):** the Petpooja accounts belong to the brands (Mansukh, MCH, Milkyway, Juice World, Gun Momo …), not to Tharunam. For each outlet, the brand, or Petpooja support with the brand's written OK, has to add that shop's URL as the order push / third-party webhook and give its restaurant ID. Each brand decides separately. **Until a brand agrees, that shop uses the fallback:** upload the day's report (below). Slippage, food cost and P&L work the same; it is a day late instead of live.
+
+### Day report upload (0020)
+
+*Sales & Petpooja › Upload* reads Petpooja's **Outlet-Item Wise Report (Row)** as exported (`.xlsx`, or CSV): one day, every outlet of the login in one file (`web/src/petpooja.ts`, no library).
+
+- Totals and subtotals are skipped, and the lines must add up to the file's own total. A file over several days is refused: its rows carry no date.
+- **One outlet can be one till for several shops** (the Milkyway outlet at Avenue also bills juices, chaats and coffee). So an outlet is either one shop, or split category by category. The choice is kept in `petpooja_split`; the next file only asks about new categories. "Leave out" is a choice too; nothing is dropped silently.
+- The same outlet and day again replaces. A shop that already has live bills that day is refused, so nothing counts twice.
+- The report has **no bill numbers, times or payment types**: it feeds sales, food cost, slippage and P&L, not the cash check.
+- **Not done yet: the same split for the live push.** `ingest_petpooja` puts a whole outlet under the shop whose link it used. Build it when the first real payload shows whether a category is sent; until then don't switch on the push for a shared till.
+
+Cost of an ingredient (`cost_p`, 0021): bills of the last 60 days, then the price lists, then the last bill ever.
 
 ## Look and feel
 
@@ -231,7 +243,7 @@ Prices and recipes change only through functions that ask for a reason. Staff lo
 
 ## Open questions that block go-live (★ in PRD §16)
 
-1. Q21: Petpooja access per brand (above). Without it, daily CSV upload.
+1. Q21: Petpooja access per brand (above). Without it, the day report upload.
 2. Q22: recipes for Madras Coffee House, Mansukh and Milkyway. Slippage needs at least the top sellers (*Menu & recipes*). Start with coffee and tea.
 3. Q6: godown markup, flat 5% or per item.
 4. Q15: Gun Momo kitchen and Nithya milk rate cards (their bills carry no prices).

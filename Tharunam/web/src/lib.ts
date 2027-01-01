@@ -178,7 +178,7 @@ export function csv(rows: Row[], cols: [string, string, ((v: unknown, r: Row) =>
   return [cols.map((c) => esc(c[1])).join(","), ...rows.map((r) => cols.map((c) => esc(c[2] ? c[2](r[c[0]], r) : r[c[0]])).join(","))].join("\n");
 }
 /** Parse a CSV (quoted fields allowed) into objects keyed by the header row, lower-cased. */
-export function parseCsv(text: string): Row[] {
+export function csvRows(text: string): string[][] {
   const rows: string[][] = [];
   let cur: string[] = [], f = "", inQ = false;
   for (let i = 0; i < text.length; i++) {
@@ -191,7 +191,10 @@ export function parseCsv(text: string): Row[] {
     else f += c;
   }
   if (f || cur.length) { cur.push(f); rows.push(cur); }
-  const [head, ...body] = rows.filter((r) => r.some((x) => x.trim()));
+  return rows;
+}
+export function parseCsv(text: string): Row[] {
+  const [head, ...body] = csvRows(text).filter((r) => r.some((x) => x.trim()));
   if (!head) return [];
   const keys = head.map((h) => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""));
   return body.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? "").trim()])));
