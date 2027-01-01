@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 const src = readFileSync(new URL("../src/petpooja.ts", import.meta.url), "utf8");
-const { readXlsx, readDayReport, readPayReport } = await import(`data:text/javascript,${encodeURIComponent(ts.transpile(src, { target: "ES2022", module: "ESNext" }))}`);
+const { readXlsx, readDayReport, readPayReport, readBills } = await import(`data:text/javascript,${encodeURIComponent(ts.transpile(src, { target: "ES2022", module: "ESNext" }))}`);
 const f = readFileSync(new URL("../../tests/e2e/day-report.xlsx", import.meta.url));
 const rows = await readXlsx(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength));
 test("reads the day, every line and no subtotals", () => {
@@ -35,4 +35,26 @@ test("day wise: every outlet and day, wallet with UPI, unpaid as other, and a da
 });
 test("day wise: refused when it does not add up; the item report is not one", () => {
   assert.throws(() => readPayReport(days.slice(0, -1)), /do not add up/); assert.equal(readPayReport(rows), null);
+});
+
+const BH = ["restaurant_name", "invoice_no", "date", "payment_type", "status", "area", "customer_name", "customer_phone", "my_amount", "total_tax", "discount", "round_off", "total", "item_name", "category_name", "item_price", "item_quantity", "item_total"];
+const bl = (o, n, at, pay, st, my, tax, disc, tot, item, cat, qty, amt, area = "") => [o, n, at, pay, st, area, "A Customer", "9000000000", my, tax, disc, "0", tot, item, cat, "1", qty, amt];
+const bills = [BH,
+  bl("Court", "1", "2026-11-20 02:00:00", "Cash", "Success", "100", "5", "0", "105", "Early", "C", "1", "100"),
+  bl("Court", "2", "2026-11-20 09:00:00", "Cash", "Success", "300", "15", "30", "285", "Juice", "J-JW", "2", "200"), bl("Court", "2", "2026-11-20 09:00:00", "Cash", "Success", "300", "15", "30", "285", "Tea", "T", "1", "100"),
+  bl("Court", "3", "2026-11-21 01:30:00", "UPI [Pinelabs EDC]", "Success", "100", "5", "0", "105", "Juice", "J-JW", "1", "100"),
+  bl("Court", "4", "2026-11-20 10:00:00", "Cash", "Cancelled", "100", "5", "0", "105", "Juice", "J-JW", "1", "100"),
+  bl("Court", "5", "2026-11-20 11:00:00", "Cash", "Complimentary", "100", "5", "0", "105", "Tea", "T", "1", "100"),
+  bl("Momos", "2", "46347.5", "Part Payment", "Success", "100", "5", "0", "105", "Momo", "M", "1", "100"),
+  bl("Momos", "3", "2026-11-21 12:00:00", "Online", "Success", "100", "5", "0", "105", "Momo", "M", "1", "100", "Swiggy")];
+test("bills: cut at 5 am, cancelled left out, free food counted without money, the last day marked as not complete", () => {
+  const r = readBills(bills);
+  assert.deepEqual(r.days.map((d) => [d.date, d.pay.map((p) => [p.outlet, p.bills, p.total, p.cash, p.upi, p.online, p.other, p.partial])]),
+    [["2026-11-20", [["Court", 3, 390, 285, 105, 0, 0, false]]], ["2026-11-21", [["Momos", 2, 210, 0, 0, 105, 105, true]]]]);
+  const [juice, tea] = ["Juice", "Tea"].map((n) => r.days[0].lines.find((l) => l.item === n));
+  assert.deepEqual([juice.qty, juice.amount, Math.round(juice.total * 100), tea.qty, Math.round(tea.total * 100)], [3, 300, 29500, 2, 9500]);
+  assert.deepEqual([r.partial, r.cancelled, r.odd], [true, 1, 0]);
+});
+test("bills: no customer detail is in what goes to the app; another report is not one", () => {
+  assert.doesNotMatch(JSON.stringify(readBills(bills)), /Customer|9000000000/); assert.equal(readBills(rows), null); assert.equal(readBills(days), null);
 });

@@ -72,7 +72,7 @@ select t.ok('return: found bad later: off the stock, claimed from the vendor', t
   and (select against = 'vendor' and qty_short = 2 and value_p = 12000 from claims where id = (select id from t.ret)));
 select claim_returned((select id from t.ret), '{}', 'driver took it');
 select t.ok('return: marked as sent back, still open until credited', (select returned_at is not null and status = 'open' from claims where id = (select id from t.ret)));
-select t.ok('return: comes off food bought', (select food_cost_p from location_day where location_id = (select mchk from t.ids)) = 7 * 6000 + 5 * 5000);
+select t.ok('return: comes off food bought', (select food_cost_p from location_day where location_id = (select mchk from t.ids) and business_date = ist_business_date(now())) = 7 * 6000 + 5 * 5000);
 reset role;
 
 -- ---------------------------------------------------------------- paper bills and payments
@@ -301,7 +301,7 @@ delete from sales_orders where external_id = 'live-1';
 insert into cash_closings (location_id, business_date, opening_p, cash_p, paid_out_p, paid_out_note, counted_by) select gm, d, 5000, 23000, 1000, 'gas', (select own from t.o) from t.pay, t.pp
   union all select mch, d, 0, 10000, 0, null, (select own from t.o) from t.pp union all select jw, d, 0, 5000, 0, null, (select own from t.o) from t.pp;
 select t.act((select acc from t.o)); set role authenticated;
-select t.ok('cash: an item report alone never makes a counted drawer look over', (select orders > 0 and diff_p is null and about_p is null and pay_from is null from cash_day, t.pp where location_id = mch and business_date = d));
+select t.ok('cash: an item report alone never makes a counted drawer look over', (select total_p > 0 and orders = 0 and diff_p is null and about_p is null and pay_from is null from cash_day, t.pp where location_id = mch and business_date = d));
 select t.fails('day wise: an outlet nobody knows stops it, by name', 'select import_petpooja_payments(r) from t.pay', 'Say which shop this is: Momos');
 select t.ok('day wise: what is left out is not kept, a shared till has no single shop', (select import_petpooja_payments(r, jsonb_build_array(jsonb_build_object('outlet','Momos','location_id',gm))) = '{"days": 3, "shop_days": 2}' from t.pay)
   and not exists (select 1 from petpooja_payments where outlet = 'visitor'));
@@ -318,6 +318,76 @@ select t.ok('day wise: bills that say how they were paid win over it', (select c
 select t.act((select shop from t.o)); set role authenticated;
 select t.fails('day wise: not for the counters', 'select import_petpooja_payments(r) from t.pay', 'Not allowed%');
 select t.ok('day wise: the counters do not see it', (select count(*) from petpooja_payments) = 0 and (select count(*) from till_day) = 0);
+reset role;
+
+-- bills report: sales and payments of one of our days in one step, exact; a part day never replaces a fuller one
+create table t.bl as select d - 40 d, gm, jw, mch from t.pp, t.pay;
+grant select on t.bl to authenticated;
+create function t.rows(f numeric) returns jsonb language sql as $$ select jsonb_build_array(
+  jsonb_build_object('outlet','Court','category','Juice-JW','item','Bill Juice','qty',2*f,'amount',200*f,'discount',0,'tax',10*f,'total',210*f),
+  jsonb_build_object('outlet','Court','category','Coffee','item','Bill Coffee','qty',1,'amount',100,'discount',0,'tax',5,'total',105),
+  jsonb_build_object('outlet','Visitor','category','X','item','Not ours','qty',1,'amount',10,'discount',0,'tax',0,'total',10)) $$;
+create function t.paid(c numeric, tot numeric, part boolean) returns jsonb language sql as $$ select jsonb_build_array(
+  jsonb_build_object('outlet','Court','bills',3,'total',tot,'cash',c,'upi',tot-c,'partial',part), jsonb_build_object('outlet','Visitor','bills',1,'total',10,'cash',10,'partial',part)) $$;
+grant execute on all functions in schema t to authenticated;
+select t.act((select own from t.o)); set role authenticated;
+create temp table _r as select import_petpooja_bills(d, t.rows(1), t.paid(100, 315, false)) x from t.bl;
+select t.ok('bills: saved per shop, the left-out outlet never', (select jsonb_array_length(x -> 'shops') = 2 from _r) and (select count(*) = 1 and bool_and(exact and cash_p = 10000 and upi_p = 21500 and bills = 3) from petpooja_payments p, t.bl where p.business_date = d));
+drop table _r;
+create temp table _r as select import_petpooja_bills(d, t.rows(0.5), t.paid(50, 210, true)) x from t.bl;
+select t.ok('bills: a part day is kept out when the day is already fuller, payments too', (select x -> 'kept' @> '["court"]' from _r) and (select total_p = 31500 and exact from petpooja_payments p, t.bl where p.business_date = d) and (select sum(total_p) = 31500 from sales_orders o, t.bl where o.business_date = d));
+drop table _r;
+create temp table _r as select import_petpooja_bills(d, t.rows(2), t.paid(100, 525, false)) x from t.bl;
+select t.ok('bills: the same day again replaces, it does not add', true and (select sum(total_p) = 52500 from sales_orders o, t.bl where o.business_date = d));
+drop table _r;
+create temp table _r as select import_petpooja_bills(d + 1, t.rows(1), t.paid(100, 315, true)) x from t.bl;
+select t.ok('bills: a part day is saved when there is nothing yet, but not as exact', true and (select not exact from petpooja_payments p, t.bl where p.business_date = d + 1));
+drop table _r;
+create temp table _r as select import_petpooja_bills(d + 1, t.rows(2), t.paid(100, 525, false)) x from t.bl;
+select t.ok('bills: the full day then completes it', true and (select exact and total_p = 52500 from petpooja_payments p, t.bl where p.business_date = d + 1));
+drop table _r;
+create temp table _r as select import_petpooja_payments(jsonb_build_array(jsonb_build_object('outlet','Court','date',d,'bills',1,'total',1,'cash',1))) x from t.bl;
+select t.ok('bills: the day-wise report never writes over them', true and (select cash_p = 10000 from petpooja_payments p, t.bl where p.business_date = d));
+drop table _r;
+select t.fails('bills: a new category stops that day', 'select import_petpooja_bills(d, t.rows(1) || ''[{"outlet":"Court","category":"Brand new","item":"x","qty":1,"total":1}]'', t.paid(1, 1, false)) from t.bl', 'Say which shop sells: Court%');
+select t.fails('bills: the saving step is not open to anyone', 'select petpooja_bills_save(d, t.rows(1), t.paid(1, 1, false), ''[]'') from t.bl', 'permission denied%');
+reset role;
+-- a till that is one shop: the drawer's difference is exact
+insert into cash_closings (location_id, business_date, opening_p, cash_p) select gm, d, 0, 9000 from t.bl;
+select t.act((select own from t.o)); set role authenticated;
+create temp table _r as select import_petpooja_bills(d, '[{"outlet":"Momos","category":"M","item":"Bill Momo","qty":1,"amount":100,"total":100}]', '[{"outlet":"Momos","bills":1,"total":100,"cash":100}]') x from t.bl;
+select t.ok('bills: the drawer is held against the exact cash', true and (select diff_p = -1000 and about_p is null and pay_from = 'bills' and cash_p = 10000 from cash_day, t.bl where location_id = gm and business_date = d));
+drop table _r;
+reset role;
+-- bought against needed, from a history bill, with a recipe written down only later
+create table t.bu as select gen_random_uuid() mi, gen_random_uuid() rc, gen_random_uuid() it, gen_random_uuid() bi, d, jw from t.bl;
+grant select on t.bu to authenticated;
+insert into items (id, name, category, base_unit) select it, 'Bought-use orange', (select category from items limit 1), 'kg' from t.bu;
+insert into menu_items (id, brand_id, name) select mi, (select brand_id from locations where id = jw), 'Bought-use juice' from t.bu;
+insert into recipes (id, menu_item_id, valid_from, version) select rc, mi, d + 30, 1 from t.bu;
+insert into recipe_lines (recipe_id, item_id, qty_base) select rc, it, 0.5 from t.bu;
+insert into purchase_bills (id, vendor_id, location_id, bill_date, status, source) select bi, (select id from vendors limit 1), jw, d, 'history', 'history' from t.bu;
+insert into purchase_bill_lines (bill_id, line_no, item_id, unit, factor, qty, amount_p) select bi, 1, it, 'box', 10, 1, 100000 from t.bu;
+insert into sales_orders (id, location_id, source, external_id, business_date, total_p) select bi, jw, 'manual', 'bu', d, 30000 from t.bu;
+insert into sales_lines (order_id, menu_item_id, name, qty, total_p) select bi, mi, 'Bought-use juice', 6, 30000 from t.bu;
+select t.act((select own from t.o)); set role authenticated;
+select t.ok('recipes: no recipe yet and no permission to look back, no expected use', (select need_qty = 0 from t.bu, bought_use(jw, d, d) u where u.item_id = it)
+  and (select count(*) = 0 from t.bu, early_recipes(d, d, jw)));
+reset role;
+update menu_items set recipe_from = (select d from t.bu) where id = (select mi from t.bu);
+select t.ok('recipes: looking back stops at the day that was set', (select count(*) = 0 from t.bu, recipe_explode(mi, d - 1)) and (select count(*) = 1 from t.bu, recipe_explode(mi, d)));
+select t.act((select own from t.o)); set role authenticated;
+select t.ok('recipes: the app is told which days use a later recipe, per ingredient too', (select recipe_date = d + 30 and dishes = 1 from t.bu, early_recipes(d, d, jw, it)) and (select count(*) = 0 from t.bu, early_recipes(d, d, jw, gen_random_uuid())));
+select t.ok('bought: an old bill against a recipe written later, in quantity and money', (select bought_qty = 10 and bought_p = 100000 and need_qty = 3 and need_p = 30000 and times = 1 from t.bu, bought_use(jw, d, d) u where u.item_id = it));
+select t.ok('bought: how much can be trusted is said', (select sale_days = 1 and buy_days = 1 and recipe_p = 30000 and sold_p > 30000 from t.bu, bought_cover(jw, d, d)));
+select t.ok('bought: the old bill is in the item''s story and in the day''s goods in', (select count(*) = 1 from t.bu, item_trail(jw, it, d, d) x where x.kind = 'purchase' and x.ref_id = bi)
+  and (select sum(l.food_cost_p + l.disposables_p + l.consumables_p + l.staff_food_p) >= 100000 from location_day l, t.bu where l.location_id = jw and l.business_date = d));
+reset role;
+insert into receipts (bill_id, location_id, business_date) select bi, jw, d from t.bu;
+select t.ok('bought: once received in the app the old bill is not counted twice', (select count(*) = 0 from history_in h, t.bu where h.ref_id = bi));
+select t.act((select shop from t.o)); set role authenticated;
+select t.fails('bills: not for the counters', 'select import_petpooja_bills(d, t.rows(1), t.paid(1, 1, false)) from t.bl', 'Not allowed%');
+select t.ok('bought: a shop sees nothing of another shop', (select count(*) = 0 from t.bu, bought_use((select id from locations where type = 'shop' and not public.can_see_location(id) limit 1), d, d)));
 reset role;
 
 -- an ingredient not bought for months keeps its last price instead of becoming free; a bill after the day asked for never counts
