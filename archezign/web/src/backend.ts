@@ -35,6 +35,7 @@ export interface Backend {
   saveVoucher(v: VoucherIn, photos: NewPhotos): Promise<Saved>;
   cancel(kind: "bill" | "voucher", id: string, reason: string): Promise<void>;
   addSite(id: string, name: string): Promise<void>;
+  editSite(id: string, p: { name: string; active: boolean }): Promise<void>;
   /** first: set when the site gets its plan: the step under way now, and what the client has paid so far. */
   saveSite(s: SiteIn, first: { at: number; received_p: number } | null): Promise<void>;
   editStep(id: string, p: StepIn): Promise<void>;
@@ -60,6 +61,7 @@ export interface Backend {
 const cfg = (window as unknown as { AZ_CONFIG?: { supabaseUrl: string; supabaseKey: string } }).AZ_CONFIG;
 // Supabase needs an email, so a username is stored as <username>@archezign.v-bog.com. No mail is sent to it.
 const toEmail = (user: string) => { const u = user.trim().toLowerCase(); return u.includes("@") ? u : `${u}@archezign.v-bog.com`; };
+const NO_WORK = { jobs: [], contracts: [], steps: [], stages: [], receipts: [], reports: [], docs: [], tasks: [], crew: [], process: { steps: [], stages: [] } };
 const CACHE = "az-data", ME = "az-me";
 
 function supabaseBackend(url: string, key: string): Backend {
@@ -124,7 +126,7 @@ function supabaseBackend(url: string, key: string): Backend {
         return data;
       } catch (e) {
         const kept = localStorage.getItem(CACHE);
-        if (kept && isNetworkError(e)) return JSON.parse(kept);
+        if (kept && isNetworkError(e)) return { ...NO_WORK, ...JSON.parse(kept) };   // a copy kept by an older version has no sites work in it
         throw e;
       }
     },
@@ -132,6 +134,7 @@ function supabaseBackend(url: string, key: string): Backend {
     saveVoucher: (v, photos) => send(v.id, `Voucher, ${v.paid_to}`, "save_voucher", { p: v }, photos),
     cancel: (kind, id, reason) => ok(sb.rpc("cancel_entry", { p_kind: kind, p_id: id, p_reason: reason })),
     addSite: (id, name) => ok(sb.from("sites").insert({ id, name: name.trim() })),
+    editSite: (id, p) => ok(sb.from("sites").update({ ...p, name: p.name.trim() }).eq("id", id)),
     async saveSite(s, first) {
       const { data: rows } = first ? await sb.from("process").select("body") : { data: null };
       const made = first && setUp(processFor((rows?.[0]?.body as Process) ?? { steps: [], stages: [] }, s.kind), s.site_id, s.start_on, first.at, today(), () => crypto.randomUUID());

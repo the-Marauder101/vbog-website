@@ -12,6 +12,7 @@ let last;
   };
   const wide = async (p, what) => { const w = await p.evaluate(() => document.documentElement.scrollWidth); if (w > 360) problems.push(`${what} is ${w}px wide`); };
   const o = await open("Owner_Admin", "owner-pass");
+  assert.ok(!(await o.innerText("body")).includes("To collect")); await o.goto(`${APP}#money`); await o.waitForSelector("text=This is in the full app"); await o.goto(`${APP}#home`); await o.click("text=Go to full app"); await o.waitForSelector("text=To collect from clients"); step("bills only is home; the full app is one button away");
   await o.goto(`${APP}#sites`); await o.click(".site-row >> text=Site One"); await o.click("text=Set up this site >> nth=-1");
   const start = new Date(Date.now() - 12 * 864e5).toISOString().slice(0, 10);
   await o.fill("#p-client", "Test client"); await o.fill("#p-value", "1000000"); await o.fill("#p-start", start); await o.selectOption("#p-at", "1"); await o.fill("#p-got", "150000"); await o.click("text=Test Engineer"); await o.click(".btn.main >> text=Set up site");
@@ -30,6 +31,7 @@ let last;
   await o.goto(`${APP}#home`); await o.click(".todo >> text=Ply"); await o.click(".btn.main >> text=Approve"); await o.waitForSelector("text=Has it reached the site?"); await o.setInputFiles("[data-testid=files]", PHOTO); await o.click("text=It is delivered"); await o.waitForSelector("text=Not matched yet"); step("material approved and delivered");
   await o.goto(`${APP}#sites`); await o.click(".site-row >> text=Site One"); await o.click(".subtabs >> text=Client"); await o.click("text=Change"); await o.click("text=Extra work"); await o.fill("#g-name-3", "Extra: loft"); await o.fill("#g-num-3", "20000"); await o.selectOption("#g-step-3", { label: "Paint" }); await o.click("text=Save stages"); await o.waitForSelector("text=Client has not agreed yet"); step("extra work waits for the client");
   await o.click(".subtabs >> text=Photos"); await o.setInputFiles("[data-testid=files] >> nth=0", PHOTO); await o.fill("#d-title", "Floor plan"); await o.click("text=Save drawing"); await o.waitForSelector("text=Drawing added"); await e.goto(`${APP}#home`); await e.reload(); await e.click(".mysite .top"); await e.click(".subtabs >> text=Photos"); await e.waitForSelector(".drawing img"); step("the engineer sees the latest drawing");
+  await o.goto(`${APP}#home`); await o.click("text=Back to bills only"); await o.waitForSelector("text=Spent this month"); await o.reload(); await o.waitForSelector("text=Spent this month"); await o.click(".tabs >> text=Sites"); await o.click(".rows >> text=Site One"); await o.waitForSelector("text=Site ledger"); await o.click(".rows a >> nth=0"); await o.waitForSelector(".sum"); step("back to bills only, and it stays that way");
   await browser.close();
   if (problems.length) { console.log(problems.join("\n")); process.exit(1); }
   console.log("SITES E2E PASSED");

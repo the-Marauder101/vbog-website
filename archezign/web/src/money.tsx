@@ -14,12 +14,12 @@ const LOOK: Record<Todo["kind"], [IconName, string]> = { stuck: ["flag", "Work s
 const collectable = (data: ReturnType<typeof useApp>["data"]) => data.sites.map((s) => ({ s, c: clientOf(data, s.id, today()) }));
 
 export function Home() {
-  const { data, me, waiting, startBill } = useApp();
+  const { data, me, waiting, startBill, setFull } = useApp();
   const [n, setN] = useState(5), rows = entriesOf(data), todos = todosOf(data, today());
   const owed = data.vendors.reduce((s, v) => s + Math.max(0, totals(rows.filter((r) => r.vendor === v.id), v.opening_p).due), 0), collect = collectable(data).reduce((s, x) => s + x.c.toCollect, 0);
   return (
     <main className="page home">
-      <section className="hero"><h1>{me.name ? `Hello, ${me.name.split(" ")[0]}` : "Archezign"}</h1>
+      <section className="hero both"><h1>{me.name ? `Hello, ${me.name.split(" ")[0]}` : "Archezign"}</h1>
         <PhotoButtons big onFiles={startBill} /><a className="btn" href="#newvoucher"><Icon name="receipt_long" />Voucher</a>
         {backend.sample && <button type="button" className="btn wide" onClick={async () => startBill([new File([await (await fetch("sample-bill.jpg")).blob()], "sample-bill.jpg", { type: "image/jpeg" })])}><Icon name="search" />Try it with a sample bill</button>}</section>
       {waiting.length > 0 && <a className="notice" href="#waiting"><Icon name="cloud_off" />{waiting.some((j) => j.error) ? "Some entries could not be sent. Tap to see." : `${waiting.length} saved on this phone, waiting for signal`}</a>}
@@ -28,6 +28,7 @@ export function Home() {
       {todos.length ? <ul className="rows todo">{todos.slice(0, n).map((t) => <li key={t.id}><a href={`#${t.href}`} className={t.kind}><Icon name={LOOK[t.kind][0]} /><span className="grow"><small>{LOOK[t.kind][1]}, {t.site}</small><b>{t.what}</b></span>{t.amount && <span className="amt"><b>{rs(t.amount)}</b></span>}</a></li>)}</ul> : <Empty>Nothing is waiting for you.</Empty>}
       {todos.length > n && <Btn className="wide" onClick={() => setN(99)}>Show {todos.length - n} more</Btn>}
       <h2>Latest bills and vouchers</h2><Latest />
+      <Btn className="wide gap" onClick={() => setFull(false)}>Back to bills only</Btn>
     </main>
   );
 }

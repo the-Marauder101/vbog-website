@@ -17,13 +17,13 @@ export function Latest() {
   return <Entries rows={entriesOf(data).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5)} sub={(e) => ({ title: e.who, note: name.site(e.site) })} />;
 }
 
-function useNames() {
+export function useNames() {
   const { data } = useApp();
   const s = new Map(data.sites.map((x) => [x.id, x.name]));
   return { site: (id: string | null) => (id ? s.get(id) ?? "" : "Several sites") };
 }
 
-function List({ items }: { items: { id: string; href: string; name: string; note: string; due: number }[] }) {
+export function List({ items }: { items: { id: string; href: string; name: string; note: string; due: number }[] }) {
   return <ul className="rows">{items.map((i) => (
     <li key={i.id}><a href={i.href}><span className="grow"><b>{i.name}</b><small>{i.note}</small></span>
       <span className="amt"><b>{rs(Math.abs(i.due))}</b><small>{i.due < 0 ? "Advance" : i.due ? "To pay" : "Settled"}</small></span></a></li>))}</ul>;
@@ -44,7 +44,7 @@ export function Sites() {
 }
 
 /** What each vendor (on a site's page) or each site (on a vendor's page) adds up to. */
-function Split({ rows, by, title }: { rows: Entry[]; by: "vendor" | "site"; title: string }) {
+export function Split({ rows, by, title }: { rows: Entry[]; by: "vendor" | "site"; title: string }) {
   const name = useNames();
   const groups = new Map<string, Entry[]>();
   for (const r of rows) if (!r.cancelled) { const k = r[by] ?? ""; groups.set(k, [...(groups.get(k) ?? []), r]); }
@@ -57,7 +57,7 @@ function Split({ rows, by, title }: { rows: Entry[]; by: "vendor" | "site"; titl
   );
 }
 
-function saveSheet(title: string, rows: (Entry & { balance: number })[], site: (id: string | null) => string, opening = 0) {
+export function saveSheet(title: string, rows: (Entry & { balance: number })[], site: (id: string | null) => string, opening = 0) {
   const lines: (string | number)[][] = [["Date", "Site", "Vendor or person", "Entry", "Billed", "Paid", "Balance owed"]];
   if (opening) lines.push(["", "", "", "Owed from before", "", "", opening / 100]);
   for (const r of [...rows].reverse()) if (!r.cancelled) lines.push([r.date, site(r.site), r.who, r.what, r.cost / 100, r.paid / 100, r.balance / 100]);
@@ -171,7 +171,7 @@ const By = ({ x }: { x: { created_by: string; created_at: string } }) => {
 };
 
 export function BillView({ id }: { id: string }) {
-  const { data, me } = useApp();
+  const { data, me, full } = useApp();
   const [edit, setEdit] = useState(false);
   const name = useNames();
   const b = data.bills.find((x) => x.id === id);
@@ -193,7 +193,7 @@ export function BillView({ id }: { id: string }) {
         {b.note && <div><dt>Note</dt><dd>{b.note}</dd></div>}
       </dl>
       {b.lines.length > 0 && <><h2>Items</h2><ul className="split">{b.lines.map((l, i) => <li key={i}><span>{l.name || "Item"}</span><b>{l.amount != null && rs(Math.round(l.amount * 100))}</b><small>{l.qty != null && `${l.qty} ${l.unit}`}{l.rate != null && ` at ${rs(Math.round(l.rate * 100))}`}</small></li>)}</ul></>}
-      {!b.cancelled_at && <Deliveries billId={id} siteId={b.site_id} />}
+      {full && !b.cancelled_at && <Deliveries billId={id} siteId={b.site_id} />}
       <By x={b} />
       {!b.cancelled_at && <div className="acts"><Btn onClick={() => setEdit(true)}><Icon name="edit" />Edit bill</Btn>{me.role === "owner" && <Cancel kind="bill" id={id} what="Bill" />}</div>}
     </Page>

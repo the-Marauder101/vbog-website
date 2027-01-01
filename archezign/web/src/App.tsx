@@ -11,15 +11,19 @@ import { warmUpReader } from "./reader";
 import { All, BillView, SiteLedger, Sites, VendorLedger, VoucherView, Waiting } from "./screens";
 import { isOffice, ReportForm, SiteClient, SiteFiles, SiteForm, SiteProgress, StagesForm, StepView } from "./sites";
 import { Btn, Err, Field, Icon, Page } from "./ui";
+import { SimpleHome, SimpleSiteLedger, SimpleSites, SimpleVendors } from "./simple";
 import { NewTask, SiteWork, TaskView } from "./work";
 import { VoucherForm } from "./Voucher";
 
 type App = {
   data: AllData; me: Me; waiting: Job[]; reload: () => Promise<void>; refreshWaiting: () => void; sendNow: () => void;
+  full: boolean; setFull: (on: boolean) => void;   // full: every module. Otherwise bills and vouchers only
   say: (text: string) => void; startBill: (files: File[]) => void;
 };
 const Ctx = createContext<App>(null!);
 export const useApp = () => useContext(Ctx);
+const FULL = "az-full";
+const SIMPLE_TABS: typeof TABS = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "site", "costs"]], ["vendors", "Vendors", "storefront", ["vendors", "vendor"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
 const TABS: [string, string, IconName, string[]][] = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "site", "client", "costs", "files", "setup", "report", "step", "stages", "work", "task", "newmaterial", "newlabour", "newsnag"]], ["money", "Money", "currency_rupee", ["money", "vendors", "vendor", "check"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
 
 export default function Root() {
@@ -51,6 +55,7 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
   const [error, setError] = useState(""), [toast, setToast] = useState(""), [menu, setMenu] = useState(false);
   const [waiting, setWaiting] = useState<Job[]>([]);
   const [shot, setShot] = useState<{ n: number; files: File[] }>({ n: 0, files: [] });
+  const [wantsFull, setWantsFull] = useState(() => { try { return localStorage.getItem(FULL) === "1"; } catch { return false; } });
   const [, redraw] = useState(0);
   const [screen, id] = useRoute();
 
@@ -69,10 +74,20 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
 
   if (!data) return error ? <main className="page"><Err>{error}</Err><Btn onClick={reload}>Try again</Btn></main> : <p className="empty">Opening…</p>;
   const startBill = (files: File[]) => { warmUpReader(); setShot((s) => ({ n: s.n + 1, files })); go("newbill"); };
-  const app: App = { data, me, waiting, reload, refreshWaiting, sendNow, say: setToast, startBill };
-  const office = isOffice(me.role), forEngineer = ["", "home", "sites", "site", "files", "report", "step", "waiting", "work", "task", "newmaterial", "newlabour", "newsnag"];
+  const office = isOffice(me.role), full = wantsFull || !office;      // a site engineer's work is all in the full app
+  const setFull = (on: boolean) => { try { localStorage.setItem(FULL, on ? "1" : ""); } catch { /* asked again next time */ } setWantsFull(on); setMenu(false); go("home"); window.scrollTo(0, 0); };
+  const app: App = { full, setFull, data, me, waiting, reload, refreshWaiting, sendNow, say: setToast, startBill };
+  const forEngineer = ["", "home", "sites", "site", "files", "report", "step", "waiting", "work", "task", "newmaterial", "newlabour", "newsnag"];
   const view = () => {
     if (!office && !forEngineer.includes(screen)) return <Page title="Not for your login" back=""><p>The office looks after this page.</p></Page>;
+    if (!full) switch (screen) {
+      case "": case "home": return <SimpleHome />;
+      case "sites": return <SimpleSites />;
+      case "site": case "costs": return <SimpleSiteLedger key={id} id={id} />;
+      case "vendors": return <SimpleVendors />;
+      case "vendor": case "all": case "bill": case "voucher": case "newbill": case "typebill": case "newvoucher": case "waiting": break;
+      default: return <Page title="This is in the full app" back=""><Btn kind="main" onClick={() => setFull(true)}>Go to full app</Btn></Page>;
+    }
     switch (screen) {
       case "sites": return <Sites />;
       case "site": return <SiteProgress key={id} id={id} />;
@@ -103,9 +118,9 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
     <Ctx.Provider value={app}>
       {backend.sample && <div className="sample"><p>Preview with made-up entries. Nothing you add is kept.</p><p>See it as: {(["owner", "engineer"] as const).map((r) => <button type="button" key={r} aria-pressed={me.role === r} onClick={() => { backend.viewAs?.(r); go("home"); onOut(); reload(); }}>{r === "owner" ? "Owner" : "Site engineer"}</button>)}</p></div>}
       {view()}
-      <nav className="tabs">{TABS.filter(([to]) => office || to === "" || to === "sites").map(([to, label, icon, on]) => <a key={to} href={`#${to || "home"}`} aria-current={on.includes(screen) || (to === "" && screen === "home") ? "page" : undefined}><Icon name={icon} />{label}</a>)}
+      <nav className="tabs">{(full ? TABS : SIMPLE_TABS).filter(([to]) => office || to === "" || to === "sites").map(([to, label, icon, on]) => <a key={to} href={`#${to || "home"}`} aria-current={on.includes(screen) || (to === "" && screen === "home") ? "page" : undefined}><Icon name={icon} />{label}</a>)}
         {!backend.sample && <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu}><Icon name="account_circle" />Account</button>}</nav>
-      {menu && <div className="menu"><p>{me.name}</p>{canPrompt() && <Btn onClick={promptInstall}>Install on this phone</Btn>}
+      {menu && <div className="menu"><p>{me.name}</p>{office && <Btn onClick={() => setFull(!full)}>{full ? "Back to bills only" : "Go to full app"}</Btn>}{canPrompt() && <Btn onClick={promptInstall}>Install on this phone</Btn>}
         <Btn disabled={waiting.length > 0} onClick={() => backend.signOut().then(onOut)}>{waiting.length ? "Entries still waiting to send" : "Sign out"}</Btn></div>}
       {toast && <p className="toast" role="status">{toast}</p>}
     </Ctx.Provider>

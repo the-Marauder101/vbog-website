@@ -67,6 +67,7 @@ export function sampleBackend(): Backend {
       if (paid) stop(paid, `Bill cancelled: ${reason}`);
     },
     async addSite(id, name) { if (d.sites.some((s) => s.name.toLowerCase() === name.trim().toLowerCase())) throw new Error("That name is already in the list"); d.sites.push({ id, name: name.trim(), active: true }); },
+    async editSite(id, p) { Object.assign(d.sites.find((s) => s.id === id)!, p); },
     async saveSite({ name, active, value_p, crew, ...j }, first) {
       if (d.sites.some((s) => s.id !== j.site_id && s.name.toLowerCase() === name.toLowerCase())) throw new Error("That name is already in the list");
       put(d.sites, { id: j.site_id, name, active });
