@@ -1,5 +1,5 @@
-// Reads two Petpooja reports straight from the .xlsx it exports (or the same saved as CSV): "Outlet-Item Wise Report (Row)", with or
-// without time, for what was sold; and "All Restaurant Report: Day Wise" for how it was paid.
+// Reads Petpooja's reports straight from the .xlsx it exports (or the same saved as CSV). "Order Summary Item Report" has every bill line
+// and is the one to use. "Outlet-Item Wise Report (Row)", with or without time, says only what was sold; "All Restaurant Report: Day Wise" only how it was paid.
 // An .xlsx is a zip of XML: the browser can unpack it itself, so no library is needed.
 
 export type DayLine = { outlet: string; category: string; item: string; qty: number; amount: number; discount: number; tax: number; total: number };
@@ -104,4 +104,57 @@ export function readPayReport(rows: string[][]): PayDay[] | null {
   if (!out.length) throw new Error("There are no sales in this file");
   if (said && Math.abs(at(said, "total sales") - out.reduce((s, x) => s + x.total, 0)) > 1) throw new Error(NOT_EQUAL);
   return out;
+}
+
+export type BillPay = { outlet: string; bills: number; total: number; cash: number; card: number; upi: number; online: number; other: number; partial: boolean };
+export type BillDay = { date: string; lines: DayLine[]; pay: BillPay[] };
+export type BillReport = { days: BillDay[]; partial: boolean; cancelled: number; odd: number };
+const DAY = 864e5, FIVE = 5 * 36e5;
+const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+/** As pay_bucket() in the database. Paid in parts: the file does not say how much was cash. */
+const bucket = (type: string, area: string) => (/zomato|swiggy|magicpin|ondc/i.test(area) ? "online" : /part|split|,|\+/i.test(type) ? "other" : /cash/i.test(type) ? "cash"
+  : /upi|wallet|qr/i.test(type) ? "upi" : /card/i.test(type) ? "card" : /online|zomato|swiggy/i.test(type) ? "online" : "other") as "cash" | "card" | "upi" | "online" | "other";
+
+/** "Order Summary Item Report": a row per dish on every bill. Cut into our days (5 am to 5 am) and added up here, so customers' names, phones and
+ *  addresses are never sent anywhere. Null when it is another report. */
+export function readBills(rows: string[][]): BillReport | null {
+  const h = rows.findIndex((r) => ["restaurant_name", "invoice_no", "date", "payment_type", "status", "total", "item_name", "category_name", "item_quantity", "item_total"].every((n) => r.some((c) => key(c ?? "") === n)));
+  if (h < 0) return null;
+  const col = (n: string) => rows[h].findIndex((c) => key(c ?? "") === n);
+  const [o, inv, d, pay, st, area, my, tax, disc, tot, item, cat, q, amt] = ["restaurant_name", "invoice_no", "date", "payment_type", "status", "area", "my_amount", "total_tax", "discount", "total", "item_name", "category_name", "item_quantity", "item_total"].map(col);
+  const bills = new Map<string, { outlet: string; at: number; rows: string[][] }>();
+  let first = Infinity, last = 0, cancelled = 0, odd = 0;
+  for (const r of rows.slice(h + 1)) {
+    if (!r[o]?.trim() || !r[item]?.trim()) continue;
+    const raw = (r[d] ?? "").trim(), m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/.exec(raw);
+    const at = m ? Date.parse(`${m[1]}T${m[2]}Z`) : /^\d{5}(\.\d+)?$/.test(raw) ? Math.round((Number(raw) - 25569) * 86400) * 1000 : NaN;   // from Google Sheets or Excel a time is a day number
+    if (Number.isNaN(at)) throw new Error("A bill in this file has no date and time");
+    const k = `${r[o].trim()}|${r[inv]}|${at}`, b = bills.get(k);
+    if (b) b.rows.push(r); else bills.set(k, { outlet: r[o].trim(), at, rows: [r] });
+    first = Math.min(first, at); last = Math.max(last, at);
+  }
+  if (!bills.size) throw new Error("There are no sales in this file");
+  const start = Math.floor(first / DAY) * DAY + FIVE;   // the hours before belong to the night before, which this file does not have
+  const days = new Map<string, { lines: Map<string, DayLine>; pay: Map<string, BillPay> }>();
+  for (const b of bills.values()) {
+    if (b.at < start) continue;
+    const r0 = b.rows[0], status = key(r0[st] ?? "");
+    if (/cancel|void/.test(status)) { cancelled++; continue; }
+    const date = ymd(b.at - FIVE), free = /complimentary/.test(status), total = free ? 0 : num(r0[tot]), sum = b.rows.reduce((n, r) => n + num(r[amt]), 0);   // given away: the food is used, no money comes in
+    if (Math.abs(sum - num(r0[my])) > 1) odd++;
+    if (!days.has(date)) days.set(date, { lines: new Map(), pay: new Map() });
+    const D = days.get(date)!;
+    const p = D.pay.get(b.outlet) ?? { outlet: b.outlet, bills: 0, total: 0, cash: 0, card: 0, upi: 0, online: 0, other: 0, partial: last < Date.parse(date) + DAY + FIVE };
+    p.bills++; p.total += total; p[bucket(r0[pay] ?? "", r0[area] ?? "")] += total;
+    D.pay.set(b.outlet, p);
+    for (const r of b.rows) {   // the bill's tax, discount and rounding, shared out by price
+      const part = free ? 0 : sum ? num(r[amt]) / sum : 1 / b.rows.length, category = (r[cat] ?? "").trim(), name = r[item].trim(), k = `${b.outlet}|${category}|${name}`;
+      const l = D.lines.get(k) ?? { outlet: b.outlet, category, item: name, qty: 0, amount: 0, discount: 0, tax: 0, total: 0 };
+      l.qty += num(r[q]); l.amount += free ? 0 : num(r[amt]); l.discount += part * num(r0[disc]); l.tax += part * num(r0[tax]); l.total += part * total;
+      D.lines.set(k, l);
+    }
+  }
+  const list = [...days].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, x]) => ({ date, lines: [...x.lines.values()], pay: [...x.pay.values()] }));
+  if (!list.length) throw new Error("There are no sales in this file");
+  return { days: list, partial: list[list.length - 1].pay.some((p) => p.partial), cancelled, odd };
 }

@@ -175,10 +175,10 @@ function Office({ tab }: { tab: string }) {
             { k: "business_date", p: "bare", h: t("Day", "दिन", "நாள்"), f: (v) => day(v) }, { k: "outlet_name", p: "title", h: t("Till") },
             { k: "cash_p", h: t("Cash sales"), cls: "n", f: (v) => rs0(v) },
             { k: "counted_p", h: t("Counted", "गिना गया", "எண்ணப்பட்டது"), cls: "n", f: (v, r) => (v == null ? <Chip tone="bad">{t("not counted")}</Chip> : `${rs0(v)} (${r.counted_shops}/${r.shops.length} ${t("shops")})`) },
-            { k: "about_p", p: "amount", h: t("Difference", "फ़र्क", "வித்தியாசம்"), cls: "n", f: (v) => (v == null ? "—" : about(v)) },
+            { k: "about_p", p: "amount", h: t("Difference", "फ़र्क", "வித்தியாசம்"), cls: "n", f: (v, r) => (v == null ? "—" : r.exact ? <span className={diffTone(v, data.tol)}>{rs(v)}</span> : about(v)) },
             { k: "card_p", p: "hide", h: t("Card", "कार्ड", "கார்டு"), cls: "n", f: (v) => rs0(v) }, { k: "upi_p", p: "hide", h: "UPI", cls: "n", f: (v) => rs0(v) }, { k: "total_p", h: t("All sales"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }]} />
         </Section>}
-        {[...data.days, ...data.tills].some((r) => r.about_p != null) && <p className="muted small">{t("“About”: Petpooja's day-wise report runs from midnight to midnight, so cash taken after midnight shows on the next day.")}</p>}
+        {[...data.days, ...data.tills].some((r) => r.about_p != null && !r.exact) && <p className="muted small">{t("“About”: Petpooja's day-wise report runs from midnight to midnight, so cash taken after midnight shows on the next day.")}</p>}
         <p><Btn small disabled={!data.days.length} onClick={() => download(`cash-${from}-${to}.csv`, csv(data.days, [["business_date", "Day"], ["location_id", "Shop", (v) => m.byId.get(String(v))?.name ?? ""], ...(["cash_p", "card_p", "upi_p", "online_p", "other_p", "total_p", "opening_p", "counted_p", "kept_p", "paid_out_p", "diff_p", "about_p", "counted_card_p", "counted_upi_p"].map((k) => [k, `${k.replace(/_p$/, "").replace(/_/g, " ")} ₹`, r2]) as [string, string, (v: unknown) => unknown][]), ["paid_out_note", "paid for"]]))}><Icon name="download" size={20} /> CSV</Btn></p>
       </> : <>
         <div className="stats"><Stat label={t("Cash still at the shops")} value={rs0(waiting)} tone={waiting > 0 ? "wait" : "ok"} /><Stat label={t("Deposits to check")} value={check} tone={check ? "wait" : "ok"} /></div>

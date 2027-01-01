@@ -194,9 +194,27 @@ So the system has a **receiver ready for each shop**:
 
 **What has to happen outside the system (PRD §16 Q21 ★):** the Petpooja accounts belong to the brands (Mansukh, MCH, Milkyway, Juice World, Gun Momo …), not to Tharunam. For each outlet, the brand, or Petpooja support with the brand's written OK, has to add that shop's URL as the order push / third-party webhook and give its restaurant ID. Each brand decides separately. **Until a brand agrees, that shop uses the fallback:** upload the day's report (below). Slippage, food cost and P&L work the same; it is a day late instead of live.
 
-### Report upload (0020, 0022)
+### Report upload (0020, 0022, 0023)
 
-Two Petpooja reports go through the same button; the app tells them apart by their columns.
+All reports go through the same button; the app tells them apart by their columns.
+
+**The one to use: Order Summary Item Report** (`readBills`, `import_petpooja_bills`). Every dish on every bill, with time, payment type and status; any number of days, a month per file.
+
+- The browser cuts it into our days (5 am to 5 am), adds it up per outlet, category and dish, and sends **day by day**. Each day is saved whole; sending a file again replaces. Customer names, phones and addresses never leave the browser.
+- Cancelled bills are left out. Complimentary ones count as food used, with no money. A bill's tax, discount and rounding are shared out over its dishes by price.
+- Hours before 5 am on the file's first day belong to a day the file does not have, and are dropped. The last day is **partial** when the file stops before 5 am: it never replaces a fuller day, and its cash is only "about". A file that starts on that day completes it. So daily use is: export yesterday to today.
+- How it was paid goes to `petpooja_payments` with `exact = true`: the drawer's difference is then to the rupee, and the day-wise report no longer overwrites that day. "Part Payment" does not say how much was cash, so it lands under "other".
+- `petpooja_day_save` and `petpooja_bills_save` do the saving and are open to nobody; the two `import_…` functions check the role and call them.
+
+**Bought against needed** (`bought_use`, `bought_cover`, the shop page): per item, goods in against what the sales should have used. It needs no counts, so it is not slippage: leftovers, spoilage and trimming are inside the gap, and the page says so. It also says on how many days goods came in and what part of the sales has a recipe.
+
+- `history_in`: lines of old bills and godown notes (status `history`), which never made stock moves. They now count in `location_day` (food cost), the item's story and `bought_use`. One that is later received in the app drops out of the view, so nothing counts twice.
+
+**Recipes for days before they were written** (`menu_items.recipe_from`): from that day on, sales older than the dish's first recipe use that first recipe. Empty means no expected use for those days. `early_recipes` gives the days concerned; the dashboard, the shop page and the item's story show a note. Which dishes have it now, and how to undo it: `CONTEXT.md`.
+
+#### The two older reports
+
+Still read, for when only these are at hand.
 
 **1. What was sold, every day**
 

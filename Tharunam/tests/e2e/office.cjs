@@ -115,6 +115,34 @@ const PIN = { accounts: "530971", owner: "482915", nawaz: "284617" };
   await says(a.getByText("E2E Court").first(), "cash: under the name Petpooja uses");
   await check(a, "cash-shared-till");
 
+  // ---------- every bill, several days in one file: what was sold and how it was paid, then bought against needed ----------
+  await visit(a, "sales/upload", "sales-upload");
+  const BH = "restaurant_name,invoice_no,date,payment_type,status,area,customer_name,my_amount,total_tax,discount,total,item_name,category_name,item_quantity,item_total";
+  const one = (n, at, pay, amt, item, cat, out = "E2E Court") => `${out},${n},${at},${pay},Success,,Some Body,${amt},0,0,${amt},${item},${cat},1,${amt}`;
+  const bills = [BH, one(1, "2026-11-24 10:00:00", "Cash", 100, "E2E Shake", "Juice-JW"), one(2, "2026-11-25 01:00:00", "UPI", 200, "E2E Shake", "Juice-JW"), one(3, "2026-11-25 11:00:00", "CARD", 300, "E2E Cake", "Cakes"), one(1, "2026-11-25 12:00:00", "Cash", 50, "Roll", "X", "E2E Visitor")].join("\n");
+  const sent = [];
+  a.on("request", (r) => r.url().includes("import_petpooja_bills") && sent.push(r.postData()));
+  await file.setInputFiles({ name: "bills.csv", mimeType: "text/csv", buffer: Buffer.from(bills) });
+  await says(a.getByText("24 Nov – 25 Nov"), "bills: several days read from one file");
+  await says(a.getByText("The file ends at midnight"), "bills: told that the last night is not complete");
+  await a.getByLabel("E2E Court › Cakes").selectOption({ label: "Milkyway Avenue" });
+  await check(a, "sales-upload-bills");
+  await a.getByRole("button", { name: "Save sales for 24 Nov – 25 Nov" }).click();
+  await says(a.getByText("24 Nov – 25 Nov: 2 shops saved"), "bills: every day saved");
+  sent.length === 2 && !sent.join().includes("Some Body") ? ok("bills: sent day by day, without customer names") : bad(`bills: ${sent.length} requests, names sent: ${sent.join().includes("Some Body")}`);
+  await visit(a, "board", "board");
+  const jb = await a.evaluate(() => [...document.querySelectorAll("a[href^='#/shop/']")].find((x) => x.textContent.includes("Jalape") && x.textContent.includes("Avenue"))?.getAttribute("href"));
+  if (!jb) bad("bought: no Jalapeño Bros Avenue on the dashboard");
+  else {
+    await visit(a, jb.replace("#/", ""), "shop-bought");
+    await a.getByRole("radio", { name: "Dates" }).click();
+    const ds = a.locator('input[type="date"]');
+    await ds.nth(0).fill("2026-10-01"); await ds.nth(1).fill("2026-10-31");
+    await says(a.getByText("Bought, against what the sales should have used"), "bought: old bills are shown without any count");
+    await says(a.getByText("This is not slippage yet"), "bought: it says what it is not");
+    await check(a, "shop-bought");
+  }
+
   await browser.close();
   finish("office");
 })().catch((e) => { console.error(e); process.exit(1); });
