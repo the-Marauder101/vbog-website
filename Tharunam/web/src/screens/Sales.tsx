@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useMasters } from "../data";
 import { businessDate, csvRows, day, go, isBoss, parseCsv, q, rpc, rs, rs0, sb, SUPABASE_URL, useLive, useLoad, useMe, useT, when, type Row } from "../lib";
-import { readDayReport, readXlsx, type DayLine, type DayReport } from "../petpooja";
+import { readDayReport, readPayReport, readXlsx, type DayLine, type DayReport, type PayDay } from "../petpooja";
 import { Btn, Chip, Err, Field, KV, Loading, Page, Section, Select, Stat, Table, Tabs, TextIn, toast } from "../ui";
 
 export default function Sales({ tab = "petpooja" }: { tab?: string }) {
@@ -135,6 +135,7 @@ function DayUpload() {
   const m = useMasters();
   const saved = useLoad(() => q<Row[]>(sb.from("petpooja_split").select("outlet, category, location_id")), []);
   const [rep, setRep] = useState<DayReport | null>(null);
+  const [pay, setPay] = useState<PayDay[] | null>(null);
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -145,9 +146,12 @@ function DayUpload() {
   const pick = (o: string, c: string, v: string) => setPicks((x) => ({ ...x, [`${nkey(o)}|${nkey(c)}`]: v }));
   const shops = [...m.locations.filter((l) => l.type === "shop" && l.active).map((l) => ({ value: l.id as string, label: l.name as string })), { value: OUT, label: t("Leave out") }];
   const read = async (f: File) => {
-    setError(""); setRep(null);
+    setError(""); setRep(null); setPay(null);
     try {
-      const r = readDayReport(/\.csv$/i.test(f.name) ? csvRows(await f.text()) : await readXlsx(await f.arrayBuffer()));
+      const rows = /\.csv$/i.test(f.name) ? csvRows(await f.text()) : await readXlsx(await f.arrayBuffer());
+      const p = readPayReport(rows);
+      if (p) { setPay(p); return; }
+      const r = readDayReport(rows);
       if (r.from !== r.to) throw new Error(t("This file covers several days added together. Export one day at a time, so each day gets its own sales"));
       setRep(r);
     } catch (e) { setError((e as Error).message); }
@@ -170,15 +174,29 @@ function DayUpload() {
       toast(`${day(rep.from)}: ${r.shops.length} ${t("shops saved")}`); setRep(null); setPicks({}); saved.reload();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
+  const sendPay = async () => {
+    if (!pay) return;
+    setBusy(true); setError("");
+    try {
+      const news = [...new Set(pay.map((x) => x.outlet))].filter((o) => !was.has(`${nkey(o)}|`) && !isSplit(o));
+      const r = await rpc<Row>("import_petpooja_payments", { p_rows: pay, p_split: news.map((o) => ({ outlet: o, location_id: whole(o) === OUT ? null : whole(o) })) });
+      toast(`${r.days} ${t("days of payments saved")}`); setPay(null); setPicks({}); saved.reload();
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
   return (
     <>
-      <p className="muted">{t("In Petpooja: Reports › Outlet-Item Wise Report (Row), one day, all outlets, export to Excel. The same day again replaces, it does not add.")}</p>
-      <Field label={t("Petpooja day report")}><input type="file" accept=".xlsx,.csv" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) read(f); }} /></Field>
+      <p className="muted">{t("Two Petpooja reports, all outlets, exported to Excel. The same day again replaces, it does not add.")}</p>
+      <ul className="plain">
+        <li><strong>{t("What was sold, every day")}</strong>: {t("Outlet-Item Wise Report (Row) With Time, from 5 am to 5 am the next day.")}</li>
+        <li><strong>{t("Cash, card and UPI")}</strong>: {t("All Restaurant Report: Day Wise, as many days as you like.")}</li>
+      </ul>
+      <Field label={t("Petpooja report")}><input type="file" accept=".xlsx,.csv" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) read(f); }} /></Field>
       <Err error={error || saved.error} />
       {rep && saved.data && (
         <>
           <div className="stats"><Stat label={day(rep.from)} value={rs0(add(lines))} sub={`${outlets.length} ${t("outlets")} · ${lines.length} ${t("items, tax included")}`} /></div>
           {rep.from >= businessDate() && <p className="hint-box warn">{t("This day is not over. You can save it now, but upload it again tomorrow for the full sales.")}</p>}
+          {!rep.timed && <p className="hint-box">{t("This file runs from midnight to midnight, so sales after midnight land on the next day. “With Time”, 5 am to 5 am, matches the stock and cash counts.")}</p>}
           {outlets.map((o) => {
             const mine = lines.filter((l) => l.outlet === o), cats = [...new Set(mine.map((l) => l.category))];
             return (
@@ -200,7 +218,32 @@ function DayUpload() {
           <Btn kind="primary" className="block" disabled={busy || open > 0} onClick={send}>{open ? `${t("Pick a shop for the rest")} (${open})` : `${t("Save sales for")} ${day(rep.from)}`}</Btn>
         </>
       )}
+      {pay && saved.data && <PayPreview pay={pay} shops={shops} whole={whole} split={isSplit} seen={(o) => was.has(`${nkey(o)}|`)} pick={(o, v) => pick(o, "", v)} busy={busy} onSave={sendPay} />}
       <details className="history"><summary>{t("Upload another file for one shop (CSV)")}</summary><Upload /></details>
+    </>
+  );
+}
+
+/** The day-wise report: per outlet, what was paid how. A shared till stays one line, because Petpooja has one cash figure for all its shops. */
+function PayPreview({ pay, shops, whole, split, seen, pick, busy, onSave }: { pay: PayDay[]; shops: { value: string; label: string }[]; whole: (o: string) => string; split: (o: string) => boolean;
+  seen: (o: string) => boolean; pick: (o: string, v: string) => void; busy: boolean; onSave: () => void }) {
+  const t = useT();
+  const outlets = [...new Set(pay.map((x) => x.outlet))], days = [...new Set(pay.map((x) => x.date))].sort();
+  const keep = outlets.filter((o) => whole(o) !== OUT), open = outlets.filter((o) => !whole(o)).length;
+  const sum = (o: string, k: "total" | "cash" | "card" | "upi" | "online" | "other") => pay.filter((x) => x.outlet === o).reduce((n, x) => n + x[k], 0) * 100;
+  const all = keep.reduce((n, o) => n + sum(o, "total"), 0), n = pay.filter((x) => keep.includes(x.outlet)).length;
+  return (
+    <>
+      <div className="stats"><Stat label={days.length > 1 ? `${day(days[0])} – ${day(days[days.length - 1])}` : day(days[0])} value={rs0(all)} sub={`${keep.length} ${t("outlets")} · ${days.length} ${t("days")}`} /></div>
+      {outlets.map((o) => (
+        <Section key={o} title={o} right={<strong className="n">{rs0(sum(o, "total"))}</strong>}>
+          {split(o) ? <p className="muted">{t("Several shops share this till, so its cash is checked against all their counts together.")}</p>
+            : seen(o) ? <p className="muted">{whole(o) === OUT ? t("Left out") : shops.find((x) => x.value === whole(o))?.label}</p>
+            : <Select label={`${o}: ${t("which shop")}`} value={whole(o)} onChange={(v) => pick(o, v)} placeholder={t("Which shop is this?")} options={shops} />}
+          {whole(o) !== OUT && <KV rows={([["cash", t("Cash")], ["card", t("Card")], ["upi", "UPI"], ["online", t("Swiggy, Zomato, online")], ["other", t("Not paid or other")]] as const).filter(([k]) => sum(o, k)).map(([k, l]): [string, string] => [l, rs0(sum(o, k))])} />}
+        </Section>))}
+      <p className="muted small">{t("Petpooja's days run from midnight to midnight, so one night's cash can differ by what was sold after midnight. Over several days it evens out.")}</p>
+      <Btn kind="primary" className="block" disabled={busy || open > 0 || !n} onClick={onSave}>{open ? `${t("Pick a shop for the rest")} (${open})` : `${t("Save payments for")} ${days.length} ${t("days")}`}</Btn>
     </>
   );
 }

@@ -194,14 +194,28 @@ So the system has a **receiver ready for each shop**:
 
 **What has to happen outside the system (PRD §16 Q21 ★):** the Petpooja accounts belong to the brands (Mansukh, MCH, Milkyway, Juice World, Gun Momo …), not to Tharunam. For each outlet, the brand, or Petpooja support with the brand's written OK, has to add that shop's URL as the order push / third-party webhook and give its restaurant ID. Each brand decides separately. **Until a brand agrees, that shop uses the fallback:** upload the day's report (below). Slippage, food cost and P&L work the same; it is a day late instead of live.
 
-### Day report upload (0020)
+### Report upload (0020, 0022)
 
-*Sales & Petpooja › Upload* reads Petpooja's **Outlet-Item Wise Report (Row)** as exported (`.xlsx`, or CSV): one day, every outlet of the login in one file (`web/src/petpooja.ts`, no library).
+Two Petpooja reports go through the same button; the app tells them apart by their columns.
+
+**1. What was sold, every day**
+
+*Sales & Petpooja › Upload* reads Petpooja's **Outlet-Item Wise Report (Row)** as exported (`.xlsx`, or CSV): one day, every outlet of the login in one file (`web/src/petpooja.ts`, no library). Best is the same report **With Time, 5 am to 5 am**: that is the app's day. A window of up to 24 hours counts as the day it starts on (a start between midnight and 5 am belongs to the day before). Midnight to midnight also works, with a note on screen: sales after midnight then land on the next day.
 
 - Totals and subtotals are skipped, and the lines must add up to the file's own total. A file over several days is refused: its rows carry no date.
 - **One outlet can be one till for several shops** (the Milkyway outlet at Avenue also bills juices, chaats and coffee). So an outlet is either one shop, or split category by category. The choice is kept in `petpooja_split`; the next file only asks about new categories. "Leave out" is a choice too; nothing is dropped silently.
 - The same outlet and day again replaces. A shop that already has live bills that day is refused, so nothing counts twice.
-- The report has **no bill numbers, times or payment types**: it feeds sales, food cost, slippage and P&L, not the cash check.
+- The report has **no bill numbers, times or payment types**: it feeds sales, food cost, slippage and P&L. On its own it gives no cash difference: cash shows as "not known", never as ₹0.
+
+**2. Cash, card and UPI, as many days as you like** (`import_petpooja_payments`, table `petpooja_payments`)
+
+- **All Restaurant Report: Day Wise**: a row per outlet and day with cash, card, UPI (with wallet), online and unpaid. The same day again replaces; an outlet that is left out is not stored.
+- An outlet that is one shop gets its payment types and its day total (`sales_day_totals`). Bills, or an item report for that day, win over that total; bills that say how they were paid win over the payment types.
+- A **shared till** has one cash figure for all its shops, so `till_day` holds it against all their counts together. This works with one drawer or several.
+- Petpooja's day runs midnight to midnight and the shops sell after midnight, so the difference is **approximate** (`about_p`, shown as "about"). It raises no alert and stays out of the dashboard's short/over figure; only bills with a payment type (`diff_p`) do that.
+
+**Not used:** sales report and sub-order report (the same totals again), invoice report (bill ranges and cancelled bills), hourly item sales (busy hours).
+
 - **Not done yet: the same split for the live push.** `ingest_petpooja` puts a whole outlet under the shop whose link it used. Build it when the first real payload shows whether a category is sent; until then don't switch on the push for a shared till.
 
 Cost of an ingredient (`cost_p`, 0021): bills of the last 60 days, then the price lists, then the last bill ever.
@@ -243,7 +257,7 @@ Prices and recipes change only through functions that ask for a reason. Staff lo
 
 ## Open questions that block go-live (★ in PRD §16)
 
-1. Q21: Petpooja access per brand (above). Without it, the day report upload.
+1. Q21: Petpooja access per brand (above). Without it, the two report uploads.
 2. Q22: recipes for Madras Coffee House, Mansukh and Milkyway. Slippage needs at least the top sellers (*Menu & recipes*). Start with coffee and tea.
 3. Q6: godown markup, flat 5% or per item.
 4. Q15: Gun Momo kitchen and Nithya milk rate cards (their bills carry no prices).
