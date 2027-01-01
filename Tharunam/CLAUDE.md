@@ -24,3 +24,6 @@
 - Refresh `deploy/` from `web/dist` (keep `deploy/config.js`). This repo is public: never commit keys, staff names or pay, or the brands' recipes; config.js holds only the anon key.
 - Client separation: Tharunam has its own Supabase project "Tharunam Foods" (ldzpvjrtepvwsidvouir) with its own keys and
   Anthropic key. Nothing here may reference another client's project, data or code.
+- Other sessions publish other projects to `main` at the same time. Publish only `Tharunam/`: fetch `main`, put this folder's changes
+  on top of the newest `main` as a commit that touches nothing outside `Tharunam/`, check that with `git diff --name-only`, push without
+  force. Don't merge `main` into the working branch to get there. If `main` has `Tharunam/` changes we don't have, stop and look first.
