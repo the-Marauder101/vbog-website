@@ -8,7 +8,7 @@ import { go, useRoute } from "./lib";
 import type { Job } from "./outbox";
 import { canPrompt, onInstallChange, promptInstall } from "./pwa";
 import { warmUpReader } from "./reader";
-import { All, BillView, SiteLedger, Sites, VendorLedger, VoucherView, Waiting } from "./screens";
+import { All, BillView, LedgerList, SiteLedger, Sites, VendorLedger, VoucherView, Waiting } from "./screens";
 import { isOffice, ReportForm, SiteClient, SiteFiles, SiteForm, SiteProgress, StagesForm, StepView } from "./sites";
 import { Btn, Err, Field, Icon, Page } from "./ui";
 import { SimpleHome, SimpleSiteLedger, SimpleSites, SimpleVendors } from "./simple";
@@ -26,8 +26,8 @@ const Ctx = createContext<App>(null!);
 export const CHANGED = "Somebody else changed this while you had it open. Go back and open it again to see their change, then make yours.";
 export const useApp = () => useContext(Ctx);
 const FULL = "az-full";
-const SIMPLE_TABS: typeof TABS = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "site", "costs"]], ["vendors", "Vendors", "storefront", ["vendors", "vendor"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
-const TABS: [string, string, IconName, string[]][] = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "site", "client", "costs", "files", "setup", "report", "step", "stages", "work", "task", "newmaterial", "newlabour", "newsnag"]], ["money", "Money", "currency_rupee", ["money", "vendors", "vendor", "check"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
+const SIMPLE_TABS: typeof TABS = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "ledgers", "site", "costs"]], ["vendors", "Vendors", "storefront", ["vendors", "vendor"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
+const TABS: [string, string, IconName, string[]][] = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "ledgers", "site", "client", "costs", "files", "setup", "report", "step", "stages", "work", "task", "newmaterial", "newlabour", "newsnag"]], ["money", "Money", "currency_rupee", ["money", "vendors", "vendor", "check"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
 
 export default function Root() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
@@ -88,7 +88,7 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
     if (!office && !forEngineer.includes(screen)) return <Page title="Not for your login" back=""><p>The office looks after this page.</p></Page>;
     if (!full) switch (screen) {
       case "": case "home": return <SimpleHome />;
-      case "sites": return <SimpleSites />;
+      case "sites": case "ledgers": return <SimpleSites />;
       case "site": case "costs": return <SimpleSiteLedger key={id} id={id} />;
       case "vendors": return <SimpleVendors />;
       case "vendor": case "all": case "bill": case "voucher": case "newbill": case "typebill": case "newvoucher": case "waiting": break;
@@ -96,6 +96,7 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
     }
     switch (screen) {
       case "sites": return <Sites />;
+      case "ledgers": return <Page title="Site ledgers" back=""><LedgerList /></Page>;
       case "site": return <SiteProgress key={id} id={id} />;
       case "client": return <SiteClient key={id} id={id} />;
       case "costs": return <SiteLedger key={id} id={id} />;

@@ -5,14 +5,14 @@ import { backend } from "./backend";
 import { useApp } from "./App";
 import { entriesOf, totals, withBalance, type Site } from "./ledger";
 import { rs, today } from "./lib";
-import { List, saveSheet, Split, useNames, VendorList } from "./screens";
+import { LedgerList, saveSheet, SiteLedgers, Split, useNames, VendorList } from "./screens";
 import { Btn, Empty, Entries, Err, Field, Icon, Page, PhotoButtons, Seg, Sheet, Totals } from "./ui";
 
 export function SimpleHome() {
   const { data, me, waiting, startBill, setFull } = useApp();
   const rows = entriesOf(data), live = rows.filter((r) => !r.cancelled);
   const due = data.vendors.reduce((s, v) => s + Math.max(0, totals(rows.filter((r) => r.vendor === v.id), v.opening_p).due), 0);
-  const month = totals(live.filter((r) => r.date.startsWith(today().slice(0, 7)))).cost;
+  const month = totals(live.filter((r) => r.date.startsWith(today().slice(0, 7)))).paid;
   const name = useNames();
   return (
     <main className="page home">
@@ -24,10 +24,11 @@ export function SimpleHome() {
       </section>
       {waiting.length > 0 && <a className="notice" href="#waiting"><Icon name="cloud_off" />{waiting.some((j) => j.error) ? "Some entries could not be sent. Tap to see." : `${waiting.length} saved on this phone, waiting for signal`}</a>}
       <dl className="pair">
-        <a href="#vendors"><dt>Owed to vendors</dt><dd>{rs(due)}</dd></a>
-        <a href="#sites"><dt>Spent this month</dt><dd>{rs(month)}</dd></a>
+        <a href="#vendors"><dt>To pay vendors</dt><dd>{rs(due)}</dd></a>
+        <a href="#sites"><dt>Paid this month</dt><dd>{rs(month)}</dd></a>
       </dl>
       <button type="button" className="tofull" onClick={() => setFull(true)}><span><b>Go to full app</b><small>Site progress, client payments, site reports</small></span><Icon name="chevron_right" /></button>
+      <SiteLedgers />
       <h2>Latest entries</h2>
       <Entries rows={[...rows].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6)} sub={(e) => ({ title: e.who, note: name.site(e.site) })} />
     </main>
@@ -35,15 +36,10 @@ export function SimpleHome() {
 }
 
 export function SimpleSites() {
-  const { data } = useApp();
-  const rows = entriesOf(data);
   const [adding, setAdding] = useState(false);
-  const item = (s: Site) => { const t = totals(rows.filter((r) => r.site === s.id)); return { id: s.id, href: `#site-${s.id}`, name: s.name, note: `${rs(t.cost)} spent`, due: t.due }; };
-  const open = data.sites.filter((s) => s.active), closed = data.sites.filter((s) => !s.active);
   return (
     <Page title="Sites" right={<Btn onClick={() => setAdding(true)}><Icon name="add" />Add</Btn>}>
-      {open.length ? <List items={open.map(item)} /> : <Empty>No sites yet. Add the first one.</Empty>}
-      {closed.length > 0 && <><h2>Finished sites</h2><List items={closed.map(item)} /></>}
+      <LedgerList />
       {adding && <SiteSheet onClose={() => setAdding(false)} />}
     </Page>
   );

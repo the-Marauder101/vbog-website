@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { duplicatesOf, entriesOf, inWords, totals, withBalance, type Data } from "../src/ledger.ts";
+import { duplicatesOf, entriesOf, inWords, sumOf, totals, withBalance, type Data } from "../src/ledger.ts";
 
 const made = { created_by: "u", created_at: "2026-12-01T00:00:00Z", cancelled_at: null, cancel_reason: null };
 const bill = (id: string, site_id: string, vendor_id: string, date: string, rupees: number, more = {}) => ({ ...made, id, site_id, vendor_id, bill_no: id, bill_date: date, total_p: rupees * 100, lines: [], note: "", photos: [], ...more });
@@ -61,4 +61,8 @@ test("amounts in words", () => {
   assert.equal(inWords(12345050), "One Lakh Twenty Three Thousand Four Hundred Fifty Rupees and Fifty Paise Only");
   assert.equal(inWords(100), "One Rupee Only");
   assert.equal(inWords(1000000000), "One Crore Rupees Only");
+});
+
+test("a total keeps what is owed apart from what was paid without a bill", () => {
+  assert.deepEqual(sumOf([{ cost: 100, paid: 40, due: 60 }, { cost: 0, paid: 25, due: -25 }, { cost: 5, paid: 5, due: 0 }]), { cost: 105, paid: 70, due: 60, extra: 25 });
 });

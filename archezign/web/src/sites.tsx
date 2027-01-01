@@ -5,10 +5,10 @@ import { CHANGED, useApp } from "./App";
 import { entriesOf, MODES, totals, type Mode, type Site } from "./ledger";
 import { day, digits, fullDay, go, rs, shrink, toPaise, today } from "./lib";
 import { addDays, clientOf, daysBetween, lastReport, needsReport, processFor, progressOf, snagsBlocking, stateOf, type Kind, type Move, type Progress, type Report, type State, type Step } from "./plan";
-import { Btn, Empty, Err, Field, Icon, Page, PhotoButtons, Photos, Seg, Sheet } from "./ui";
+import { Btn, Empty, Err, Field, Icon, Page, PhotoButtons, Photos, Seg, Sheet, Sum } from "./ui";
 
 export const isOffice = (role: string) => role === "owner" || role === "staff";
-const TABS: [string, string][] = [["site", "Progress"], ["work", "Work"], ["client", "Client"], ["costs", "Costs"], ["files", "Photos"]];
+const TABS: [string, string][] = [["site", "Progress"], ["work", "Work"], ["client", "Client"], ["costs", "Ledger"], ["files", "Photos"]];
 const STATE: Record<State, string> = { todo: "Not started", doing: "Working", done: "Finished" };
 const lateWords = (n: number) => (n > 0 ? `${n} day${n === 1 ? "" : "s"} late` : n < 0 ? `${-n} day${n === -1 ? "" : "s"} early` : "On time");
 export const photoName = (siteId: string, i: number, b: Blob) => `sites/${siteId}/${Date.now()}-${i}.${b.type === "application/pdf" ? "pdf" : b.type.split("/")[1]?.replace("jpeg", "jpg").replace("svg+xml", "svg") ?? "jpg"}`;
@@ -186,9 +186,11 @@ export function SiteClient({ id }: { id: string }) {
           const say = !r.agreed ? "Client has not agreed yet" : full ? "Received" : r.due_on ? (r.got ? `${rs(r.amount - r.got)} still due` : `Due since ${day(r.due_on)}`) : r.step?.done_on && !r.step.signed_on && !r.held ? "Check and sign off" : r.step?.done_on && r.open ? `${r.open} earlier step${r.open === 1 ? "" : "s"} still open` : r.held ? (r.release_on ? `Held until ${day(r.release_on)}` : "Held back, no date set") : r.expected ? `Expected ${day(r.expected)}` : "Later";
           return <li key={r.id} className={full ? "got" : r.due_on ? "due" : ""}><a href={r.step && !r.held ? `#step-${r.step.id}` : `#stages-${id}`}><span className="grow"><b>{r.name}</b><small>{r.percent != null ? `${r.percent}%` : "Extra work"}{r.step && `, ${r.held ? "released after" : "when"} ${r.step.name}${r.held ? "" : " is finished"}`}</small></span>
             <span className="amt"><b>{rs(r.agreed ? r.amount : r.amount_p ?? 0)}</b><small>{say}</small></span></a></li>; })}</ol>
+        <Sum label={c.rows.some((r) => !r.agreed) ? "Total agreed so far" : "All stages"}>{rs(c.rows.reduce((n, r) => n + r.amount, 0))}</Sum>
         <h2>Money received</h2>
         {got.length ? <ul className="rows">{got.map((r) => <li key={r.id} className={r.cancelled_at ? "off" : ""}><div><span className="grow"><b>{day(r.received_on)}</b><small>{[MODES[r.mode], r.ref].filter(Boolean).join(", ")}</small></span><span className="amt"><b className="paid">{rs(r.amount_p)}</b>{r.cancelled_at && <small>Cancelled</small>}</span>
           {!r.cancelled_at && me.role === "owner" && <Btn kind="quiet" onClick={() => drop(r.id)} aria-label={`Cancel ${rs(r.amount_p)}`}>Cancel</Btn>}</div></li>)}</ul> : <Empty>Nothing recorded yet.</Empty>}
+        {c.received > 0 && <Sum label="Total received">{rs(c.received)}</Sum>}
         <Err>{error}</Err>
         <h2>Is the client's money covering the work?</h2>
         <ul className="split"><li><span>Received from client</span><b>{rs(c.received)}</b></li><li><span>Paid out on this site</span><b>{rs(out.paid)}</b></li><li><span>{c.received - out.paid < 0 ? "Archezign has put in" : "In hand"}</span><b>{rs(Math.abs(c.received - out.paid))}</b></li><li><span>Still to pay vendors</span><b>{rs(out.due)}</b></li></ul>

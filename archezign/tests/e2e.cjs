@@ -36,7 +36,7 @@ const APP = "http://127.0.0.1:54321/", OUT = process.env.OUT, PHOTO = process.ar
   await p.fill("#bill-no", "OTHER-9"); await p.fill("#total", "10000"); await p.click("text=UPI"); await p.waitForTimeout(100);
   assert.ok(!(await p.isVisible(".twin")), "another number and another amount make it another bill");
   await p.click(".save .main"); await p.waitForSelector("text=Added to both ledgers");
-  await p.click(".rows a >> nth=1"); assert.equal(await due(p), "₹41,890"); assert.equal(await p.locator(".split li").count(), 2); await shot(p, "8-vendor-ledger"); step("vendor ledger covers both sites; the paid one leaves nothing owing");
+  await p.click(".rows a >> nth=1"); assert.equal(await due(p), "₹41,890"); assert.equal(await p.locator(".split li:not(.all)").count(), 2); await shot(p, "8-vendor-ledger"); step("vendor ledger covers both sites; the paid one leaves nothing owing");
 
   await p.goto(`${APP}#newvoucher`); await p.fill("#paid-to", "naksh"); await p.click(".hits button"); await p.fill("#amount", "20000");
   await p.selectOption("#v-site", { label: "Site One" }); await shot(p, "9-voucher-form"); await p.click(".save .main");
@@ -52,7 +52,7 @@ const APP = "http://127.0.0.1:54321/", OUT = process.env.OUT, PHOTO = process.ar
 
   const o = await open("owner"); await o.waitForSelector(".hero"); await o.goto(`${APP}#all`); await o.fill("#search", "0912"); await o.click(".rows a");
   await o.click("text=Cancel this bill"); await o.fill("#why", "Test"); await o.click(".sheet .danger"); await o.waitForSelector("text=Cancelled: Test");
-  await o.click(".facts a >> nth=1"); assert.equal(await due(o), "₹20,000"); assert.ok(await o.isVisible("text=Paid in advance")); await shot(o, "14-after-cancel"); step("owner cancels a bill and the ledgers follow");
+  await o.click(".facts a >> nth=1"); assert.equal(await due(o), "₹20,000"); assert.ok(await o.isVisible("text=Paid without bill")); await shot(o, "14-after-cancel"); step("owner cancels a bill and the ledgers follow");
   await browser.close();
   if (problems.length) { console.log(problems.join("\n")); process.exit(1); }
   console.log("E2E PASSED");

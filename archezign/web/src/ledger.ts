@@ -44,6 +44,11 @@ export function totals(rows: Entry[], opening = 0): Totals {
   return { cost, paid, due: opening + cost - paid };
 }
 
+/** Several sites or vendors together. What is owed to one is not hidden by what another was paid without a bill. */
+export function sumOf(list: Totals[]): Totals & { extra: number } {
+  return list.reduce<Totals & { extra: number }>((s, t) => ({ cost: s.cost + t.cost, paid: s.paid + t.paid, due: s.due + Math.max(0, t.due), extra: s.extra + Math.max(0, -t.due) }), { cost: 0, paid: 0, due: 0, extra: 0 });
+}
+
 /** Rows with what was owed after each one. Expects and returns newest first. */
 export function withBalance(rows: Entry[], opening = 0): (Entry & { balance: number })[] {
   let balance = opening;

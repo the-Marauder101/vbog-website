@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { backend } from "./backend";
 import { ICONS, type IconName } from "./icons";
-import type { Entry } from "./ledger";
+import type { Entry, Totals as TotalsOf } from "./ledger";
 import { day, rs } from "./lib";
 
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
@@ -105,16 +105,26 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-export function Totals({ cost, paid, due, opening }: { cost: number; paid: number; due: number; opening?: number }) {
+/** Billed, paid and what is left, always in the same order and words. */
+export function Figures({ cost, paid, due }: TotalsOf) {
+  return (
+    <dl className="figs"><div><dt>Billed</dt><dd>{rs(cost)}</dd></div><div className="paid"><dt>Paid</dt><dd>{rs(paid)}</dd></div>
+      {due > 0 ? <div className="owe"><dt>To pay</dt><dd>{rs(due)}</dd></div> : due < 0 ? <div className="extra"><dt>Paid without bill</dt><dd>{rs(-due)}</dd></div> : <div className="even"><dt>To pay</dt><dd>Settled</dd></div>}</dl>
+  );
+}
+export function Totals({ cost, paid, due, opening, extra = 0, title }: TotalsOf & { opening?: number; extra?: number; title?: string }) {
   return (
     <dl className="totals">
-      <div className="due"><dt>{due < 0 ? "Paid in advance" : "Still to pay"}</dt><dd>{rs(Math.abs(due))}</dd></div>
+      <div className="due"><dt>{title ? `${title}, ` : ""}{due < 0 ? "paid without bill" : "to pay"}</dt><dd>{rs(Math.abs(due))}</dd></div>
       <div><dt>Billed</dt><dd>{rs(cost)}</dd></div>
       <div><dt>Paid</dt><dd>{rs(paid)}</dd></div>
+      {extra > 0 && <div><dt>Paid without bill</dt><dd>{rs(extra)}</dd></div>}
       {!!opening && <div><dt>From before</dt><dd>{rs(opening)}</dd></div>}
     </dl>
   );
 }
+/** The sum under, or over, a list. */
+export const Sum = ({ label = "Total", children }: { label?: string; children: ReactNode }) => <p className="sumrow"><span>{label}</span><b>{children}</b></p>;
 
 /** Ledger rows. `sub` says what the reader does not already know from the page: the site, or the vendor. */
 export function Entries({ rows, sub, more = 60 }: { rows: (Entry & { balance?: number })[]; sub: (e: Entry) => { title: string; note: string }; more?: number }) {
@@ -129,7 +139,7 @@ export function Entries({ rows, sub, more = 60 }: { rows: (Entry & { balance?: n
             <span className="grow"><b>{s.title}</b><small>{day(e.date)}, {s.note}</small></span>
             <span className="amt">
               {e.cancelled ? <b>{rs(e.cost || e.paid)}</b> : e.cost ? <b>{rs(e.cost)}</b> : <b className="paid">−{rs(e.paid)}</b>}
-              <small>{e.cancelled ? "Cancelled" : e.cost && e.paid ? "Spent" : e.cost ? "Billed" : "Paid"}{e.balance !== undefined && !e.cancelled && `, ${e.balance < 0 ? "advance" : "owed"} ${rs(Math.abs(e.balance))}`}</small>
+              <small>{e.cancelled ? "Cancelled" : e.cost && e.paid ? "Spent" : e.cost ? "Billed" : "Paid"}{e.balance !== undefined && !e.cancelled && `, ${e.balance < 0 ? "without bill" : "to pay"} ${rs(Math.abs(e.balance))}`}</small>
             </span>
           </a></li>);
       })}</ul>

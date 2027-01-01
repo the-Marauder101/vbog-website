@@ -3,8 +3,9 @@ import { useState } from "react";
 import { backend } from "./backend";
 import { useApp } from "./App";
 import { entriesOf, MODES, totals, voucherNo, withBalance, type Entry, type Site, type Vendor } from "./ledger";
+import { sumOf, type Totals as TotalsOf } from "./ledger";
 import { csv, day, digits, download, fullDay, rs, today, toPaise } from "./lib";
-import { Btn, Empty, Entries, Err, Field, Icon, Page, Photos, Seg, Sheet, Totals } from "./ui";
+import { Btn, Empty, Entries, Err, Field, Figures, Icon, Page, Photos, Seg, Sheet, Sum, Totals } from "./ui";
 import { clientOf, progressOf } from "./plan";
 import { isOffice, PhaseBar, SitePage } from "./sites";
 import { Deliveries } from "./work";
@@ -23,20 +24,51 @@ export function useNames() {
   return { site: (id: string | null) => (id ? s.get(id) ?? "" : "Several sites") };
 }
 
-export function List({ items }: { items: { id: string; href: string; name: string; note: string; due: number }[] }) {
+export type Item = { id: string; href: string; name: string; note?: string; t: TotalsOf; empty?: boolean };
+export function List({ items }: { items: Item[] }) {
   return <ul className="rows">{items.map((i) => (
-    <li key={i.id}><a href={i.href}><span className="grow"><b>{i.name}</b><small>{i.note}</small></span>
-      <span className="amt"><b>{rs(Math.abs(i.due))}</b><small>{i.due < 0 ? "Advance" : i.due ? "To pay" : "Settled"}</small></span></a></li>))}</ul>;
+    <li key={i.id}><a href={i.href} className="money-row"><span className="grow"><b>{i.name}</b>{(i.empty || i.note) && <small>{i.empty ? "No entries yet" : i.note}</small>}</span>{!i.empty && <Figures {...i.t} />}<Icon name="chevron_right" size={20} /></a></li>))}</ul>;
+}
+
+/** Every site's ledger in figures: those with entries first, newest first when `recent`. */
+export function useSiteItems(recent = false): Item[] {
+  const { data } = useApp(), rows = entriesOf(data);
+  const items = data.sites.map((s) => { const own = rows.filter((r) => r.site === s.id && !r.cancelled); return { id: s.id, href: `#costs-${s.id}`, name: s.name, t: totals(own), empty: !own.length, at: own.reduce((m, r) => (r.at > m ? r.at : m), "") }; });
+  return items.sort((a, b) => Number(a.empty) - Number(b.empty) || (recent ? b.at.localeCompare(a.at) : 0) || a.name.localeCompare(b.name));
+}
+/** On both home pages: the ledgers last used, and the way to all of them. */
+export function SiteLedgers() {
+  const items = useSiteItems(true), busy = items.filter((i) => !i.empty);
+  return <><div className="bar"><h2>Site ledgers</h2><a className="btn quiet" href="#ledgers">All {items.length} sites</a></div>{busy.length ? <List items={busy.slice(0, 4)} /> : <Empty>A site's ledger starts with its first bill or voucher.</Empty>}</>;
+}
+export function SharedNote() {
+  const { data } = useApp(), rows = entriesOf(data).filter((r) => !r.cancelled), shared = totals(rows.filter((r) => r.site === null)).paid, direct = rows.some((r) => r.kind === "voucher" && !r.vendor);
+  return <>{shared > 0 && <p className="hint">{rs(shared)} more was paid for several sites together. It is in the vendor ledgers, not in any one site.</p>}{direct && <p className="hint">Billed includes labour and other spending paid by voucher.</p>}</>;
+}
+export function LedgerList() {
+  const { data } = useApp(), [s, setS] = useState(""), closed = new Set(data.sites.filter((x) => !x.active).map((x) => x.id));
+  const items = useSiteItems().filter((i) => i.name.toLowerCase().includes(s.trim().toLowerCase())), open = items.filter((i) => !closed.has(i.id)), done = items.filter((i) => closed.has(i.id));
+  return (<>
+    {data.sites.length > 6 && <Search value={s} onChange={setS} label="Find a site" />}
+    {items.length > 0 && <Totals {...sumOf(items.map((i) => i.t))} title={s.trim() ? `${items.length} found` : "All sites"} />}
+    <SharedNote />
+    {open.length > 0 && <List items={open} />}
+    {done.length > 0 && <><h2>Finished sites</h2><List items={done} /></>}
+    {!items.length && <Empty>{s ? "No site by that name." : "No sites yet. Add the first one."}</Empty>}
+  </>);
 }
 
 export function Sites() {
   const { data, me } = useApp(), t = today(), office = isOffice(me.role);
   const row = (s: Site) => { const p = progressOf(data, s.id, t), c = clientOf(data, s.id, t);
-    return <li key={s.id}><a href={`#site-${s.id}`} className="site-row"><span className="line"><b>{s.name}</b>{p && <span className={p.late > 3 && !p.finished ? "tag bad" : "tag"}>{p.finished ? "Finished" : p.late > 0 ? `${p.late} days late` : "On time"}</span>}</span>
-      {p ? <><PhaseBar p={p} /><small>{p.now.length ? `Now: ${p.now.map((x) => x.name).join(", ")}` : p.next ? `Next: ${p.next.name}` : "All steps finished"}{office && c.toCollect > 0 && `. ${rs(c.toCollect)} to collect`}</small></> : <small>{rs(totals(entriesOf(data).filter((r) => r.site === s.id)).cost)} spent. No plan yet</small>}</a></li>; };
+    const own = entriesOf(data).filter((r) => r.site === s.id && !r.cancelled), m = totals(own);
+    return <li key={s.id} className="site-li"><a href={`#site-${s.id}`} className="site-row"><span className="line"><b>{s.name}</b>{p && <span className={p.late > 3 && !p.finished ? "tag bad" : "tag"}>{p.finished ? "Finished" : p.late > 0 ? `${p.late} days late` : "On time"}</span>}</span>
+      {p ? <><PhaseBar p={p} /><small>{p.now.length ? `Now: ${p.now.map((x) => x.name).join(", ")}` : p.next ? `Next: ${p.next.name}` : "All steps finished"}{office && c.toCollect > 0 && `. ${rs(c.toCollect)} to collect`}</small></> : <small>No plan yet</small>}</a>
+      {office && <a href={`#costs-${s.id}`} className="money-row tint" aria-label={`Ledger of ${s.name}`}><span className="grow"><b>Ledger</b>{!own.length && <small>No entries yet</small>}</span>{own.length > 0 && <Figures {...m} />}<Icon name="chevron_right" size={20} /></a>}</li>; };
   const open = data.sites.filter((s) => s.active).sort((a, b) => Number(data.jobs.some((j) => j.site_id === b.id)) - Number(data.jobs.some((j) => j.site_id === a.id))), closed = data.sites.filter((s) => !s.active);
   return (
     <Page title="Sites" right={office && <a className="btn" href="#setup-new"><Icon name="add" />Add</a>}>
+      {office && <><Totals {...sumOf(data.sites.map((x) => totals(entriesOf(data).filter((r) => r.site === x.id))))} title="All sites" /><SharedNote /></>}
       {open.length ? <ul className="rows">{open.map(row)}</ul> : <Empty>No sites yet.</Empty>}
       {closed.length > 0 && <><h2>Finished sites</h2><ul className="rows">{closed.map(row)}</ul></>}
     </Page>
@@ -52,8 +84,8 @@ export function Split({ rows, by, title }: { rows: Entry[]; by: "vendor" | "site
   const items = [...groups].map(([id, g]) => ({ id: id || "none", t: totals(g), name: by === "site" ? name.site(id || null) : id ? g[0].who : "Labour and other vouchers", href: id ? `#${by === "site" ? "costs" : by}-${id}` : "" }))
     .sort((a, b) => b.t.cost - a.t.cost);
   return (
-    <><h2>{title}</h2><ul className="split">{items.map((i) => (
-      <li key={i.id}>{i.href ? <a href={i.href}>{i.name}</a> : <span>{i.name}</span>}<b>{rs(i.t.cost)}</b><small>{i.t.due < 0 ? `${rs(-i.t.due)} advance` : i.t.due ? `${rs(i.t.due)} to pay` : "settled"}</small></li>))}</ul></>
+    <><h2>{title}</h2><ul className="split money">{items.map((i) => (
+      <li key={i.id}>{i.href ? <a href={i.href}>{i.name}</a> : <span>{i.name}</span>}<Figures {...i.t} /></li>))}<li className="all"><span>Total</span><Figures {...totals(rows)} /></li></ul></>
   );
 }
 
@@ -61,6 +93,7 @@ export function saveSheet(title: string, rows: (Entry & { balance: number })[], 
   const lines: (string | number)[][] = [["Date", "Site", "Vendor or person", "Entry", "Billed", "Paid", "Balance owed"]];
   if (opening) lines.push(["", "", "", "Owed from before", "", "", opening / 100]);
   for (const r of [...rows].reverse()) if (!r.cancelled) lines.push([r.date, site(r.site), r.who, r.what, r.cost / 100, r.paid / 100, r.balance / 100]);
+  const t = totals(rows, opening); lines.push(["", "", "", "Total", t.cost / 100, t.paid / 100, t.due / 100]);
   download(`${title.replace(/[^\w ]+/g, "")} ledger ${today()}.csv`, new Blob([csv(lines)], { type: "text/csv" }));
 }
 
@@ -86,11 +119,12 @@ export function VendorList() {
   const rows = entriesOf(data);
   const items = data.vendors.filter((v) => v.name.toLowerCase().includes(s.trim().toLowerCase())).map((v) => {
     const mine = rows.filter((r) => r.vendor === v.id && !r.cancelled), n = new Set(mine.map((r) => r.site).filter(Boolean)).size;
-    return { id: v.id, href: `#vendor-${v.id}`, name: v.name, note: `${n} site${n === 1 ? "" : "s"}${mine[0] ? `, last entry ${day(mine[0].date)}` : ""}`, due: totals(mine, v.opening_p).due };
-  }).sort((a, b) => b.due - a.due);
+    return { id: v.id, href: `#vendor-${v.id}`, name: v.name, note: `${n} site${n === 1 ? "" : "s"}${mine[0] ? `, last entry ${day(mine[0].date)}` : ""}`, t: totals(mine, v.opening_p) };
+  }).sort((a, b) => b.t.due - a.t.due);
   return (
     <>
       {data.vendors.length > 6 && <Search value={s} onChange={setS} label="Find a vendor" />}
+      {items.length > 0 && <Totals {...sumOf(items.map((i) => i.t))} title={s.trim() ? `${items.length} found` : "All vendors"} />}
       {items.length ? <List items={items} /> : <Empty>{s ? "No vendor by that name." : "Vendors appear here when you save their first bill."}</Empty>}
     </>
   );
@@ -143,10 +177,12 @@ export function All() {
   const k = s.trim().toLowerCase().replace(/,/g, "");
   const rows = entriesOf(data).filter((e) => (kind === "all" || e.kind === kind) &&
     (!k || `${e.who} ${e.what} ${name.site(e.site)} ${(e.cost || e.paid) / 100}`.toLowerCase().includes(k)));
+  const sum = totals(rows), live = rows.filter((r) => !r.cancelled).length;      // cancelled entries are listed but never counted
   return (
     <Page title="All entries">
       <Search value={s} onChange={setS} label="Vendor, bill number or amount" />
       <Seg label="Show" value={kind} options={[["all", "All"], ["bill", "Bills"], ["voucher", "Vouchers"]]} onChange={setKind} />
+      {rows.length > 0 && <dl className="totals">{kind !== "voucher" && <div><dt>Billed</dt><dd>{rs(sum.cost)}</dd></div>}{kind !== "bill" && <div><dt>Paid</dt><dd>{rs(sum.paid)}</dd></div>}<div><dt>{k ? "Found" : "Entries"}</dt><dd>{live}{live < rows.length && <small> and {rows.length - live} cancelled</small>}</dd></div></dl>}
       <Entries key={kind + k} rows={rows} sub={(e) => ({ title: e.who, note: `${name.site(e.site)}, ${e.what}` })} />
     </Page>
   );
@@ -192,7 +228,7 @@ export function BillView({ id }: { id: string }) {
         <div><dt>Payment</dt><dd>{paid ? <a href={`#voucher-${paid.id}`}>{MODES[paid.mode]}, voucher {voucherNo(paid)}</a> : "Added to what is owed"}</dd></div>
         {b.note && <div><dt>Note</dt><dd>{b.note}</dd></div>}
       </dl>
-      {b.lines.length > 0 && <><h2>Items</h2><ul className="split">{b.lines.map((l, i) => <li key={i}><span>{l.name || "Item"}</span><b>{l.amount != null && rs(Math.round(l.amount * 100))}</b><small>{l.qty != null && `${l.qty} ${l.unit}`}{l.rate != null && ` at ${rs(Math.round(l.rate * 100))}`}</small></li>)}</ul></>}
+      {b.lines.length > 0 && <><h2>Items</h2><ul className="split">{b.lines.map((l, i) => <li key={i}><span>{l.name || "Item"}</span><b>{l.amount != null && rs(Math.round(l.amount * 100))}</b><small>{l.qty != null && `${l.qty} ${l.unit}`}{l.rate != null && ` at ${rs(Math.round(l.rate * 100))}`}</small></li>)}</ul><Sum label="Items add up to">{rs(b.lines.reduce((n, l) => n + Math.round((l.amount ?? 0) * 100), 0))}</Sum></>}
       {full && !b.cancelled_at && <Deliveries billId={id} siteId={b.site_id} />}
       <By x={b} />
       {!b.cancelled_at && <div className="acts"><Btn onClick={() => setEdit(true)}><Icon name="edit" />Edit bill</Btn>{me.role === "owner" && <Cancel kind="bill" id={id} what="Bill" />}</div>}

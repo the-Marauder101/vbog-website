@@ -119,6 +119,7 @@ export function sampleBackend(): Backend {
   voucher(9, null, "Sample Marble Depot", true, "Part payment", "bank", 50000);
   bill(8, e, "Sample Marble Depot", "431", 38750, "", [["Granite, kitchen top", 62, "sqft", 625]]);
   bill(5, c, "Sample Hardware Stores", "7802", 6480, "", [["Drawer channel 18 inch", 24, "pair", 270]]);
+  voucher(4, g, "Sample Electricals", true, "Advance for lights", "upi", 12000);
   voucher(3, g, "Tempo driver", false, "Material shifting to office", "cash", 950);
   voucher(2, c, "Sample Ply & Laminates", true, "Bill PL/2291, part", "upi", 25000);
   // Four sites at different points of the process, placed by share so that any process fits.
