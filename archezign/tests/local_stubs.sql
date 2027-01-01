@@ -18,3 +18,4 @@ create table storage.buckets (id text primary key, name text, public boolean, fi
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated, anon;
+grant select, insert on storage.objects to authenticated;
