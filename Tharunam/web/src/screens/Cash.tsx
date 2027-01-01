@@ -126,6 +126,8 @@ function Deposit({ place, max, onClose, onDone }: { place: string; max?: number;
   );
 }
 
+/** Sales are in but nothing says how they were paid: cash is unknown, not ₹0. */
+const unpaid = (r: Row) => Number(r.total_p) > 0 && !r.pay_from;
 const diffTone = (v: unknown, tol: number) => (v == null ? "" : Math.abs(Number(v)) > tol ? "bad" : "ok");
 
 function Office({ tab }: { tab: string }) {
@@ -136,15 +138,19 @@ function Office({ tab }: { tab: string }) {
   const [pick, setPick] = useState<Row | null>(null);
   const [see, setSee] = useState<Row | null>(null);
   const { data, error, reload } = useLoad(async () => {
-    const [days, wait, deps, tol] = await Promise.all([
+    const [days, tills, wait, deps, tol] = await Promise.all([
       q<Row[]>(sb.from("cash_day").select("*").gte("business_date", from).lte("business_date", to).order("business_date", { ascending: false }).limit(1000)),
+      q<Row[]>(sb.from("till_day").select("*").gte("business_date", from).lte("business_date", to).order("business_date", { ascending: false }).limit(400)),
       q<Row[]>(sb.from("cash_with_shop").select("*").order("waiting_p", { ascending: false })),
       q<Row[]>(sb.from("cash_deposits").select("*").is("deleted_at", null).order("confirmed_at", { ascending: false, nullsFirst: true }).order("deposited_on", { ascending: false }).limit(60)),
       q<Row | null>(sb.from("settings").select("value").eq("key", "cash_tolerance_p").maybeSingle())]);
-    return { days, wait, deps, tol: Number(tol?.value ?? 10000) };
+    return { days, tills, wait, deps, tol: Number(tol?.value ?? 10000) };
   }, [from, to]);
   useLive(["cash_closings", "cash_deposits", "sales_orders"], reload);
   const sum = (k: string) => (data?.days ?? []).reduce((s, r) => s + Number(r[k] ?? 0), 0);
+  const paid = (k: string) => sum(k) + (data?.tills ?? []).filter((r) => Number(r.sold_p)).reduce((s, r) => s + Number(r[k]), 0);   // a shared till's payments belong to no single shop
+  const diff = sum("diff_p") + sum("about_p") + (data?.tills ?? []).reduce((s, r) => s + Number(r.about_p ?? 0), 0);
+  const about = (v: unknown) => `${t("about")} ${rs0(Math.abs(Number(v)))} ${Number(v) < 0 ? t("short") : t("over")}`;
   const waiting = (data?.wait ?? []).reduce((s, r) => s + Number(r.waiting_p), 0), check = (data?.deps ?? []).filter((x) => !x.confirmed_at).length;
   const r2 = (v: unknown) => (v == null ? "" : Number(v) / 100);
   return (
@@ -154,17 +160,26 @@ function Office({ tab }: { tab: string }) {
       {!data ? <Loading /> : tab === "days" ? <>
         <div className="form-grid"><Field label={t("From", "किससे", "யாரிடமிருந்து")}><input type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></Field><Field label={t("To")}><input type="date" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} /></Field></div>
         <div className="stats">
-          <Stat label={t("Money in, Petpooja")} value={rs0(sum("total_p"))} sub={`${t("cash")} ${rs0(sum("cash_p"))} · ${t("card")} ${rs0(sum("card_p"))} · UPI ${rs0(sum("upi_p"))} · ${t("online")} ${rs0(sum("online_p"))}`} />
-          <Stat label={t("Counted against Petpooja cash")} value={rs0(sum("diff_p"))} sub={t("minus = short, plus = over")} tone={sum("diff_p") < -data.tol ? "bad" : undefined} />
+          <Stat label={t("Money in, Petpooja")} value={rs0(sum("total_p"))} sub={`${t("cash")} ${rs0(paid("cash_p"))} · ${t("card")} ${rs0(paid("card_p"))} · UPI ${rs0(paid("upi_p"))} · ${t("online")} ${rs0(paid("online_p"))}`} />
+          <Stat label={t("Counted against Petpooja cash")} value={rs0(diff)} sub={t("minus = short, plus = over")} tone={diff < -data.tol ? "bad" : undefined} />
         </div>
         <Table rows={data.days} onRow={(r) => r.closing_id && setSee(r)} empty={t("No sales or cash counts in these days.")} cols={[
           { k: "business_date", p: "bare", h: t("Day", "दिन", "நாள்"), f: (v) => day(v) }, { k: "location_id", p: "title", h: t("Shop", "दुकान", "கடை"), f: (v) => m.byId.get(String(v))?.name },
-          { k: "cash_p", h: t("Cash sales"), cls: "n", f: (v) => rs0(v) },
+          { k: "cash_p", h: t("Cash sales"), cls: "n", f: (v, r) => (unpaid(r) ? t("not known") : rs0(v)) },
           { k: "counted_p", h: t("Counted", "गिना गया", "எண்ணப்பட்டது"), cls: "n", f: (v) => (v == null ? <Chip tone="bad">{t("not counted")}</Chip> : rs0(v)) },
-          { k: "diff_p", p: "amount", h: t("Difference", "फ़र्क", "வித்தியாசம்"), cls: "n", f: (v) => <span className={diffTone(v, data.tol)}>{v == null ? t("no sales yet") : !Number(v) ? t("exact") : `${rs0(Math.abs(Number(v)))} ${Number(v) < 0 ? t("short") : t("over")}`}</span> },
+          { k: "diff_p", p: "amount", h: t("Difference", "फ़र्क", "வித்தியாசம்"), cls: "n", f: (v, r) => <span className={diffTone(v, data.tol)}>{v == null ? (r.about_p != null ? about(r.about_p) : !Number(r.total_p) ? t("no sales yet") : !r.closing_id ? "—" : t("needs the day-wise report")) : !Number(v) ? t("exact") : `${rs0(Math.abs(Number(v)))} ${Number(v) < 0 ? t("short") : t("over")}`}</span> },
           { k: "card_p", p: "hide", h: t("Card", "कार्ड", "கார்டு"), cls: "n", f: (v) => rs0(v) }, { k: "upi_p", p: "hide", h: "UPI", cls: "n", f: (v) => rs0(v) },
           { k: "online_p", p: "hide", h: t("Online"), cls: "n", f: (v) => rs0(v) }, { k: "total_p", h: t("All sales"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }]} />
-        <p><Btn small disabled={!data.days.length} onClick={() => download(`cash-${from}-${to}.csv`, csv(data.days, [["business_date", "Day"], ["location_id", "Shop", (v) => m.byId.get(String(v))?.name ?? ""], ...(["cash_p", "card_p", "upi_p", "online_p", "other_p", "total_p", "opening_p", "counted_p", "kept_p", "paid_out_p", "diff_p", "counted_card_p", "counted_upi_p"].map((k) => [k, `${k.replace(/_p$/, "").replace(/_/g, " ")} ₹`, r2]) as [string, string, (v: unknown) => unknown][]), ["paid_out_note", "paid for"]]))}><Icon name="download" size={20} /> CSV</Btn></p>
+        {data.tills.length > 0 && <Section title={t("Tills shared by several shops")}>
+          <Table rows={data.tills} empty="" cols={[
+            { k: "business_date", p: "bare", h: t("Day", "दिन", "நாள்"), f: (v) => day(v) }, { k: "outlet_name", p: "title", h: t("Till") },
+            { k: "cash_p", h: t("Cash sales"), cls: "n", f: (v) => rs0(v) },
+            { k: "counted_p", h: t("Counted", "गिना गया", "எண்ணப்பட்டது"), cls: "n", f: (v, r) => (v == null ? <Chip tone="bad">{t("not counted")}</Chip> : `${rs0(v)} (${r.counted_shops}/${r.shops.length} ${t("shops")})`) },
+            { k: "about_p", p: "amount", h: t("Difference", "फ़र्क", "வித்தியாசம்"), cls: "n", f: (v) => (v == null ? "—" : about(v)) },
+            { k: "card_p", p: "hide", h: t("Card", "कार्ड", "கார்டு"), cls: "n", f: (v) => rs0(v) }, { k: "upi_p", p: "hide", h: "UPI", cls: "n", f: (v) => rs0(v) }, { k: "total_p", h: t("All sales"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }]} />
+        </Section>}
+        {[...data.days, ...data.tills].some((r) => r.about_p != null) && <p className="muted small">{t("“About”: Petpooja's day-wise report runs from midnight to midnight, so cash taken after midnight shows on the next day.")}</p>}
+        <p><Btn small disabled={!data.days.length} onClick={() => download(`cash-${from}-${to}.csv`, csv(data.days, [["business_date", "Day"], ["location_id", "Shop", (v) => m.byId.get(String(v))?.name ?? ""], ...(["cash_p", "card_p", "upi_p", "online_p", "other_p", "total_p", "opening_p", "counted_p", "kept_p", "paid_out_p", "diff_p", "about_p", "counted_card_p", "counted_upi_p"].map((k) => [k, `${k.replace(/_p$/, "").replace(/_/g, " ")} ₹`, r2]) as [string, string, (v: unknown) => unknown][]), ["paid_out_note", "paid for"]]))}><Icon name="download" size={20} /> CSV</Btn></p>
       </> : <>
         <div className="stats"><Stat label={t("Cash still at the shops")} value={rs0(waiting)} tone={waiting > 0 ? "wait" : "ok"} /><Stat label={t("Deposits to check")} value={check} tone={check ? "wait" : "ok"} /></div>
         <Table rows={data.wait} empty={t("No shop has counted cash yet.")} cols={[{ k: "name", p: "title", h: t("Shop", "दुकान", "கடை") }, { k: "waiting_p", p: "amount", h: t("Still there"), cls: "n", f: (v) => <strong>{rs0(v)}</strong> }, { k: "last_deposit", h: t("Last handed on"), f: (v) => (v ? day(v) : t("never")) }]} />
@@ -201,9 +216,9 @@ function Counted({ r, onClose }: { r: Row; onClose: () => void }) {
   return (
     <Sheet title={`${m.byId.get(r.location_id)?.name} · ${day(r.business_date)}`} onClose={onClose}>
       {!c ? <Loading /> : <>
-        <KV rows={[[t("In the drawer from the night before"), rs(c.opening_p)], [t("+ Cash sales, Petpooja"), rs(r.cash_p)], [t("− Paid out"), `${rs(c.paid_out_p)}${c.paid_out_note ? ` (${c.paid_out_note})` : ""}`],
-          [t("= Should be in the drawer"), rs(Number(c.opening_p) + Number(r.cash_p) - Number(c.paid_out_p))], [t("Counted", "गिना गया", "எண்ணப்பட்டது"), <strong key="c">{rs(c.cash_p)}</strong>], [t("Difference", "फ़र्क", "வித்தியாசம்"), r.diff_p == null ? t("no sales from Petpooja that day") : rs(r.diff_p)],
-          [t("Left for the next day", "अगले दिन के लिए छोड़ा", "அடுத்த நாளுக்கு வைத்தது"), rs(c.kept_p)], [t("Card: machine / Petpooja"), `${rs0(c.card_p)} / ${rs0(r.card_p)}`], [t("UPI: app / Petpooja"), `${rs0(c.upi_p)} / ${rs0(r.upi_p)}`]]} />
+        <KV rows={[[t("In the drawer from the night before"), rs(c.opening_p)], [t("+ Cash sales, Petpooja"), unpaid(r) ? t("not known") : rs(r.cash_p)], [t("− Paid out"), `${rs(c.paid_out_p)}${c.paid_out_note ? ` (${c.paid_out_note})` : ""}`],
+          [t("= Should be in the drawer"), unpaid(r) ? t("not known") : rs(Number(c.opening_p) + Number(r.cash_p) - Number(c.paid_out_p))], [t("Counted", "गिना गया", "எண்ணப்பட்டது"), <strong key="c">{rs(c.cash_p)}</strong>], [t("Difference", "फ़र्क", "வித்தியாசம்"), r.diff_p != null ? rs(r.diff_p) : r.about_p != null ? `${t("about")} ${rs(r.about_p)}` : t("Petpooja's cash for that day is not in yet")],
+          [t("Left for the next day", "अगले दिन के लिए छोड़ा", "அடுத்த நாளுக்கு வைத்தது"), rs(c.kept_p)], [t("Card: machine / Petpooja"), `${rs0(c.card_p)} / ${unpaid(r) ? "—" : rs0(r.card_p)}`], [t("UPI: app / Petpooja"), `${rs0(c.upi_p)} / ${unpaid(r) ? "—" : rs0(r.upi_p)}`]]} />
         <p className="muted small">{Object.entries(c.notes as Record<string, number>).map(([k, v]) => (k === "coins" ? `${t("coins", "सिक्के", "சில்லறை")} ₹${v}` : `₹${k} × ${v}`)).join(" · ")}</p>
         <Photos paths={c.photos} />
         <p className="muted small">{t("Counted", "गिना गया", "எண்ணப்பட்டது")} {when(c.submitted_at)}</p></>}

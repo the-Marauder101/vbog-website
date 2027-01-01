@@ -84,7 +84,7 @@ const PIN = { accounts: "530971", owner: "482915", nawaz: "284617" };
 
   // ---------- Petpooja's day report: one file, a till shared by three shops ----------
   await visit(a, "sales/upload", "sales-upload");
-  const file = a.getByLabel("Petpooja day report"), report = require("path").join(__dirname, "day-report.xlsx");
+  const file = a.getByLabel("Petpooja report"), report = require("path").join(__dirname, "day-report.xlsx");
   await file.setInputFiles(report);
   await says(a.getByText("₹1,780"), "day report: the Excel file is read and adds up");
   await a.getByLabel("E2E Momos: which shop").selectOption({ label: "Gun Momo Avenue" });
@@ -97,6 +97,23 @@ const PIN = { accounts: "530971", owner: "482915", nawaz: "284617" };
   await says(a.getByText("20 Nov: 4 shops saved"), "day report: saved to each shop");
   await file.setInputFiles(report);
   await a.getByRole("button", { name: "Save sales for 20 Nov" }).waitFor({ timeout: 8000 }).then(() => ok("day report: the next file needs no questions"), () => bad("day report: the choices were not remembered"));
+
+  // ---------- the day-wise report: how it was paid, same button ----------
+  const H = "Restaurants,Date,Total no. of bills,My Amount,Total Discount,Total Tax,Total Sales,Not Paid,Cash,Card,Due Payment,Other,Wallet,UPI,Online";
+  const csv = ["Date:,2026-11-19 to 2026-11-20", "Name:,All Restaurant Report: Day Wise", "", "", H, "Total,,12,1700,0,85,1785,0,785,200,0,0,0,800,0",
+    "E2E Court,2026-11-20,5,600,0,30,630,0,230,0,0,0,0,400,0", "E2E Momos,2026-11-19,3,400,0,20,420,0,220,0,0,0,0,200,0", ",2026-11-20,3,600,0,30,630,0,230,200,0,0,0,200,0", "Sub Total,,6,1000", "E2E Visitor,2026-11-20,1,100,0,5,105,0,105,0,0,0,0,0,0"].join("\n");
+  await file.setInputFiles({ name: "day-wise.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await says(a.getByText("₹1,680").first(), "day wise: read, without the outlet that is left out");
+  await says(a.getByText("Several shops share this till, so its cash"), "day wise: a shared till is not given to one shop");
+  await check(a, "sales-upload-paid");
+  await a.getByRole("button", { name: "Save payments for 2 days" }).click();
+  await says(a.getByText("3 days of payments saved"), "day wise: saved");
+  await visit(a, "cash/days", "cash-days");
+  const dates = a.locator('input[type="date"]');
+  await dates.nth(0).fill("2026-11-18"); await dates.nth(1).fill("2026-11-21");
+  await says(a.getByText("Tills shared by several shops"), "cash: the shared till has its own line");
+  await says(a.getByText("E2E Court").first(), "cash: under the name Petpooja uses");
+  await check(a, "cash-shared-till");
 
   await browser.close();
   finish("office");

@@ -290,6 +290,36 @@ select t.act((select shop from t.o)); set role authenticated;
 select t.fails('day report: not for the counters', 'select import_petpooja_day(d, r) from t.pp', 'Not allowed%');
 reset role;
 
+-- the day-wise report: how it was paid. Court is a shared till (split above), Visitor is left out, Momos is one shop
+create table t.pay as select (select id from locations where name = 'Gun Momo Avenue') gm,
+  '[{"outlet":"Court","date":"2026-11-20","bills":9,"gross":640,"discount":20,"tax":31,"total":651,"cash":151,"card":100,"upi":400,"online":0,"other":0},
+    {"outlet":"Visitor","date":"2026-11-20","bills":1,"gross":90,"discount":0,"tax":4.5,"total":94.5,"cash":94.5,"card":0,"upi":0,"online":0,"other":0},
+    {"outlet":"Momos","date":"2026-11-19","bills":3,"gross":300,"discount":0,"tax":15,"total":315,"cash":100,"card":0,"upi":215,"online":0,"other":0},
+    {"outlet":"Momos","date":"2026-11-20","bills":4,"gross":400,"discount":10,"tax":20,"total":410,"cash":200,"card":10,"upi":190,"online":0,"other":10}]'::jsonb r;
+grant select on t.pay to authenticated;
+delete from sales_orders where external_id = 'live-1';
+insert into cash_closings (location_id, business_date, opening_p, cash_p, paid_out_p, paid_out_note, counted_by) select gm, d, 5000, 23000, 1000, 'gas', (select own from t.o) from t.pay, t.pp
+  union all select mch, d, 0, 10000, 0, null, (select own from t.o) from t.pp union all select jw, d, 0, 5000, 0, null, (select own from t.o) from t.pp;
+select t.act((select acc from t.o)); set role authenticated;
+select t.ok('cash: an item report alone never makes a counted drawer look over', (select orders > 0 and diff_p is null and about_p is null and pay_from is null from cash_day, t.pp where location_id = mch and business_date = d));
+select t.fails('day wise: an outlet nobody knows stops it, by name', 'select import_petpooja_payments(r) from t.pay', 'Say which shop this is: Momos');
+select t.ok('day wise: what is left out is not kept, a shared till has no single shop', (select import_petpooja_payments(r, jsonb_build_array(jsonb_build_object('outlet','Momos','location_id',gm))) = '{"days": 3, "shop_days": 2}' from t.pay)
+  and not exists (select 1 from petpooja_payments where outlet = 'visitor'));
+select t.ok('day wise: the same file again changes nothing', (select import_petpooja_payments(r) = '{"days": 3, "shop_days": 2}' from t.pay) and (select count(*) = 3 from petpooja_payments));
+select t.ok('day wise: a shop gets its payment types, its day total and an approximate difference, not an exact one', (select cash_p = 20000 and card_p = 1000 and upi_p = 19000 and other_p = 1000 and total_p = 41000
+  and diff_p is null and about_p = -1000 and pay_from = 'day_report' from cash_day, t.pay, t.pp where location_id = gm and business_date = d));
+select t.ok('day wise: a shared till is held against all its counts together', (select counted_shops = 2 and counted_p = 15000 and about_p = -100 and cash_p = 15100 and sold_p = 65100 from till_day));
+select t.ok('day wise: no alert and no dashboard difference from a midnight-to-midnight report', not exists (select 1 from alerts((select d from t.pp)) where kind = 'cash_short')
+  and not exists (select 1 from t.pp, money_board(d, d) where cash_diff_p is not null));
+select t.fails('day wise: only through the function', 'delete from petpooja_payments', 'permission denied%');
+reset role;
+insert into sales_orders (location_id, source, external_id, business_date, total_p, payment_type) select gm, 'petpooja_push', 'live-2', d, 21000, 'Cash' from t.pp, t.pay;
+select t.ok('day wise: bills that say how they were paid win over it', (select cash_p = 21000 and upi_p = 0 and total_p = 21000 and diff_p = -2000 and about_p is null and pay_from = 'bills' from cash_day, t.pay, t.pp where location_id = gm and business_date = d));
+select t.act((select shop from t.o)); set role authenticated;
+select t.fails('day wise: not for the counters', 'select import_petpooja_payments(r) from t.pay', 'Not allowed%');
+select t.ok('day wise: the counters do not see it', (select count(*) from petpooja_payments) = 0 and (select count(*) from till_day) = 0);
+reset role;
+
 -- an ingredient not bought for months keeps its last price instead of becoming free; a bill after the day asked for never counts
 select t.ok('cost: the last bill still counts after 60 days', (select count(*) > 0 and bool_and(cost_p(x.item_id, x.last + 200) > 0) and bool_and(cost_p(x.item_id, x.first_ - 1) = 0)
   from (select l.item_id, max(b.bill_date) last, min(b.bill_date) first_ from purchase_bill_lines l join purchase_bills b on b.id = l.bill_id

@@ -2,7 +2,7 @@
 // an item for every movement behind the number, and a movement for the document. Updates live.
 import { useState } from "react";
 import { useMasters } from "../data";
-import { addDays, before, businessDate, day, go, monthStart, nm, pct, qty, rpc, rs, rs0, rsShort, useLang, useLive, useLoad, useT, when, type Row } from "../lib";
+import { addDays, before, businessDate, day, go, monthStart, nm, pct, qty, rpc, rs, rs0, rsShort, useLang, useLive, useLoad, useT, when, type Row, q, sb } from "../lib";
 import { Btn, Chip, Empty, Err, Field, Icon, KV, Loading, Page, PageLoading, Section, Stat, Table, TextIn } from "../ui";
 
 type Span = { id: string; from: string; to: string };
@@ -41,8 +41,9 @@ export default function Board() {
   const [by, setBy] = useState("shop");
   const [more, setMore] = useState(false);
   const { data, error, reload } = useLoad(async () => {
-    const [board, alerts] = await Promise.all([rpc<Row[]>("money_board", { p_from: span.from, p_to: span.to }), rpc<Row[]>("alerts", { p_date: addDays(businessDate(), -1) })]);
-    return { board, alerts };
+    const [board, alerts, tills] = await Promise.all([rpc<Row[]>("money_board", { p_from: span.from, p_to: span.to }), rpc<Row[]>("alerts", { p_date: addDays(businessDate(), -1) }),
+      q<Row[]>(sb.from("till_day").select("shops, cash_p, card_p, upi_p, online_p, other_p").gt("sold_p", 0).gte("business_date", span.from).lte("business_date", span.to).limit(1000))]);
+    return { board, alerts, tills };
   }, [span.from, span.to]);
   useLive(LIVE, reload);
   if (error) return <Page title={t("Dashboard", "डैशबोर्ड", "டாஷ்போர்டு")} back=""><Err error={error} /></Page>;
@@ -52,6 +53,9 @@ export default function Board() {
   if (!data) return <PageLoading title={t("Dashboard", "डैशबोर्ड", "டாஷ்போர்டு")} back="" />;
   const board = data.board.filter((b) => !zone || b.zone === zone);
   const sum = (k: string, l = board) => l.reduce((s, r) => s + Number(r[k] ?? 0), 0);
+  // a shared till's payments belong to no single shop: its shops' sales arrive as "not known", and are told apart here
+  const tills = data.tills.filter((r) => board.some((b) => r.shops.includes(b.location_id))), PAY = ["cash_p", "card_p", "upi_p", "online_p"];
+  const paid = (k: string) => (k === "other_p" ? Math.max(0, sum(k) - PAY.reduce((s, x) => s + sum(x, tills), 0)) : sum(k) + sum(k, tills));
   const alerts = together(data.alerts.filter((a) => !zone || !a.location_id || board.some((b) => b.location_id === a.location_id)), t("shops"));
   const anySales = sum("cash_in_p") > 0, recipes = board.some((b) => b.has_recipes), counted = board.filter(compared).length;
   const wasIn = (was ?? []).filter((b) => !zone || b.zone === zone).reduce((x, r) => x + Number(r.cash_in_p ?? 0), 0);
@@ -91,7 +95,7 @@ export default function Board() {
                 { k: "food_in_p", h: t("Food bought"), cls: "n", f: (v, r) => (Number(r.net_p) ? pct((Number(v) / Number(r.net_p)) * 100) : "—") }]} /></div>))}
       </Section>
       <Section title={t("Cash count")} right={<a href="#/cash">{t("Day by day")}</a>}>
-        <dl className="pays">{([["cash_p", t("Cash")], ["card_p", t("Card")], ["upi_p", "UPI"], ["online_p", t("Swiggy, Zomato, online")], ["other_p", t("Other")]] as const).filter(([k]) => k !== "other_p" || sum(k)).map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{rs0(sum(k))}</dd></div>)}</dl>
+        <dl className="pays">{([["cash_p", t("Cash")], ["card_p", t("Card")], ["upi_p", "UPI"], ["online_p", t("Swiggy, Zomato, online")], ["other_p", t("Not known or other")]] as const).filter(([k]) => k !== "other_p" || paid(k)).map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{rs0(paid(k))}</dd></div>)}</dl>
         <div className="stats">
           <Stat label={t("Cash counted by the shops")} value={rs0(sum("counted_cash_p"))} sub={`${sum("nights_closed")} ${t("night(s) counted")}`} />
           <Stat label={t("Short or over")} value={board.some((b) => b.cash_diff_p != null) ? rs0(sum("cash_diff_p")) : "—"} tone={sum("cash_diff_p") < -10000 ? "bad" : undefined} sub={board.some((b) => b.cash_diff_p != null) ? t("counted against Petpooja") : t("needs a cash count and Petpooja sales")} />

@@ -1,8 +1,9 @@
-// Reads Petpooja's "Outlet-Item Wise Report (Row)" straight from the .xlsx it exports (or the same saved as CSV).
+// Reads two Petpooja reports straight from the .xlsx it exports (or the same saved as CSV): "Outlet-Item Wise Report (Row)", with or
+// without time, for what was sold; and "All Restaurant Report: Day Wise" for how it was paid.
 // An .xlsx is a zip of XML: the browser can unpack it itself, so no library is needed.
 
 export type DayLine = { outlet: string; category: string; item: string; qty: number; amount: number; discount: number; tax: number; total: number };
-export type DayReport = { from: string; to: string; lines: DayLine[] };
+export type DayReport = { from: string; to: string; timed: boolean; lines: DayLine[] };
 
 async function unzip(buf: ArrayBuffer): Promise<(name: string) => Promise<string>> {
   const v = new DataView(buf), u8 = new Uint8Array(buf), txt = new TextDecoder();
@@ -49,20 +50,58 @@ export async function readXlsx(buf: ArrayBuffer): Promise<string[][]> {
 }
 
 const key = (s: string) => s.trim().toLowerCase();
+const num = (v: string | undefined) => Number((v ?? "").replace(/,/g, "")) || 0;
+const before = (ymd: string) => new Date(Date.parse(ymd) - 864e5).toISOString().slice(0, 10);
+
+/** The day a report is for. "With Time" gives a window ("2027-01-02 05:00:00 to 2027-01-03 05:00:00"): up to 24 hours is one day,
+ *  named after the day it starts on. Our day starts at 5 am, so a window starting after midnight but before 5 belongs to the day before. */
+function span(head: string): { from: string; to: string; timed: boolean } {
+  const d = [...head.matchAll(/(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2})(?::\d{2})?)?/g)];
+  if (!d.length) throw new Error("The report does not say which day it is for");
+  const a = d[0], b = d[d.length - 1];
+  if (!a[2] || !b[2]) return { from: a[1], to: b[1], timed: false };
+  const at = (x: RegExpMatchArray) => Date.parse(`${x[1]}T${x[2]}:${x[3]}:00Z`), early = a[2] < "05" && `${a[2]}${a[3]}` !== "0000";
+  const from = early ? before(a[1]) : a[1];
+  return { from, to: at(b) - at(a) <= 864e5 ? from : b[1], timed: `${a[2]}${a[3]}` !== "0000" };
+}
+
 /** Finds the columns by name, leaves out the totals Petpooja mixes in, and checks the lines against its own total. */
 export function readDayReport(rows: string[][]): DayReport {
   const h = rows.findIndex((r) => ["restaurant", "category", "item", "qty"].every((n) => r.some((c) => key(c ?? "") === n)));
-  if (h < 0) throw new Error("This is another report. In Petpooja pick “Outlet-Item Wise Report (Row)”");
+  if (h < 0) throw new Error("This is another report. In Petpooja pick “Outlet-Item Wise Report (Row) With Time”, or “All Restaurant Report: Day Wise” for cash, card and UPI");
   const col = (n: string) => rows[h].findIndex((c) => key(c ?? "") === n);
   const [o, c, i, q, a, d, x, g] = ["restaurant", "category", "item", "qty", "my amount", "discount", "tax", "gross sales"].map(col);
   if ([a, d, x, g].some((n) => n < 0)) throw new Error("The report has no My Amount, Discount, Tax and Gross Sales columns");
-  const num = (v: string | undefined) => Number((v ?? "").replace(/,/g, "")) || 0;
   const body = rows.slice(h + 1);
   const lines = body.filter((r) => r[o]?.trim() && r[i]?.trim()).map((r) => ({
     outlet: r[o].trim(), category: (r[c] ?? "").trim(), item: r[i].trim(), qty: num(r[q]), amount: num(r[a]), discount: num(r[d]), tax: num(r[x]), total: num(r[g]) }));
   const said = body.find((r) => key(r[0] ?? "") === "total");
-  if (said && Math.abs(num(said[g]) - lines.reduce((s, l) => s + l.total, 0)) > 1) throw new Error("The lines do not add up to the total in the file. Export it again");
-  const dates = rows.slice(0, h).flat().join(" ").match(/\d{4}-\d{2}-\d{2}/g) ?? [];
-  if (!dates.length) throw new Error("The report does not say which day it is for");
-  return { from: dates[0]!, to: dates[dates.length - 1]!, lines };
+  if (said && Math.abs(num(said[g]) - lines.reduce((s, l) => s + l.total, 0)) > 1) throw new Error(NOT_EQUAL);
+  return { ...span(rows.slice(0, h).flat().join(" ")), lines };
+}
+const NOT_EQUAL = "The lines do not add up to the total in the file. Export it again";
+
+export type PayDay = { outlet: string; date: string; bills: number; gross: number; discount: number; tax: number; total: number; cash: number; card: number; upi: number; online: number; other: number };
+/** "All Restaurant Report: Day Wise": a row per outlet and day, with what was paid by cash, card, UPI and apps. Null when it is another report. */
+export function readPayReport(rows: string[][]): PayDay[] | null {
+  const h = rows.findIndex((r) => ["restaurants", "date", "total sales", "cash", "upi"].every((n) => r.some((c) => key(c ?? "") === n)));
+  if (h < 0) return null;
+  const at = (r: string[], n: string) => num(r[rows[h].findIndex((c) => key(c ?? "") === n)]);
+  const [o, d] = ["restaurants", "date"].map((n) => rows[h].findIndex((c) => key(c ?? "") === n));
+  const out: PayDay[] = [];
+  let outlet = "";
+  for (const r of rows.slice(h + 1)) {
+    if (r[o]?.trim()) outlet = r[o].trim();   // the name stands only on an outlet's first row
+    const raw = (r[d] ?? "").trim(), serial = /^\d{5}(\.0+)?$/.test(raw);   // saved again from Google Sheets or Excel, a date becomes a day number
+    const date = serial ? new Date((Number(raw) - 25569) * 864e5).toISOString().slice(0, 10) : /^\d{4}-\d{2}-\d{2}/.exec(raw)?.[0];
+    if (!date) continue;
+    const x: PayDay = { outlet, date, bills: at(r, "total no. of bills"), gross: at(r, "my amount"), discount: at(r, "total discount"), tax: at(r, "total tax"), total: at(r, "total sales"),
+      cash: at(r, "cash"), card: at(r, "card"), upi: at(r, "upi") + at(r, "wallet"), online: at(r, "online"), other: at(r, "other") + at(r, "due payment") + at(r, "not paid") };
+    if (Math.abs(x.cash + x.card + x.upi + x.online + x.other - x.total) > 1) x.other = x.total - x.cash - x.card - x.upi - x.online;   // never lose money between columns
+    out.push(x);
+  }
+  const said = rows.slice(h + 1).find((r) => key(r[o] ?? "") === "total");
+  if (!out.length) throw new Error("There are no sales in this file");
+  if (said && Math.abs(at(said, "total sales") - out.reduce((s, x) => s + x.total, 0)) > 1) throw new Error(NOT_EQUAL);
+  return out;
 }

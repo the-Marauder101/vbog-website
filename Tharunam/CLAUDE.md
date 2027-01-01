@@ -8,7 +8,7 @@
 - Business date = IST minus `day_start_hour` (5). Use `ist_business_date()` / `businessDate()`, never `current_date`.
 - All writes to documents go through Postgres functions in `supabase/migrations/0002_logic.sql` (role and place checked there,
   audit log with reason; settling, reconciling and the vendor ledger are in `0008_reconcile.sql`). Masters are edited directly by owner/admin under RLS (`0005_access.sql`). Profiles only via `staff-admin`.
-- Migrations already run on the live database (0001–0021) are append-only: change behaviour in a new migration. `check_bill` and
+- Migrations already run on the live database (0001–0022) are append-only: change behaviour in a new migration. `check_bill` and
   `alerts` are wrapped by renaming the old one; the newest `create or replace` of each is the live one (0014 and 0015). New functions: revoke from public/anon, grant to authenticated explicitly.
 - After editing any migration: `./build_setup.sh` (regenerates `supabase/setup.sql`), then `tests/run_local.sh` must print
   ALL CHECKS PASSED. Add a check in `tests/checks.sql` or `tests/checks_ops.sql`
@@ -24,3 +24,6 @@
 - Refresh `deploy/` from `web/dist` (keep `deploy/config.js`). This repo is public: never commit keys, staff names or pay, or the brands' recipes; config.js holds only the anon key.
 - Client separation: Tharunam has its own Supabase project "Tharunam Foods" (ldzpvjrtepvwsidvouir) with its own keys and
   Anthropic key. Nothing here may reference another client's project, data or code.
+- Other sessions publish other projects to `main` at the same time. Publish only `Tharunam/`: fetch `main`, put this folder's changes
+  on top of the newest `main` as a commit that touches nothing outside `Tharunam/`, check that with `git diff --name-only`, push without
+  force. Don't merge `main` into the working branch to get there. If `main` has `Tharunam/` changes we don't have, stop and look first.
