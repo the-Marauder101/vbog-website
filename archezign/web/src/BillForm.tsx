@@ -1,7 +1,7 @@
 // A new bill: which site, then check what was read, then save. Also edits a saved bill.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { backend, type BillIn } from "./backend";
-import { useApp } from "./App";
+import { CHANGED, useApp } from "./App";
 import { duplicatesOf, type Bill, type Line, type Mode } from "./ledger";
 import { day, digits, go, rs, shrink, today, toPaise } from "./lib";
 import { markOf, samePicture } from "./marks";
@@ -36,7 +36,7 @@ export function SitePicker({ value, onPick }: { value: string; onPick: (id: stri
 }
 
 export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: File[]; onDone?: () => void }) {
-  const { data, waiting, reload, say, startBill } = useApp();
+  const { data, waiting, reload, say, startBill, changed } = useApp(), [opened] = useState(data);
   const paidNow = bill && data.vouchers.find((v) => v.bill_id === bill.id && !v.cancelled_at);
   const id = useRef(bill?.id ?? crypto.randomUUID());
   const [step, setStep] = useState<"site" | "check" | "done">(bill ? "check" : "site");
@@ -91,6 +91,7 @@ export function BillForm({ bill, files = [], onDone }: { bill?: Bill; files?: Fi
         id: id.current, site_id: f.site_id, vendor_name: f.vendor.trim(), gstin: f.gstin, bill_no: f.bill_no.trim(), bill_date: f.date, total_p, paid_mode: f.paid, note: f.note.trim(),
         lines, photos: [...(bill?.photos ?? []), ...names], marks: [...(bill?.marks ?? []), ...(await Promise.all(blobs.map(markOf))).filter(Boolean)], ...(read ? { reading: read } : {}),
       };
+      if (bill && await changed((d) => d.bills.find((x) => x.id === bill.id), opened)) throw new Error(CHANGED);
       const r = await backend.saveBill(p, blobs.map((blob, i) => ({ path: names[i], blob })));
       try { localStorage.setItem(LAST, f.site_id); } catch { /* only a convenience */ }
       await reload();

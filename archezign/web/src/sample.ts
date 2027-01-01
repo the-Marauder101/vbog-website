@@ -38,6 +38,7 @@ export function sampleBackend(): Backend {
   const b: Backend = {
     sample: true,
     me: async () => me, signIn: async () => {}, signOut: async () => {},
+    cached: () => null, onSignedOut: () => () => {},
     load: async () => structuredClone(me.role === "owner" ? d : { ...d, vendors: [], bills: [], vouchers: [], contracts: [], stages: [], receipts: [], tasks: d.tasks.map((t) => ({ ...t, bill_id: null })), sites: d.sites.filter((s) => d.crew.some((c) => c.site_id === s.id)) }),
     viewAs: (role) => { me = role === "owner" ? owner : eng; }, samplePhoto: async () => scene(Math.floor(Math.random() * 4)),
     async saveBill({ vendor_name, gstin, paid_mode, reading: _, ...x }, files) {

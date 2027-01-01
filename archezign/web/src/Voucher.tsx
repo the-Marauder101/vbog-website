@@ -1,13 +1,13 @@
 // Cash vouchers (and payments by UPI or bank): the form, and the paper that is shared or printed.
 import { useRef, useState } from "react";
 import { backend, type VoucherIn } from "./backend";
-import { useApp } from "./App";
+import { CHANGED, useApp } from "./App";
 import { inWords, voucherNo, type Mode, type Voucher } from "./ledger";
 import { digits, download, fullDay, go, rs, shrink, today, toPaise } from "./lib";
 import { Btn, Err, Field, Icon, NameIn, Page, PhotoButtons, Photos, Seg } from "./ui";
 
 export function VoucherForm({ voucher: v, onDone }: { voucher?: Voucher; onDone?: () => void }) {
-  const { data, reload, say } = useApp();
+  const { data, reload, say, changed } = useApp(), [opened] = useState(data);
   const id = useRef(v?.id ?? crypto.randomUUID());
   const [f, setF] = useState({
     paid_to: v?.paid_to ?? "", purpose: v?.purpose ?? "", amount: v ? String(v.amount_p / 100) : "", date: v?.voucher_date ?? today(),
@@ -25,6 +25,7 @@ export function VoucherForm({ voucher: v, onDone }: { voucher?: Voucher; onDone?
     try {
       const names = blobs.map((b, i) => `${id.current}/${Date.now()}-${i}.${b.type === "application/pdf" ? "pdf" : "jpg"}`);
       const p: VoucherIn = { id: id.current, voucher_date: f.date, site_id: site === "several" ? null : site, is_vendor: isVendor, paid_to: f.paid_to.trim(), purpose: f.purpose.trim(), mode: f.mode, amount_p, photos: [...(v?.photos ?? []), ...names] };
+      if (v && await changed((d) => d.vouchers.find((x) => x.id === v.id), opened)) throw new Error(CHANGED);
       const r = await backend.saveVoucher(p, blobs.map((blob, i) => ({ path: names[i], blob })));
       await reload();
       say(r.queued ? "Saved on this phone. It gets its number when there is signal." : "Voucher saved");

@@ -1,7 +1,7 @@
 // One site: progress against the plan, client payments, costs, photos and drawings.
 import { useRef, useState, type ReactNode } from "react";
 import { backend, type StageIn } from "./backend";
-import { useApp } from "./App";
+import { CHANGED, useApp } from "./App";
 import { entriesOf, MODES, totals, type Mode, type Site } from "./ledger";
 import { day, digits, fullDay, go, rs, shrink, toPaise, today } from "./lib";
 import { addDays, clientOf, daysBetween, lastReport, needsReport, processFor, progressOf, snagsBlocking, stateOf, type Kind, type Move, type Progress, type Report, type State, type Step } from "./plan";
@@ -149,11 +149,11 @@ export function StepView({ id }: { id: string }) {
   );
 }
 function StepSheet({ s, pays, onClose }: { s: Step; pays: boolean; onClose: () => void }) {
-  const { reload } = useApp();
+  const { data, reload, changed } = useApp(), [opened] = useState(data);
   const [f, setF] = useState({ owner: s.owner, days: String(s.days), alongside: s.alongside, skipped: s.skipped, state: stateOf(s), started: s.started_on ?? today(), done: s.done_on ?? today() }), [error, setError] = useState("");
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p });
   const bad = !Number(f.days) ? "Days must be 1 or more" : f.state === "done" && f.done < f.started ? "It cannot finish before it starts" : "";
-  const save = async () => { try { await backend.editStep(s.id, { owner: f.owner.trim(), days: Number(f.days), alongside: f.alongside, skipped: f.skipped, started_on: f.state === "todo" ? null : f.started, done_on: f.state === "done" ? f.done : null }); await reload(); onClose(); if (f.skipped) go(`site-${s.site_id}`); } catch (e) { setError((e as Error).message); } };
+  const save = async () => { try { if (await changed((d) => d.steps.find((x) => x.id === s.id), opened)) throw new Error(CHANGED); await backend.editStep(s.id, { owner: f.owner.trim(), days: Number(f.days), alongside: f.alongside, skipped: f.skipped, started_on: f.state === "todo" ? null : f.started, done_on: f.state === "done" ? f.done : null }); await reload(); onClose(); if (f.skipped) go(`site-${s.site_id}`); } catch (e) { setError((e as Error).message); } };
   return (
     <Sheet title={s.name} onClose={onClose}>
       <Seg label="Status" value={f.state} options={(["todo", "doing", "done"] as State[]).map((x) => [x, STATE[x]])} onChange={(state) => set({ state })} />
@@ -215,13 +215,13 @@ function ReceiptSheet({ id, suggest, onClose }: { id: string; suggest: number; o
 }
 
 export function StagesForm({ id }: { id: string }) {
-  const { data, reload, say } = useApp();
+  const { data, reload, say, changed } = useApp(), [opened] = useState(data);
   const c = clientOf(data, id, today()), steps = data.steps.filter((s) => s.site_id === id && !s.skipped).sort((a, b) => a.no - b.no);
   const [rows, setRows] = useState(() => c.rows.map((r) => ({ id: r.id, name: r.name, extra: r.percent == null, num: String(r.percent ?? (r.amount_p ?? 0) / 100), step_id: r.step_id ?? "", held: r.held, release_on: r.release_on ?? "", agreed: r.agreed }))), [error, setError] = useState("");
   const set = (i: number, p: Partial<(typeof rows)[0]>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
   const add = (extra: boolean) => setRows([...rows, { id: crypto.randomUUID(), name: extra ? "Extra work: " : "", extra, num: "", step_id: "", held: false, release_on: "", agreed: !extra }]);
   const sum = rows.reduce((n, r) => n + (r.extra ? 0 : Number(r.num) || 0), 0), bad = rows.some((r) => !r.name.trim() || !(Number(r.num) > 0)) ? "Give every stage a name and an amount" : rows.some((r) => !r.step_id) ? "Pick the step each payment waits for" : "";
-  const save = async () => { try { await backend.saveStages(id, rows.map((r, i): StageIn => ({ id: r.id, no: i + 1, name: r.name.trim(), percent: r.extra ? null : Number(r.num), amount_p: r.extra ? toPaise(r.num) : null, step_id: r.step_id, held: r.held, release_on: r.held && r.release_on ? r.release_on : null, agreed: !r.extra || r.agreed }))); await reload(); say("Payment stages saved"); go(`client-${id}`); } catch (e) { setError((e as Error).message); } };
+  const save = async () => { try { if (await changed((d) => d.stages.filter((s) => s.site_id === id).sort((a, b) => a.no - b.no), opened)) throw new Error(CHANGED); await backend.saveStages(id, rows.map((r, i): StageIn => ({ id: r.id, no: i + 1, name: r.name.trim(), percent: r.extra ? null : Number(r.num), amount_p: r.extra ? toPaise(r.num) : null, step_id: r.step_id, held: r.held, release_on: r.held && r.release_on ? r.release_on : null, agreed: !r.extra || r.agreed }))); await reload(); say("Payment stages saved"); go(`client-${id}`); } catch (e) { setError((e as Error).message); } };
   return (
     <Page title="Payment stages" back={`client-${id}`}><div className="narrow">
       <p className={`sumline ${sum === 100 ? "" : "bad"}`}>{sum === 100 ? `The stages add up to 100% of ${rs(c.value)}.` : `The stages add up to ${sum}%, not 100%.`}</p>
@@ -264,7 +264,7 @@ export function SiteFiles({ id }: { id: string }) {
 
 /** A new site, or the details of one already in the list. */
 export function SiteForm({ id }: { id: string }) {
-  const { data, reload, say } = useApp();
+  const { data, reload, say, changed } = useApp(), [opened] = useState(data);
   const site = data.sites.find((s) => s.id === id), job = data.jobs.find((j) => j.site_id === id), engineers = data.members.filter((m) => m.role === "engineer");
   const sid = useRef(site?.id ?? crypto.randomUUID()), value = data.contracts.find((c) => c.site_id === id)?.value_p;
   const [f, setF] = useState({ name: site?.name ?? "", active: site?.active === false ? "no" : "yes", client: job?.client ?? "", phone: job?.phone ?? "", address: job?.address ?? "", kind: (job?.kind ?? "turnkey") as Kind, value: value ? String(value / 100) : "", start: job?.start_on ?? "", finish: job?.finish_on ?? "", at: "0", received: "", crew: data.crew.filter((c) => c.site_id === id).map((c) => c.member_id) }), steps = processFor(data.process, f.kind).steps;
@@ -272,6 +272,7 @@ export function SiteForm({ id }: { id: string }) {
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p }), usual = f.start && !job ? addDays(f.start, steps.reduce((n, s) => n + s.days, 0) - 1) : "";
   const missing = !f.name.trim() ? "Give the site a name" : !toPaise(f.value) ? "Add the contract value" : !f.start ? "Add the start date" : f.finish && f.finish < f.start ? "The finish is before the start" : "";
   const save = async () => { setBusy(true); setError(""); try {
+    if (site && await changed((d) => [d.sites, d.jobs, d.contracts, d.crew.slice().sort((a, b) => a.member_id.localeCompare(b.member_id))].map((l) => (l as { id?: string; site_id?: string }[]).filter((x) => (x.id ?? x.site_id) === id)), opened)) throw new Error(CHANGED);
     await backend.saveSite({ site_id: sid.current, name: f.name.trim(), active: f.active === "yes", client: f.client.trim(), phone: f.phone.trim(), address: f.address.trim(), kind: f.kind, value_p: toPaise(f.value), start_on: f.start, finish_on: f.finish || null, crew: f.crew }, job ? null : { at: Number(f.at), received_p: toPaise(f.received) });
     await reload(); say(job ? "Site saved" : "Site set up"); go(`site-${sid.current}`); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } };
   return (

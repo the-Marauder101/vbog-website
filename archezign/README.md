@@ -23,7 +23,7 @@ It is also the record of each site: client, plan against progress, client paymen
    `insert into members (id, name, role) select id, 'Name', 'owner' from auth.users where email = '...';` (role `owner`, `staff` or `engineer`). Then run `supabase/sites.sql` once and insert the process row.
 2. Authentication > Sign In / Up: turn off "Allow new users to sign up".
 3. Put the project URL and the publishable (anon) key in `config.js`. Never the secret or service_role key.
-4. `cd web && npm install && npm run build`, copy `web/dist/` over `deploy/` but keep `deploy/config.js`. It is served at
+4. `cd web && npm install && npm run build`, copy `web/dist/` over `deploy/` but keep `deploy/config.js`, and leave the previous build's files in `deploy/assets/`: an app left open on a phone still asks for them. It is served at
    v-bog.com/archezign. On the phone: open in Chrome, Install app.
 
 Free Supabase projects pause after a week unused and have no daily backups; move to Pro once the team depends on it.
@@ -31,5 +31,6 @@ Free Supabase projects pause after a week unused and have no daily backups; move
 ## Checks
 - `cd web && npm test`: reader, ledger rules, amounts in words.
 - `tests/run.sh`: database rules on a throwaway local Postgres.
+- `tests/e2e-many.cjs` (part of `e2e.sh`; run it with `TOKEN_SECONDS=3` to see expired sign-ins): several people, devices and tabs at once, and failing connections.
 - `tests/e2e.sh <photo of tests' sample bill>`: the built app at phone size against those rules (use `web/public/sample-bill.jpg`).
 - If `web/public/assets/reader` is missing: `npm install`, then `python3 tools/get_reader_models.py`.

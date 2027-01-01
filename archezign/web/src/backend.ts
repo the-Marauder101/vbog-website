@@ -2,6 +2,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Mode, Line } from "./ledger";
 import type { All, Doc, Kind, Process, Receipt, Report, Stage, Step, Task } from "./plan";
+import { fewAtATime, patientLock, steadyFetch } from "./net";
 import { today } from "./lib";
 import { processFor, setUp } from "./plan";
 import { dropJob, flush, isNetworkError, jobs, putJob, type Job } from "./outbox";
@@ -31,6 +32,8 @@ export interface Backend {
   signIn(user: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   load(): Promise<All>;
+  cached(meId: string): All | null;         // what this login last saw on this phone, to show while the latest loads
+  onSignedOut(f: () => void): () => void;   // the sign-in ended by itself, or in another tab
   saveBill(b: BillIn, photos: NewPhotos): Promise<Saved>;
   saveVoucher(v: VoucherIn, photos: NewPhotos): Promise<Saved>;
   cancel(kind: "bill" | "voucher", id: string, reason: string): Promise<void>;
@@ -62,10 +65,10 @@ const cfg = (window as unknown as { AZ_CONFIG?: { supabaseUrl: string; supabaseK
 // Supabase needs an email, so a username is stored as <username>@archezign.v-bog.com. No mail is sent to it.
 const toEmail = (user: string) => { const u = user.trim().toLowerCase(); return u.includes("@") ? u : `${u}@archezign.v-bog.com`; };
 const NO_WORK = { jobs: [], contracts: [], steps: [], stages: [], receipts: [], reports: [], docs: [], tasks: [], crew: [], process: { steps: [], stages: [] } };
-const CACHE = "az-data", ME = "az-me";
+const CACHE = "az-data", ME = "az-me", OWNER = "az-data-of";   // OWNER: whose copy it is, so one login never sees what another left on the phone
 
 function supabaseBackend(url: string, key: string): Backend {
-  const sb = createClient(url, key);
+  const sb = createClient(url, key, { global: { fetch: steadyFetch }, auth: { lock: patientLock } });
   const ok = async <T,>(p: PromiseLike<{ data: unknown; error: { message: string } | null }>) => { const { data, error } = await p; if (error) throw new Error(plain(error.message)); return data as T; };
   const plain = (m: string) => /sites_name|vendors_name/.test(m) ? "That name is already in the list" : /JWT|refresh token/i.test(m) ? "Sign in again" : m;
 
@@ -115,18 +118,26 @@ function supabaseBackend(url: string, key: string): Backend {
       const { error } = await sb.auth.signInWithPassword({ email: toEmail(user), password });
       if (error) throw new Error(/invalid/i.test(error.message) ? "Username or password is not right" : error.message);
     },
-    async signOut() { localStorage.removeItem(CACHE); localStorage.removeItem(ME); await sb.auth.signOut(); },
+    // "local": only this phone. The library's default signs the same login out on every other phone too.
+    async signOut() { localStorage.removeItem(CACHE); localStorage.removeItem(OWNER); localStorage.removeItem(ME); await sb.auth.signOut({ scope: "local" }); },
+    cached(meId) { try { const kept = localStorage.getItem(OWNER) === meId && localStorage.getItem(CACHE); return kept ? { ...NO_WORK, ...JSON.parse(kept) } : null; } catch { return null; } },
+    onSignedOut(f) { const { data } = sb.auth.onAuthStateChange((e) => { if (e === "SIGNED_OUT") setTimeout(f, 0); }); return () => data.subscription.unsubscribe(); },
     async load() {
+      const { data: { session }, error } = await sb.auth.getSession();
+      if (!session && !isNetworkError(error ?? "")) throw new Error("Sign in again");
+      const meId = session?.user.id ?? localStorage.getItem(OWNER) ?? "";
       try {
+        if (!session) throw error;
         // the database gives each login only the rows it may see: a site engineer gets no bills, payments or budgets
-        const [sites, vendors, bills, vouchers, members, jobs, contracts, steps, stages, receipts, reports, docs, tasks, crew, process] = await Promise.all([all("sites", "name"), all("vendors", "name"), all("bills", "created_at"), all("vouchers", "created_at"), all("members", "name"),
-          all("jobs", "site_id", "site_id"), all("contracts", "site_id", "site_id"), all("steps", "site_id"), all("stages", "site_id"), all("receipts", "created_at"), all("reports", "created_at"), all("docs", "created_at"), all("tasks", "created_at"), all("crew", "site_id", "member_id"), ok<{ body: Process }[]>(sb.from("process").select("body"))]);
-        const data = { sites, vendors, bills, vouchers, members, jobs, contracts, steps, stages, receipts, reports, docs, tasks, crew, process: process[0]?.body ?? { steps: [], stages: [] } } as All;
-        try { localStorage.setItem(CACHE, JSON.stringify(data)); } catch { /* full: no offline copy */ }
+        const list: [string, string, string?][] = [["sites", "name"], ["vendors", "name"], ["bills", "created_at"], ["vouchers", "created_at"], ["members", "name"], ["jobs", "site_id", "site_id"], ["contracts", "site_id", "site_id"],
+          ["steps", "site_id"], ["stages", "site_id"], ["receipts", "created_at"], ["reports", "created_at"], ["docs", "created_at"], ["tasks", "created_at"], ["crew", "site_id", "member_id"]];
+        const [process, ...rows] = await fewAtATime<unknown[]>([() => ok<unknown[]>(sb.from("process").select("body")), ...list.map(([t, order, then]) => () => all<unknown>(t, order, then))]);
+        const data = { ...Object.fromEntries(list.map(([t], i) => [t, rows[i]])), process: (process as { body: Process }[])[0]?.body ?? NO_WORK.process } as unknown as All;
+        try { localStorage.setItem(CACHE, JSON.stringify(data)); localStorage.setItem(OWNER, meId); } catch { /* full: no offline copy */ }
         return data;
       } catch (e) {
-        const kept = localStorage.getItem(CACHE);
-        if (kept && isNetworkError(e)) return { ...NO_WORK, ...JSON.parse(kept) };   // a copy kept by an older version has no sites work in it
+        const kept = this.cached(meId);           // a copy kept by an older version has no sites work in it, hence NO_WORK
+        if (kept && isNetworkError(e)) return kept;
         throw e;
       }
     },

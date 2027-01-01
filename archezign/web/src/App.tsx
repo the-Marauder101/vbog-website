@@ -18,9 +18,12 @@ import { VoucherForm } from "./Voucher";
 type App = {
   data: AllData; me: Me; waiting: Job[]; reload: () => Promise<void>; refreshWaiting: () => void; sendNow: () => void;
   full: boolean; setFull: (on: boolean) => void;   // full: every module. Otherwise bills and vouchers only
+  /** True when somebody else changed this record since the form was opened. */
+  changed: (pick: (d: AllData) => unknown, opened: AllData) => Promise<boolean>;
   say: (text: string) => void; startBill: (files: File[]) => void;
 };
 const Ctx = createContext<App>(null!);
+export const CHANGED = "Somebody else changed this while you had it open. Go back and open it again to see their change, then make yours.";
 export const useApp = () => useContext(Ctx);
 const FULL = "az-full";
 const SIMPLE_TABS: typeof TABS = [["", "Home", "home", ["", "waiting"]], ["sites", "Sites", "location_on", ["sites", "site", "costs"]], ["vendors", "Vendors", "storefront", ["vendors", "vendor"]], ["all", "Entries", "list_alt", ["all", "bill", "voucher"]]];
@@ -31,11 +34,12 @@ export default function Root() {
   const [error, setError] = useState("");
   const who = useCallback(() => { setError(""); backend.me().then(setMe).catch((e: Error) => setError(e.message)); }, []);
   useEffect(who, [who]);
+  useEffect(() => backend.onSignedOut(who), [who]);
   if (error) return <main className="page"><h1>Cannot open the app</h1><Err>{error}</Err><Btn kind="main" onClick={who}>Try again</Btn></main>;
   if (me === undefined) return <p className="empty">Opening…</p>;
   if (!me) return <SignIn onIn={who} />;
   if (!me.role) return <main className="page"><h1>No access yet</h1><p>You are signed in, but nobody has added you to Archezign's team list.</p><Btn onClick={() => backend.signOut().then(who)}>Sign out</Btn></main>;
-  return <Main me={me} onOut={who} />;
+  return <Main key={backend.sample ? "sample" : me.id} me={me} onOut={who} />;
 }
 
 function SignIn({ onIn }: { onIn: () => void }) {
@@ -51,7 +55,7 @@ function SignIn({ onIn }: { onIn: () => void }) {
 }
 
 function Main({ me, onOut }: { me: Me; onOut: () => void }) {
-  const [data, setData] = useState<AllData | null>(null);
+  const [data, setData] = useState<AllData | null>(() => backend.cached(me.id));
   const [error, setError] = useState(""), [toast, setToast] = useState(""), [menu, setMenu] = useState(false);
   const [waiting, setWaiting] = useState<Job[]>([]);
   const [shot, setShot] = useState<{ n: number; files: File[] }>({ n: 0, files: [] });
@@ -59,14 +63,15 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
   const [, redraw] = useState(0);
   const [screen, id] = useRoute();
 
-  const reload = useCallback(async () => { try { setData(await backend.load()); setError(""); } catch (e) { setError((e as Error).message); } setWaiting(await backend.waiting().catch(() => [])); }, []);
+  const reload = useCallback(async () => { try { const fresh = await backend.load(); setData((old) => (JSON.stringify(old) === JSON.stringify(fresh) ? old : fresh)); setError(""); } catch (e) { setError((e as Error).message); } setWaiting(await backend.waiting().catch(() => [])); }, []);
   const refreshWaiting = useCallback(() => { backend.waiting().then(setWaiting).catch(() => {}); }, []);
   const sendNow = useCallback(async () => { const n = await backend.sendWaiting(); if (n) { setToast(`${n} waiting ${n === 1 ? "entry" : "entries"} sent`); await reload(); } else refreshWaiting(); }, [reload, refreshWaiting]);
   useEffect(() => {
     reload().then(sendNow);
     const back = () => { if (document.visibilityState === "visible") reload().then(sendNow); };
     window.addEventListener("online", sendNow); document.addEventListener("visibilitychange", back);
-    const t = setInterval(sendNow, 60_000), off = onInstallChange(() => redraw((x) => x + 1));
+    // others may be working too, so look for their changes every minute
+    const t = setInterval(() => { if (document.visibilityState === "visible") reload(); sendNow(); }, 60_000), off = onInstallChange(() => redraw((x) => x + 1));
     return () => { window.removeEventListener("online", sendNow); document.removeEventListener("visibilitychange", back); clearInterval(t); off(); };
   }, [reload, sendNow]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 4000); return () => clearTimeout(t); }, [toast]);
@@ -76,7 +81,8 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
   const startBill = (files: File[]) => { warmUpReader(); setShot((s) => ({ n: s.n + 1, files })); go("newbill"); };
   const office = isOffice(me.role), full = wantsFull || !office;      // a site engineer's work is all in the full app
   const setFull = (on: boolean) => { try { localStorage.setItem(FULL, on ? "1" : ""); } catch { /* asked again next time */ } setWantsFull(on); setMenu(false); go("home"); window.scrollTo(0, 0); };
-  const app: App = { full, setFull, data, me, waiting, reload, refreshWaiting, sendNow, say: setToast, startBill };
+  const changed: App["changed"] = async (pick, opened) => { const fresh = await backend.load(); return JSON.stringify(pick(fresh)) !== JSON.stringify(pick(opened)); };
+  const app: App = { changed, full, setFull, data, me, waiting, reload, refreshWaiting, sendNow, say: setToast, startBill };
   const forEngineer = ["", "home", "sites", "site", "files", "report", "step", "waiting", "work", "task", "newmaterial", "newlabour", "newsnag"];
   const view = () => {
     if (!office && !forEngineer.includes(screen)) return <Page title="Not for your login" back=""><p>The office looks after this page.</p></Page>;
@@ -117,6 +123,7 @@ function Main({ me, onOut }: { me: Me; onOut: () => void }) {
   return (
     <Ctx.Provider value={app}>
       {backend.sample && <div className="sample"><p>Preview with made-up entries. Nothing you add is kept.</p><p>See it as: {(["owner", "engineer"] as const).map((r) => <button type="button" key={r} aria-pressed={me.role === r} onClick={() => { backend.viewAs?.(r); go("home"); onOut(); reload(); }}>{r === "owner" ? "Owner" : "Site engineer"}</button>)}</p></div>}
+      {error && <p className="notice stale"><Icon name="cloud_off" /><span>Could not get the latest: {error}</span><Btn onClick={reload}>Try again</Btn></p>}
       {view()}
       <nav className="tabs">{(full ? TABS : SIMPLE_TABS).filter(([to]) => office || to === "" || to === "sites").map(([to, label, icon, on]) => <a key={to} href={`#${to || "home"}`} aria-current={on.includes(screen) || (to === "" && screen === "home") ? "page" : undefined}><Icon name={icon} />{label}</a>)}
         {!backend.sample && <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu}><Icon name="account_circle" />Account</button>}</nav>

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const PORT = 54321, REST = "http://127.0.0.1:3001";
 const SECRET = process.env.JWT_SECRET ?? "e2e-local-secret-not-for-production-0123456789";
-const DIST = fileURLToPath(new URL("../web/dist/", import.meta.url));
+const DIST = process.env.DIST ?? fileURLToPath(new URL("../web/dist/", import.meta.url));
 export const USERS = {
   "owner_admin@archezign.v-bog.com": { id: "00000000-0000-0000-0000-000000000001", pin: "owner-pass" },
   "staff@test": { id: "00000000-0000-0000-0000-000000000002", pin: "staff-pass" },
@@ -28,10 +28,14 @@ const claimsOf = (req) => {
 };
 const ANON = sign({ role: "anon", iss: "e2e", exp: 4102444800 });
 const userOf = (email) => ({ id: USERS[email].id, aud: "authenticated", role: "authenticated", email, app_metadata: {}, user_metadata: {}, created_at: "2026-12-01T00:00:00Z" });
-const session = (email) => {
+// Sign-ins as Supabase keeps them: one per device. logout?scope=global ends all of a login's, local only its own.
+const live = new Map(); let count = 0;
+const TTL = Number(process.env.TOKEN_SECONDS ?? 3600), flags = { hang: false, busy: 0 };
+const session = (email, sid = `s${++count}`) => {
+  live.set(sid, email);
   const now = Math.floor(Date.now() / 1000);
-  return { access_token: sign({ sub: USERS[email].id, role: "authenticated", aud: "authenticated", email, exp: now + 3600 }),
-    token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token: Buffer.from(email).toString("base64url"), user: userOf(email) };
+  return { access_token: sign({ sub: USERS[email].id, role: "authenticated", aud: "authenticated", email, sid, exp: now + Math.max(TTL, 60) }),
+    token_type: "bearer", expires_in: TTL, expires_at: now + TTL, refresh_token: sid, user: userOf(email) };
 };
 
 const photos = new Map();
@@ -49,6 +53,10 @@ const server = createServer(async (req, res) => {
     if (req.method === "OPTIONS") return send(res, 204, "");
     if (p === "/health") return send(res, 200, "ok", "text/plain");
     if (p === "/config.js") return send(res, 200, `window.AZ_CONFIG = ${JSON.stringify({ supabaseUrl: `http://127.0.0.1:${PORT}`, supabaseKey: ANON })};`, "text/javascript");
+    if (p === "/test/hang") { flags.hang = url.searchParams.get("on") === "1"; return send(res, 200, "ok", "text/plain"); }
+    if (p === "/test/busy") { flags.busy = Number(url.searchParams.get("n")); flags.table = url.searchParams.get("t"); return send(res, 200, "ok", "text/plain"); }
+    if (flags.busy > 0 && p === `/rest/v1/${flags.table}` && req.method === "GET") { flags.busy--; return flags.busy % 2 ? send(res, 504, { code: "PGRST003", message: "Timed out acquiring connection from connection pool." }) : send(res, 401, { code: "PGRST303", message: "JWT issued at future" }); }
+    if (flags.hang && p.startsWith("/rest/")) return;   // a connection that never answers
     if (p.startsWith("/rest/v1/")) {
       const headers = {};
       for (const k of ["authorization", "prefer", "accept", "content-type", "range", "range-unit", "accept-profile", "content-profile"]) if (req.headers[k]) headers[k] = req.headers[k];
@@ -60,13 +68,14 @@ const server = createServer(async (req, res) => {
     }
     if (p === "/auth/v1/token") {
       const b = JSON.parse((await bodyOf(req)).toString() || "{}");
-      const email = url.searchParams.get("grant_type") === "refresh_token" ? Buffer.from(b.refresh_token ?? "", "base64url").toString() : String(b.email ?? "").toLowerCase();
-      if (!USERS[email] || (url.searchParams.get("grant_type") === "password" && USERS[email].pin !== b.password))
+      if (url.searchParams.get("grant_type") === "refresh_token") return live.has(b.refresh_token) ? send(res, 200, session(live.get(b.refresh_token), b.refresh_token)) : send(res, 400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" });
+      const email = String(b.email ?? "").toLowerCase();
+      if (!USERS[email] || USERS[email].pin !== b.password)
         return send(res, 400, { error: "invalid_grant", error_description: "Invalid login credentials", msg: "Invalid login credentials" });
       return send(res, 200, session(email));
     }
     if (p === "/auth/v1/user") { const c = claimsOf(req); return c?.email ? send(res, 200, userOf(c.email)) : send(res, 401, { msg: "bad token" }); }
-    if (p === "/auth/v1/logout") return send(res, 204, "");
+    if (p === "/auth/v1/logout") { const c = claimsOf(req), all = url.searchParams.get("scope") !== "local"; for (const [sid, e] of live) if (sid === c?.sid || (all && e === c?.email)) live.delete(sid); return send(res, 204, ""); }
     if (p.startsWith("/storage/v1/object/sign/")) {
       const key = decodeURIComponent(p.slice("/storage/v1/object/sign/".length));
       if (req.method === "POST") return send(res, 200, { signedURL: `/object/sign/${encodeURI(key)}?token=e2e` });

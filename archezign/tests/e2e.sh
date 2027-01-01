@@ -21,5 +21,6 @@ postgrest "$OUT/postgrest.conf" > "$OUT/postgrest.log" 2>&1 & A=$!
 node tests/server.mjs > "$OUT/server.log" 2>&1 & B=$!
 trap 'kill $A $B 2>/dev/null || true' EXIT
 for _ in $(seq 50); do curl -sf http://127.0.0.1:54321/health >/dev/null && curl -sf http://127.0.0.1:3001/ >/dev/null && break; sleep 0.2; done
-if [ -z "${SITES_ONLY:-}" ]; then node tests/e2e.cjs "${1:?photo of a bill to read}"; fi
-node tests/e2e-sites.cjs "$1"
+if [ -z "${SITES_ONLY:-}${MANY_ONLY:-}" ]; then node tests/e2e.cjs "${1:?photo of a bill to read}"; fi
+if [ -z "${MANY_ONLY:-}" ]; then node tests/e2e-sites.cjs "$1"; fi
+node tests/e2e-many.cjs

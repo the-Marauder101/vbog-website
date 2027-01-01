@@ -15,7 +15,16 @@
     <meta name="apple-mobile-web-app-title" content="Archezign" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><p style="padding:40px 16px;text-align:center">Opening…</p></div>
+    <script>
+      // A page kept from before an update can ask for files that are gone: get the page afresh, once.
+      addEventListener("error", function (e) {
+        var t = e.target; if (!t || t.tagName !== "SCRIPT" || !t.src) return;
+        var again = null; try { again = sessionStorage.getItem("az-again"); sessionStorage.setItem("az-again", "1"); } catch (x) { again = "1"; }
+        if (!again && navigator.onLine) return location.replace(location.pathname + "?v=" + Date.now() + location.hash);
+        document.getElementById("root").innerHTML = '<p style="padding:40px 16px;text-align:center">The app could not load. Check the signal, then <a href="./">try again</a>.</p>';
+      }, true);
+    </script>
     <script src="./config.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
